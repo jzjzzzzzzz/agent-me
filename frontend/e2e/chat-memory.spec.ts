@@ -15,7 +15,8 @@ test("private chat memory survives reload, respects scope and can be forgotten",
   await workspace.getByRole("button", { name: "Load project scopes", exact: true }).click();
   await workspace.getByRole("combobox", { name: "Memory scope", exact: true }).selectOption(pending.id);
   await ask("Remember: preference response.style = Orchid updates start with evidence.");
-  await expect(workspace.getByRole("status")).toContainText("Candidate created");
+  // The outcome can appear while the separate "Working…" live region is still present.
+  await expect(workspace.getByRole("status").filter({ hasText: "Candidate created" })).toBeVisible();
   await workspace.getByRole("button", { name: /^Confirm: response\.style,/ }).click();
   await expect(workspace.getByRole("button", { name: /^Confirm: response\.style,/ })).toHaveCount(0);
 
@@ -37,7 +38,7 @@ test("private chat memory survives reload, respects scope and can be forgotten",
   await expect(workspace.locator(".private-history article").last()).toContainText("could not find");
   await expect(workspace.locator(".chat-memory-sources")).toHaveCount(0);
   await ask("Remember: preference response.style = Orchid updates start with evidence.");
-  await expect(workspace.getByRole("status")).toContainText("forgotten value was not restored");
+  await expect(workspace.getByRole("status").filter({ hasText: "forgotten value was not restored" })).toBeVisible();
   expect(await get(ownerApi, "/entries")).toEqual([]);
 });
 
@@ -57,7 +58,7 @@ test("owner can create a pending memory from an exact historical quote", async (
   await captureForm.getByLabel("Key", { exact: true }).fill("project.update_style");
   await captureForm.getByLabel("Exact excerpt from your message").fill("visual project updates");
   await captureForm.getByRole("button", { name: "Add candidate", exact: true }).click();
-  await expect(workspace.getByRole("status")).toContainText("Candidate created");
+  await expect(workspace.getByRole("status").filter({ hasText: "Candidate created" })).toBeVisible();
   expect(await get(ownerApi, "/entries")).toMatchObject([
     { kind: "preference", key: "project.update_style", status: "pending", content: "visual project updates" },
   ]);
