@@ -1,0 +1,7 @@
+name: Agent-Me CodeQL config
+
+# site/ holds generated, self-contained Archify HTML pages for GitHub Pages.
+# They bundle third-party viewer code that is not maintained in this repo,
+# so scanning it would report alerts we cannot act on here.
+paths-ignore:
+  - site/**
