@@ -143,6 +143,8 @@ The baseline policy executes Planner → Researcher → Critic → Writer. The v
 
 Read [System Architecture](docs/ARCHITECTURE.md) for request paths and contracts, and [API Reference](docs/API.md) for endpoint schemas.
 
+**[Explore the interactive architecture diagram →](https://jzjzzzzzzz.github.io/agent-me/)** Click any component for its role and source links. Companion Architecture Diagnosis reports cover the [Python backend](https://jzjzzzzzzz.github.io/agent-me/backend.html) and [TypeScript frontend](https://jzjzzzzzzz.github.io/agent-me/frontend.html).
+
 ## Inspect a run
 
 Run the five-stage verified workflow:
@@ -321,6 +323,7 @@ Read [Trust, Data Flow, and Deployment Boundaries](docs/TRUST.md) before adding 
 | --- | --- |
 | [AI Twin roadmap](ROADMAP.md) | Continuous learning, structured memory, tools, evaluation, and owner control |
 | [Architecture](docs/ARCHITECTURE.md) | Components, contracts, request paths, and limitations |
+| [Interactive architecture diagram](https://jzjzzzzzzz.github.io/agent-me/) | Clickable system map with source links, plus backend and frontend diagnosis reports |
 | [API reference](docs/API.md) | Endpoints, schemas, examples, and error behavior |
 | [Trust model](docs/TRUST.md) | Local/provider data flow, persistence, verification, and deployment boundaries |
 | [Deployment](docs/DEPLOYMENT.md) | Container behavior and production hardening gaps |
