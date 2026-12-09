@@ -1,9 +1,17 @@
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from app.knowledge import KnowledgeBase, KnowledgeLoadError, _excerpt
+from app.knowledge import (
+    INFLECTION_MATCHING,
+    LITERAL_MATCHING,
+    KnowledgeBase,
+    KnowledgeLoadError,
+    _excerpt,
+    _has_distinctive_support,
+)
 from app.text import normalized_tokens
 
 
@@ -477,3 +485,103 @@ def test_search_keeps_code_comments_literal_across_blank_lines(
     headings = knowledge.search("preserve citations")
     assert len(headings) == 1
     assert headings[0].excerpt == "Preserve citations\nBody text for the section."
+
+
+def _profile(tmp_path: Path) -> KnowledgeBase:
+    (tmp_path / "profile.md").write_text(
+        "# Profile\n\n"
+        "The example agent builds accessible web applications.\n\n"
+        "For project planning, the example agent writes acceptance criteria and verifies them "
+        "with automated tests.\n\n"
+        "The example agent edits code in a terminal editor.\n",
+        encoding="utf-8",
+    )
+    return KnowledgeBase(str(tmp_path))
+
+
+def test_inflected_question_words_match_their_paragraph_forms(tmp_path: Path) -> None:
+    knowledge = _profile(tmp_path)
+
+    matches = knowledge.search("How does the example agent plan projects?")
+
+    assert [match.score for match in matches] == [1.0]
+    assert matches[0].excerpt.startswith("For project planning")
+    assert (
+        knowledge.search("How does the example agent plan projects?", matching=LITERAL_MATCHING)
+        == []
+    )
+
+
+def test_question_framing_words_and_possessives_are_not_evidence(tmp_path: Path) -> None:
+    knowledge = _profile(tmp_path)
+    question = "Can you tell me about the example agent's automated tests?"
+
+    assert [match.score for match in knowledge.search(question)] == [1.0]
+    assert knowledge.search(question, matching=LITERAL_MATCHING) == []
+
+
+def test_partial_match_needs_two_distinctive_shared_terms(tmp_path: Path) -> None:
+    knowledge = _profile(tmp_path)
+    question = "Does the example agent write poetry?"
+    without_guard = replace(INFLECTION_MATCHING, distinctive_support=False)
+
+    # "example" and "agent" are in every paragraph, so "writes" is the only real overlap.
+    assert [match.score for match in knowledge.search(question, matching=without_guard)] == [0.75]
+    assert knowledge.search(question) == []
+
+
+def test_partial_match_with_two_distinctive_shared_terms_is_kept(tmp_path: Path) -> None:
+    matches = _profile(tmp_path).search("Does the example agent use a terminal editor?")
+
+    assert [match.score for match in matches] == [0.8]
+    assert "terminal editor" in matches[0].excerpt
+
+
+@pytest.mark.parametrize(
+    ("query", "overlap", "expected"),
+    [
+        ({"example", "agent", "plan"}, {"example", "agent", "plan"}, True),
+        ({"example", "agent", "write", "poetry"}, {"example", "agent", "write"}, False),
+        ({"example", "agent", "write", "poetry"}, {"agent", "write", "poetry"}, True),
+    ],
+)
+def test_distinctive_support_counts_only_terms_outside_the_common_set(
+    query: set[str], overlap: set[str], expected: bool
+) -> None:
+    # A complete match is always supported, even when most of it is common words.
+    assert _has_distinctive_support(overlap, query, {"example", "agent"}) is expected
+
+
+def test_one_paragraph_cannot_make_a_term_common(tmp_path: Path) -> None:
+    (tmp_path / "profile.md").write_text("Alpha Python Delta", encoding="utf-8")
+    knowledge = KnowledgeBase(str(tmp_path))
+
+    assert [match.score for match in knowledge.search("Alpha Python Delta Rust")] == [0.75]
+
+
+def test_literal_matching_keeps_the_original_terms(tmp_path: Path) -> None:
+    assert LITERAL_MATCHING.terms("The agent's plans") == {"agent", "s", "plans"}
+    assert INFLECTION_MATCHING.terms("The agent's plans") == {"agent", "plan"}
+    assert INFLECTION_MATCHING.terms("doing being has") == set()
+
+
+def test_long_excerpt_centers_on_an_inflected_match(tmp_path: Path) -> None:
+    paragraph = "filler " * 200 + "planning" + " trailing" * 200
+    (tmp_path / "long.md").write_text(paragraph, encoding="utf-8")
+
+    match = KnowledgeBase(str(tmp_path)).search("plans")[0]
+
+    assert len(match.excerpt) <= 1_000
+    assert "planning" in match.excerpt
+
+
+def test_revisit_relocates_an_edited_source_by_inflected_terms(tmp_path: Path) -> None:
+    chunks = [f"Gardening notes {index}." for index in range(5)]
+    chunks.insert(3, "My telescope is a T-8.")
+    (tmp_path / "notes.md").write_text("\n\n".join(chunks), "utf-8")
+    knowledge = KnowledgeBase(str(tmp_path))
+    references = [("notes.md", "A sentence that was since deleted.")]
+
+    assert "telescope" in knowledge.revisit_sources(references, "telescopes")[0].excerpt
+    literal = knowledge.revisit_sources(references, "telescopes", matching=LITERAL_MATCHING)
+    assert "telescope" not in literal[0].excerpt

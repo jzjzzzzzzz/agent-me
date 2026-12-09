@@ -41,7 +41,7 @@ it.each([baseline, verified])("replays $workflow locally with keyboard focus and
   expect(screen.getByText("Grounded")).toBeInTheDocument();
   expect(screen.getByText(payload.sources[0].excerpt)).toBeInTheDocument();
   for (const stage of payload.trace) expect(screen.getByText(stage.agent)).toBeInTheDocument();
-  expect(screen.getByText("0.5714")).toBeInTheDocument();
+  expect(screen.getByText("0.7143")).toBeInTheDocument();
   expect(fetchMock).not.toHaveBeenCalled();
   expect(storage).not.toHaveBeenCalled();
   expect(pushState).not.toHaveBeenCalled();

@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
 from threading import RLock
 
-from .text import normalized_tokens, token_spans
+from .text import QUESTION_STOP_WORDS, fold_inflection, normalized_tokens, token_spans
 
 _ATX_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)(?:\s+#+)?$")
 _MIN_QUERY_COVERAGE = 0.75
@@ -82,8 +83,51 @@ class _KnowledgeFile:
     changed_ns: int
 
 
-def _query_tokens(value: str) -> set[str]:
-    return normalized_tokens(value) - _STOP_WORDS
+@dataclass(frozen=True)
+class TermMatching:
+    """How a question's words are compared with a paragraph's words.
+
+    ``LITERAL_MATCHING`` is the original reference behavior: exact normalized
+    terms and a short stop-word list. ``INFLECTION_MATCHING``, the default, folds
+    regular English inflections ("plans", "planned", "planning" -> "plan"), drops
+    the question-framing words chat recall also ignores, and requires distinctive
+    support for partial matches. course/02-retrieval explains and measures both.
+    """
+
+    fold_inflections: bool
+    stop_words: frozenset[str]
+    distinctive_support: bool
+
+    def terms(self, value: str) -> set[str]:
+        """Return the comparable terms of a question or a paragraph."""
+        if not self.fold_inflections:
+            return normalized_tokens(value) - self.stop_words
+        terms: set[str] = set()
+        for token in normalized_tokens(value):
+            if token in self.stop_words:
+                continue
+            term = fold_inflection(token)
+            if term not in self.stop_words:  # "doing" -> "do" is still a framing word
+                terms.add(term)
+        return terms
+
+
+LITERAL_MATCHING = TermMatching(
+    fold_inflections=False, stop_words=_STOP_WORDS, distinctive_support=False
+)
+INFLECTION_MATCHING = TermMatching(
+    fold_inflections=True, stop_words=QUESTION_STOP_WORDS, distinctive_support=True
+)
+
+
+def _has_distinctive_support(overlap: set[str], query: set[str], common: set[str]) -> bool:
+    """Accept a partial match only when two shared terms are not common to the corpus.
+
+    Words such as the subject's name can appear in most paragraphs. Without this
+    check, "Does the example agent write poetry?" would score 3/4 on any paragraph
+    saying the example agent "writes" anything, although none mentions poetry.
+    """
+    return overlap == query or len(overlap - common) >= 2
 
 
 def _excerpt(
@@ -92,6 +136,7 @@ def _excerpt(
     limit: int = 1_000,
     *,
     anchor: tuple[int, int] | None = None,
+    terms: Callable[[str], set[str]] = normalized_tokens,
 ) -> str:
     """Bound text around an exact locator, when supplied, or the matching terms."""
     if len(paragraph) <= limit:
@@ -105,7 +150,7 @@ def _excerpt(
         else [
             (start, end)
             for start, end in token_spans(paragraph)
-            if normalized_tokens(paragraph[start:end]) & query
+            if terms(paragraph[start:end]) & query
         ]
     )
     if not hits:
@@ -344,34 +389,54 @@ class KnowledgeBase:
         *,
         limit: int = 4,
         min_score: float = _MIN_QUERY_COVERAGE,
+        matching: TermMatching = INFLECTION_MATCHING,
     ) -> list[Match]:
+        """Rank paragraphs by the share of the question's terms they contain."""
         if not 0 <= min_score <= 1:
             raise ValueError("min_score must be between 0 and 1")
-        query = _query_tokens(question)
+        query = matching.terms(question)
         if not query:
             return []
-        matches: list[Match] = []
+        candidates: list[tuple[Document, str, set[str], float]] = []
+        # How many paragraphs contain each query term; counted in the same pass.
+        paragraph_frequency: Counter[str] = Counter()
+        paragraphs = 0
         for document in self.documents():
             for paragraph in _content_chunks(document.text):
-                paragraph_tokens = normalized_tokens(paragraph)
-                overlap = query & paragraph_tokens
+                paragraphs += 1
+                overlap = query & matching.terms(paragraph)
+                paragraph_frequency.update(overlap)
                 score = len(overlap) / len(query)
-                if score < min_score:
-                    continue
-                matches.append(
-                    Match(
-                        document=document,
-                        excerpt=_excerpt(paragraph, overlap),
-                        score=round(score, 4),
-                    )
-                )
+                if score >= min_score:
+                    candidates.append((document, paragraph, overlap, score))
+        # A term is common when more than half the paragraphs, and at least two, use it.
+        common = {
+            term
+            for term, count in paragraph_frequency.items()
+            if count >= 2 and count * 2 > paragraphs
+        }
+        matches = [
+            Match(
+                document=document,
+                excerpt=_excerpt(paragraph, overlap, terms=matching.terms),
+                score=round(score, 4),
+            )
+            for document, paragraph, overlap, score in candidates
+            if not matching.distinctive_support or _has_distinctive_support(overlap, query, common)
+        ]
         matches.sort(key=lambda item: (-item.score, item.document.path, item.excerpt))
         return matches[:limit]
 
-    def revisit_sources(self, references: list[tuple[str, str]], question: str) -> list[Match]:
+    def revisit_sources(
+        self,
+        references: list[tuple[str, str]],
+        question: str,
+        *,
+        matching: TermMatching = INFLECTION_MATCHING,
+    ) -> list[Match]:
         """Locate prior excerpts in current public documents; never read a client path directly."""
         documents = {document.path: document for document in self.documents()}
-        query = _query_tokens(question)
+        query = matching.terms(question)
         matches: list[Match] = []
         seen: set[tuple[str, str]] = set()
         for path, previous_excerpt in references:
@@ -410,12 +475,12 @@ class KnowledgeBase:
             else:
                 # An edited source (or an unrecognized locator) must use current server text.
                 index = max(
-                    range(len(chunks)), key=lambda i: len(query & normalized_tokens(chunks[i]))
+                    range(len(chunks)), key=lambda i: len(query & matching.terms(chunks[i]))
                 )
                 window = "\n\n".join(chunks[max(0, index - 1) : index + 2])
-            excerpt = _excerpt(window, query, limit=3000, anchor=anchor)
+            excerpt = _excerpt(window, query, limit=3000, anchor=anchor, terms=matching.terms)
             if any(m.document.path == path and m.excerpt == excerpt for m in matches):
                 continue
-            score = len(query & normalized_tokens(excerpt)) / len(query) if query else 0.0
+            score = len(query & matching.terms(excerpt)) / len(query) if query else 0.0
             matches.append(Match(document=document, excerpt=excerpt, score=round(score, 4)))
         return matches

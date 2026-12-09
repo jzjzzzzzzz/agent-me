@@ -21,12 +21,13 @@ By the end, you can:
 - calculate the reference implementation's overlap score by hand;
 - explain deterministic tie-breaking;
 - distinguish retrieval precision from recall;
+- explain, with measured results, why inflection folding needed a precision guard;
 - add a focused regression test for multiple documents;
 - identify where a production retriever would need stronger controls.
 
 ## The current algorithm
 
-Agent-Me uses a deliberately small lexical baseline:
+Agent-Me uses a deliberately small lexical retriever:
 
 1. recursively find Markdown files under `KNOWLEDGE_DIR`;
 2. reject symlinks, paths outside the root, invalid UTF-8, oversized files, or an oversized corpus;
@@ -34,21 +35,29 @@ Agent-Me uses a deliberately small lexical baseline:
 4. retain ATX heading text while stripping heading markers;
 5. apply Unicode NFKC normalization and case folding, then tokenize Unicode words and individual
    Han characters;
-6. remove a small, explicit set of English stop words from query tokens;
-7. compute overlap between the remaining unique query tokens and chunk tokens;
-8. score `|query ∩ chunk| / |query|` and reject scores below `0.75` by default;
-9. sort by descending score, then path and excerpt for stable ties;
-10. return at most four matches by default.
+6. drop question-framing words such as `how`, `does`, `can`, `tell` and the possessive `s`
+   (`QUESTION_STOP_WORDS`, the list private chat recall also uses);
+7. fold regular English inflections, so `plans`, `planned` and `planning` all become `plan`;
+8. compute overlap between the remaining unique question terms and chunk terms;
+9. score `|query ∩ chunk| / |query|` and reject scores below `0.75` by default;
+10. keep a partial match only when it shares at least two *distinctive* terms with the question
+    (explained below);
+11. sort by descending score, then path and excerpt for stable ties;
+12. return at most four matches by default.
 
-For meaningful query token set \(Q\) after stop-word removal and paragraph token set \(P\):
+For question term set \(Q\) and paragraph term set \(P\) after steps 5–7:
 
 ```text
 score(Q, P) = |Q ∩ P| / max(|Q|, 1)
 ```
 
-This resembles query coverage. It does not consider term frequency, document rarity, semantic
-similarity, word order, negation, or whether the paragraph actually answers the question. The
-threshold is a conservative abstention guard, not proof of entailment.
+This resembles query coverage. Apart from the guard in step 10, it does not consider how rare a
+term is, and it never considers term frequency, semantic similarity, word order, negation, or
+whether the paragraph actually answers the question. The threshold is a conservative abstention
+guard, not proof of entailment.
+
+`LITERAL_MATCHING` keeps the original algorithm (exact tokens, a shorter stop-word list and no
+guard) so evaluations can compare against it: `search(question, matching=LITERAL_MATCHING)`.
 
 ## Why use a simple baseline?
 
@@ -61,6 +70,74 @@ A deterministic lexical retriever is useful for teaching because:
 - later improvements can be compared against a known baseline.
 
 Its simplicity is not a claim of state-of-the-art quality.
+
+## Inflections and the distinctive-support guard
+
+The first baseline compared exact tokens, so a visitor asking "How does the example agent plan
+projects?" got no answer: the profile says "project planning". Step 7 fixes this with the
+inflectional steps of the [Snowball English stemmer](https://snowballstem.org/algorithms/english/stemmer.html):
+plural and third-person `-s`, `-ed`, `-ing`, final `-y` and final `-e`. `fold_inflection`
+implements them in plain Python and was checked word for word against the official Snowball code
+on more than two million words. The derivational steps are left out, because suffixes such as
+`-ity` or `-able` change meaning more often: `accessible` and `accessibility` stay different terms.
+
+Folding alone was not safe. In a profile about "the example agent", the words `example` and `agent`
+appear in nearly every paragraph. "Does the example agent write poetry?" then scores 3/4 on any
+paragraph saying the agent *writes* something, although nothing mentions poetry. The original
+matcher rejected that question only because `write` and `writes` differed, and folding removes
+that lucky accident.
+
+Step 10 handles the case directly instead of relying on the accident. A term is *common* when it
+appears in more than half of the paragraphs, and in at least two. Past half, the
+Robertson–Spärck Jones weight used by BM25 turns negative: such a term counts against relevance,
+not for it. A complete match is always kept. A partial match is kept only when at least two of
+the shared terms are not common, so one shared verb is never enough.
+
+### Measured comparison
+
+[`scripts/evaluate_public_retrieval.py`](../../scripts/evaluate_public_retrieval.py) asks 39
+human-labeled questions of a fictional corpus in
+[`course/fixtures/public_retrieval_corpus`](../fixtures/public_retrieval_corpus/). The labels
+in [`public_retrieval_cases.json`](../fixtures/public_retrieval_cases.json) were written before
+any matcher was measured, and each records the sentence that justifies it. An answerable question
+passes when its top source is relevant, because the extractive writer answers from that source;
+an unsupported question passes when nothing is returned.
+
+| Policy | literal | inflection | paraphrase | multilingual | Answered | Unsupported grounded |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| literal matching (before) | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 1/13 |
+| folding, no guard | 6/6 | 14/14 | 2/5 | 1/1 | 23/26 | 8/13 |
+| guard, no folding | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 0/13 |
+| default (after) | 6/6 | 12/14 | 0/5 | 1/1 | 19/26 | 0/13 |
+
+Each part fails alone. Folding without the guard grounds 8 of 13 unsupported questions, and the
+guard without folding answers nothing new. Together they answer 19 questions instead of 10, lose
+none, and ground no unsupported question. That includes "Has the example agent visited Mars?",
+which the original matcher grounded because the profile says the agent "has visited
+lighthouses".
+
+### Known limits
+
+- **Light verbs and heading words.** "Where does the example agent go hiking?" fails because `go`
+  appears in no paragraph. "What is the example agent's morning routine?" fails because `routine`
+  appears only in a heading followed by a blank line; that heading forms its own block, which is
+  skipped because it has no body. The evaluator lists both as known misses and fails if either
+  starts to pass, so the list stays accurate.
+- **Paraphrase.** `like` and `enjoy`, `hobbies` and `hikes`, irregular forms (`wrote`,
+  `written`) and derivations (`accessibility`) do not match. They need synonyms or semantic
+  retrieval; the evaluator reports them but does not gate them.
+- **Collisions.** Folding merges a few different words, such as `locale` and `local`, `meaning`
+  and `mean`, or `settings` and `set`.
+- **Rarely used names.** Only words used in more than half the paragraphs count as common. A name
+  used in a few paragraphs still counts as distinctive, so the guard cannot discount it.
+- **Tiny corpora.** In a one-paragraph corpus no term can be common, so the guard only requires
+  two shared terms.
+
+On a 15 MB corpus of 250 documents, close to the 16 MB limit, folding raised the median search
+time from about 0.8 s to about 1.0 s. `fold_inflection` caches up to 2¹⁸ words, about 34 MiB when
+full: search reads every paragraph in the same order, and a cache smaller than the corpus
+vocabulary would miss on nearly every lookup. No dependency was added, and no text leaves the
+process.
 
 ## Runtime I/O and cache boundary
 
@@ -78,14 +155,16 @@ an empty cache, and the configured filesystem remains authoritative.
 Open [`backend/app/text.py`](../../backend/app/text.py) and then
 [`backend/app/knowledge.py`](../../backend/app/knowledge.py). Follow:
 
-1. `normalized_tokens`;
-2. `_query_tokens`, `_ATX_HEADING`, and `_content_chunks`;
-3. `KnowledgeBase.documents`;
-4. `KnowledgeBase.search`;
-5. `Match`, `Document`, and `KnowledgeLoadError`.
+1. `normalized_tokens`, `QUESTION_STOP_WORDS`, and `fold_inflection`;
+2. `TermMatching`, `LITERAL_MATCHING`, `INFLECTION_MATCHING`, and `_has_distinctive_support`;
+3. `_ATX_HEADING` and `_content_chunks`;
+4. `KnowledgeBase.documents`;
+5. `KnowledgeBase.search`;
+6. `Match`, `Document`, and `KnowledgeLoadError`.
 
-Then read [`backend/tests/test_knowledge.py`](../../backend/tests/test_knowledge.py). Connect each
-security or behavior branch to at least one test.
+Then read [`backend/tests/test_knowledge.py`](../../backend/tests/test_knowledge.py) and
+[`backend/tests/test_text.py`](../../backend/tests/test_text.py). Connect each security or behavior
+branch to at least one test.
 
 ## Hands-on lab
 
@@ -104,25 +183,25 @@ Question: How does the agent plan a project?
 Chunk: For project planning, the example agent starts with user goals.
 ```
 
-Use a short Python probe to see the actual tokens:
+Use a short Python probe to compare the original and current terms:
 
 ```bash
 .venv/bin/python - <<'PY'
-from app.knowledge import _query_tokens
-from app.text import normalized_tokens
+from app.knowledge import INFLECTION_MATCHING, LITERAL_MATCHING
 q = "How does the agent plan a project?"
 p = "For project planning, the example agent starts with user goals."
-print("query:", sorted(_query_tokens(q)))
-print("chunk:", sorted(normalized_tokens(p)))
-print("overlap:", sorted(_query_tokens(q) & normalized_tokens(p)))
-print("score:", len(_query_tokens(q) & normalized_tokens(p)) / len(_query_tokens(q)))
+for name, matching in (("literal", LITERAL_MATCHING), ("inflection", INFLECTION_MATCHING)):
+    query, chunk = matching.terms(q), matching.terms(p)
+    print(name, "query:", sorted(query), "overlap:", sorted(query & chunk))
+    print(name, "score:", len(query & chunk) / len(query))
 PY
 ```
 
-The underscore-prefixed query helper is used here only as a learning probe; application code
-should not depend on it. `normalized_tokens` is shared by retrieval and collaboration metrics. It
-uses NFKC plus case folding, so composed `résumé` and decomposed `re\u0301sume\u0301` produce the
-same term.
+The literal policy scores 2/3 because `plan` and `planning` differ; the default folds both to
+`plan` and scores 1.0. Folded terms are comparison keys, not words to display: `studies` becomes
+`studi`. Collaboration metrics use `match_terms` from `text.py`, which folds the same way but keeps
+stop words. Both start from NFKC plus case folding, so composed `résumé` and decomposed
+`re\u0301sume\u0301` produce the same term.
 
 ### Step 3 — inspect ranked matches
 
@@ -172,6 +251,18 @@ Run:
 .venv/bin/pytest -q backend/tests/test_knowledge.py
 ```
 
+### Step 6 — run the labeled evaluation
+
+```bash
+make evaluate-public-retrieval
+.venv/bin/python scripts/evaluate_public_retrieval.py --markdown
+```
+
+The first command prints every case with its literal and current outcome; the second prints the
+comparison table above, including both ablations. Then try a mutation on a scratch branch: make
+`_has_distinctive_support` return `True`, rerun, and note which unsupported questions become
+grounded. Revert the change afterwards.
+
 ## Retrieval quality: precision and recall
 
 Suppose a case has three truly relevant chunks.
@@ -183,8 +274,10 @@ High recall with low precision burdens the critic with noise. High precision wit
 omit a qualifier needed for a complete answer. The best tradeoff depends on corpus size, question
 type, latency, and downstream context limits.
 
-For this course, relevance labels are human-authored in fixtures. A production evaluation should
-record who labeled the data, ambiguity, corpus version, and language.
+For this course, relevance labels are human-authored in fixtures. The public retrieval fixture
+also records each label's basis: the sentence that answers the question, or a statement of what no
+document says. A reviewer can check a label without running code. A production evaluation should
+also record who labeled the data, ambiguity, corpus version, and language.
 
 ## Security boundaries in loading
 
@@ -219,6 +312,8 @@ a token.
 Call `search(..., min_score=...)` with values `0`, a boundary equal to a result score, and a
 threshold above all results. Add a hard-negative fixture that shares vocabulary with the corpus.
 Explain how the threshold changes precision, recall, and abstention without proving entailment.
+With the default policy the distinctive-support guard still removes weak partial matches at
+`min_score=0`; pass `matching=LITERAL_MATCHING` to see raw coverage scores.
 
 ### Advanced — compare a second ranking method
 
@@ -229,6 +324,16 @@ Implement a test-only BM25 or semantic-ranking experiment. Do not replace the ba
 - dependency and privacy analysis;
 - latency and failure-mode documentation.
 
+The inflection-aware default went through these four steps; use
+[`scripts/evaluate_public_retrieval.py`](../../scripts/evaluate_public_retrieval.py) as the
+template for your comparison.
+
+### Advanced — fix a known miss
+
+Make heading text count as context for the paragraphs under it, so "morning routine" finds the
+routine section. Remove the case from `KNOWN_MISSES`, rerun the evaluation, and show that no
+unsupported question became grounded and no excerpt lost its source text.
+
 ## Check your understanding
 
 1. Why does a deterministic tie-break matter in tests and incident analysis?
@@ -236,6 +341,7 @@ Implement a test-only BM25 or semantic-ranking experiment. Do not replace the ba
 3. Can a high overlap score prove entailment? Why not?
 4. Which loader controls protect the filesystem, and which protect answer quality?
 5. If recall improves but grounded false positives rise, what should you inspect next?
+6. Why did folding inflections ground more unsupported questions until the guard was added?
 
 ## Completion checklist
 
@@ -245,12 +351,16 @@ Implement a test-only BM25 or semantic-ranking experiment. Do not replace the ba
 - [ ] I added a multi-document or multilingual regression case.
 - [ ] I can explain precision versus recall for this system.
 - [ ] I can name at least three limitations of the lexical baseline.
+- [ ] I ran the labeled public retrieval evaluation and can explain each known miss.
 
 ## Further reading
 
 - [Python `pathlib`](https://docs.python.org/3/library/pathlib.html)
 - [scikit-learn text feature extraction](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)
 - [Information retrieval evaluation overview](https://nlp.stanford.edu/IR-book/html/htmledition/evaluation-of-ranked-retrieval-results-1.html)
+- [Snowball English (Porter2) stemmer](https://snowballstem.org/algorithms/english/stemmer.html)
+- [Stemming and lemmatization](https://nlp.stanford.edu/IR-book/html/htmledition/stemming-and-lemmatization-1.html)
+- [Okapi BM25 and term weighting](https://nlp.stanford.edu/IR-book/html/htmledition/okapi-bm25-a-non-binary-model-1.html)
 
 ---
 
