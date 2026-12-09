@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 
@@ -59,6 +60,25 @@ def test_gate_detects_loss_of_the_distinctive_support_guard(monkeypatch):
     assert module.main([]) == 1
 
 
+def test_gate_detects_loss_of_heading_context(monkeypatch):
+    import app.knowledge as knowledge
+
+    module = load_evaluator()
+    before = module.evaluate()
+    chunks = knowledge._content_chunks
+    monkeypatch.setattr(
+        knowledge,
+        "_content_chunks",
+        lambda text: [replace(chunk, headings=()) for chunk in chunks(text)],
+    )
+    after = module.evaluate()
+
+    assert module.gate_failures(after) == ["possessive-morning-routine"]
+    # The literal baseline never reads headings, so losing them changes none of its results.
+    assert [result.literal for result in after] == [result.literal for result in before]
+    assert module.main([]) == 1
+
+
 def test_gate_requires_known_misses_to_stay_accurate(monkeypatch):
     module = load_evaluator()
     monkeypatch.setitem(module.KNOWN_MISSES, "inflection-plan-projects", "no longer true")
@@ -89,5 +109,6 @@ def test_json_and_markdown_reports_share_the_measurement(capsys):
     assert report["summary"]["failures"] == []
     assert module.main(["--markdown"]) == 0
     markdown = capsys.readouterr().out
+    assert "| folding and guard, no headings |" in markdown
     assert "| default (after) |" in markdown
     assert "Gate: PASS" in markdown

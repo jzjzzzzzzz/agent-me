@@ -32,20 +32,23 @@ Agent-Me uses a deliberately small lexical retriever:
 1. recursively find Markdown files under `KNOWLEDGE_DIR`;
 2. reject symlinks, paths outside the root, invalid UTF-8, oversized files, or an oversized corpus;
 3. turn each nonempty Markdown block into a candidate chunk;
-4. retain ATX heading text while stripping heading markers;
+4. retain ATX heading text while stripping heading markers, and record the headings of the
+   sections that contain each chunk;
 5. apply Unicode NFKC normalization and case folding, then tokenize Unicode words and individual
    Han characters;
 6. drop question-framing words such as `how`, `does`, `can`, `tell` and the possessive `s`
    (`QUESTION_STOP_WORDS`, the list private chat recall also uses);
 7. fold regular English inflections, so `plans`, `planned` and `planning` all become `plan`;
-8. compute overlap between the remaining unique question terms and chunk terms;
+8. compute overlap between the remaining unique question terms and the terms of the chunk and its
+   section headings;
 9. score `|query ∩ chunk| / |query|` and reject scores below `0.75` by default;
 10. keep a partial match only when it shares at least two *distinctive* terms with the question
     (explained below);
 11. sort by descending score, then path and excerpt for stable ties;
 12. return at most four matches by default.
 
-For question term set \(Q\) and paragraph term set \(P\) after steps 5–7:
+For question term set \(Q\) and paragraph term set \(P\) (the chunk and its section headings)
+after steps 5–7:
 
 ```text
 score(Q, P) = |Q ∩ P| / max(|Q|, 1)
@@ -56,8 +59,9 @@ term is, and it never considers term frequency, semantic similarity, word order,
 whether the paragraph actually answers the question. The threshold is a conservative abstention
 guard, not proof of entailment.
 
-`LITERAL_MATCHING` keeps the original algorithm (exact tokens, a shorter stop-word list and no
-guard) so evaluations can compare against it: `search(question, matching=LITERAL_MATCHING)`.
+`LITERAL_MATCHING` keeps the original algorithm (exact tokens, a shorter stop-word list, no guard
+and no heading context) so evaluations can compare against it:
+`search(question, matching=LITERAL_MATCHING)`.
 
 ## Why use a simple baseline?
 
@@ -93,6 +97,25 @@ Robertson–Spärck Jones weight used by BM25 turns negative: such a term counts
 not for it. A complete match is always kept. A partial match is kept only when at least two of
 the shared terms are not common, so one shared verb is never enough.
 
+### Section headings as context
+
+A heading followed by a blank line forms a block of its own. That block has no body, so it never
+becomes a chunk, and its words used to be invisible to search: "What is the example agent's morning
+routine?" found nothing, because `routine` appears only in the heading `# Weekly routine`.
+
+Each chunk now records the headings of the sections that contain it: the nearest heading at each
+level above it, until a heading of the same or a higher level starts another section. The default
+policy adds their terms to the chunk's terms when it scores, so the routine paragraph covers all
+four question terms. The excerpt is still the paragraph alone, so source revisits still find
+earlier excerpts in the joined paragraph text. Comment lines inside fenced code are never headings.
+
+Only the default reads headings, because a heading lends the same words to every paragraph of its
+section. In [`knowledge/example-profile.md`](../../knowledge/example-profile.md), the title
+`# Example profile` reaches all three paragraphs. There "Is poetry in the example agent profile?"
+covers three of four terms on both paragraphs about the agent. The guard rejects it, because
+`example`, `agent` and `profile` are common. `LITERAL_MATCHING` has no guard, and it stays the
+unchanged baseline.
+
 ### Measured comparison
 
 [`scripts/evaluate_public_retrieval.py`](../../scripts/evaluate_public_retrieval.py) asks 39
@@ -108,21 +131,27 @@ an unsupported question passes when nothing is returned.
 | literal matching (before) | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 1/13 |
 | folding, no guard | 6/6 | 14/14 | 2/5 | 1/1 | 23/26 | 8/13 |
 | guard, no folding | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 0/13 |
-| default (after) | 6/6 | 12/14 | 0/5 | 1/1 | 19/26 | 0/13 |
+| folding and guard, no headings | 6/6 | 12/14 | 0/5 | 1/1 | 19/26 | 0/13 |
+| default (after) | 6/6 | 13/14 | 0/5 | 1/1 | 20/26 | 0/13 |
 
 Each part fails alone. Folding without the guard grounds 8 of 13 unsupported questions, and the
 guard without folding answers nothing new. Together they answer 19 questions instead of 10, lose
 none, and ground no unsupported question. That includes "Has the example agent visited Mars?",
 which the original matcher grounded because the profile says the agent "has visited
-lighthouses".
+lighthouses". Section headings then answer the routine question as well: 20 questions, still with
+none lost and no unsupported question grounded.
 
 ### Known limits
 
-- **Light verbs and heading words.** "Where does the example agent go hiking?" fails because `go`
-  appears in no paragraph. "What is the example agent's morning routine?" fails because `routine`
-  appears only in a heading followed by a blank line; that heading forms its own block, which is
-  skipped because it has no body. The evaluator lists both as known misses and fails if either
-  starts to pass, so the list stays accurate.
+- **Light verbs.** "Where does the example agent go hiking?" fails because `go` appears in no
+  paragraph or heading, so the question shares only one distinctive term, `hike`. The evaluator
+  lists it as a known miss and fails if it starts to pass, so the list stays accurate.
+- **Broad headings.** A heading's words count for every paragraph in its section, whatever the
+  paragraph says. "What is the example agent's weekly routine for poetry?" matches both routine
+  paragraphs through `weekly` and `routine`, although nothing mentions poetry. A paragraph that
+  contained "weekly routine" itself would match the same way; headings spread those words further.
+- **Setext headings.** Only ATX headings (`# Title`) label sections. A title underlined with `===`
+  or `---` stays part of its block's text and gives no context to the paragraphs below it.
 - **Paraphrase.** `like` and `enjoy`, `hobbies` and `hikes`, irregular forms (`wrote`,
   `written`) and derivations (`accessibility`) do not match. They need synonyms or semantic
   retrieval; the evaluator reports them but does not gate them.
@@ -136,8 +165,9 @@ lighthouses".
 On a 15 MB corpus of 250 documents, close to the 16 MB limit, folding raised the median search
 time from about 0.8 s to about 1.0 s. `fold_inflection` caches up to 2¹⁸ words, about 34 MiB when
 full: search reads every paragraph in the same order, and a cache smaller than the corpus
-vocabulary would miss on nearly every lookup. No dependency was added, and no text leaves the
-process.
+vocabulary would miss on nearly every lookup. Heading context added about 0.04 s on a corpus of
+that size with a heading every few paragraphs; each search folds a section's headings once. No
+dependency was added, and no text leaves the process.
 
 ## Runtime I/O and cache boundary
 
@@ -157,7 +187,7 @@ Open [`backend/app/text.py`](../../backend/app/text.py) and then
 
 1. `normalized_tokens`, `QUESTION_STOP_WORDS`, and `fold_inflection`;
 2. `TermMatching`, `LITERAL_MATCHING`, `INFLECTION_MATCHING`, and `_has_distinctive_support`;
-3. `_ATX_HEADING` and `_content_chunks`;
+3. `_ATX_HEADING`, `_Chunk`, `_content_chunks`, and `_chunk_terms`;
 4. `KnowledgeBase.documents`;
 5. `KnowledgeBase.search`;
 6. `Match`, `Document`, and `KnowledgeLoadError`.
@@ -330,9 +360,13 @@ template for your comparison.
 
 ### Advanced — fix a known miss
 
-Make heading text count as context for the paragraphs under it, so "morning routine" finds the
-routine section. Remove the case from `KNOWN_MISSES`, rerun the evaluation, and show that no
-unsupported question became grounded and no excerpt lost its source text.
+Make "Where does the example agent go hiking?" find `outdoors.md`. `go` is a light verb here:
+`hiking` carries the meaning, and no paragraph says `go`. Adding `go` to the stop words is the quick
+fix, but "Does the example agent write Go?" would then lose `go` and fully match every paragraph in
+which the agent writes something. Prefer a narrower rule, such as ignoring `go` only before an
+`-ing` word; `normalized_tokens` returns a set, so a rule about word order needs `token_spans`.
+Remove `inflection-hiking` from `KNOWN_MISSES`, rerun the evaluation, and show that no unsupported
+question became grounded and no answer was lost.
 
 ## Check your understanding
 
@@ -342,6 +376,7 @@ unsupported question became grounded and no excerpt lost its source text.
 4. Which loader controls protect the filesystem, and which protect answer quality?
 5. If recall improves but grounded false positives rise, what should you inspect next?
 6. Why did folding inflections ground more unsupported questions until the guard was added?
+7. Why do section headings count only when scoring, and only in the default policy?
 
 ## Completion checklist
 
