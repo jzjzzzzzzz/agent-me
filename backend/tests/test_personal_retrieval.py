@@ -1,11 +1,12 @@
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
 
 from app.identity import IdentityStore
-from app.knowledge import KnowledgeBase
+from app.knowledge import RECORD_MATCHING, KnowledgeBase
 from app.memory import Entry, Store
 from app.memory_models import EntityInput, RelationshipInput
 from app.personal_agent import ClaimVerifier, PersonalAgent
@@ -456,3 +457,41 @@ def test_owner_lookup_does_not_scale_with_unbound_memories(agent, monkeypatch, c
     result = retriever.retrieve(AskRequest(question="What do you know about me?"))
     assert result.status == "known"
     assert len(calls) == 2  # One for self-scoping, one for retrieval.
+
+
+def memory_answers(retriever, question):
+    result = retriever.retrieve(AskRequest(question=question, include_documents=False))
+    return [
+        (item.path.split("@")[0], item.score, item.reasons)
+        for item in result.evidence
+        if item.kind == "memory_value" and item.purpose == "answer"
+    ]
+
+
+def test_inflected_question_finds_an_owner_record_but_a_folded_partial_does_not(agent):
+    db, retriever, _ = agent
+    planning = add(db, "profile.planning", "Plans projects in two-week cycles")
+    found = [(f"memory/{planning['id']}", 1.0, ["lexical"])]
+
+    assert memory_answers(retriever, "How do I plan projects?") == found
+    assert memory_answers(retriever, "Have I planned projects in cycles?") == found
+    assert memory_answers(retriever, "Do I plan two-week holidays?") == []
+    exact_words = PersonalRetriever(db, matching=replace(RECORD_MATCHING, fold_inflections=False))
+    assert memory_answers(exact_words, "How do I plan projects?") == []
+
+
+def test_entity_aliases_are_removed_from_the_folded_question(agent):
+    db, retriever, _ = agent
+    club = retriever.identity.add(EntityInput(kind="organization", name="Hiking Club"))
+    retriever.identity.confirm(club["id"], 1)
+    lead = add(db, "club.lead", "Leads monthly coastal walks", entity_id=club["id"])
+    path = f"memory/{lead['id']}"
+
+    # Removing the alias only as written would leave the folded "hike" behind, and this
+    # question, which names nothing but the club, would find nothing.
+    assert memory_answers(retriever, "What about the Hiking Club?") == [
+        (path, 0.85, ["intent", "alias"])
+    ]
+    assert memory_answers(retriever, "Who leads the Hiking Club?") == [
+        (path, 1.0, ["lexical", "alias"])
+    ]

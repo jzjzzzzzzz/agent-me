@@ -18,7 +18,7 @@ from .chat_memory import ChatCapture, Proposal, propose
 from .chat_recall import rank_chat
 from .control_schema import extend_control
 from .identity_schema import extend_identity, extend_records, records
-from .knowledge import Document, Match
+from .knowledge import RECORD_MATCHING, Document, Match, TermMatching
 from .memory_models import Confirm, DeleteMemory, EditEntry, Entry, RestoreMemory, TemporalQuery
 from .memory_time import active_at, iso, overlaps, utc
 from .text import normalized_tokens
@@ -818,7 +818,15 @@ class Store:
         )
         return self._rank_context(question, items)
 
-    def chat_recall(self, question, *, project_id=None, allow_sensitive=False, use_memory=True):
+    def chat_recall(
+        self,
+        question,
+        *,
+        project_id=None,
+        allow_sensitive=False,
+        use_memory=True,
+        matching: TermMatching = RECORD_MATCHING,
+    ):
         items = self.select(
             TemporalQuery(entity_id=project_id, allow_sensitive=allow_sensitive),
             chat_scope=True,
@@ -845,6 +853,7 @@ class Store:
             limit=_MAX_MATCHES,
             preference_slots=_MAX_PREFERENCE_MATCHES,
             enabled=use_memory,
+            matching=matching,
         )
 
     def chat_context(self, question, *, project_id=None, allow_sensitive=False, use_memory=True):

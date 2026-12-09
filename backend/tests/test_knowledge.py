@@ -7,8 +7,10 @@ import pytest
 from app.knowledge import (
     INFLECTION_MATCHING,
     LITERAL_MATCHING,
+    RECORD_MATCHING,
     KnowledgeBase,
     KnowledgeLoadError,
+    RecordQuery,
     _content_chunks,
     _excerpt,
     _has_distinctive_support,
@@ -714,3 +716,48 @@ def test_revisit_relocates_an_edited_source_by_its_section_heading(tmp_path: Pat
     assert "balcony" in knowledge.revisit_sources(references, "telescopes")[0].excerpt
     literal = knowledge.revisit_sources(references, "telescopes", matching=LITERAL_MATCHING)
     assert "balcony" not in literal[0].excerpt
+
+
+def test_question_framing_words_include_am_and_know() -> None:
+    assert INFLECTION_MATCHING.terms("What do you know about my planning?") == {"plan"}
+    assert RECORD_MATCHING.terms("What languages am I studying?") == {"languag", "studi"}
+
+
+PLANNING_RECORD = "profile.planning: Plans projects in two-week cycles"
+
+
+def test_record_folding_completes_a_match() -> None:
+    query = RecordQuery.of("How do I plan projects?", RECORD_MATCHING)
+    exact = replace(RECORD_MATCHING, fold_inflections=False)
+
+    assert query.overlap(PLANNING_RECORD, RECORD_MATCHING) == (
+        1.0,
+        frozenset({"plan", "project"}),
+    )
+    assert RecordQuery.of("How do I plan projects?", exact).overlap(PLANNING_RECORD, exact) == (
+        0.5,
+        frozenset({"projects"}),
+    )
+
+
+def test_record_partial_match_counts_exact_words_only() -> None:
+    query = RecordQuery.of("Do I plan two-week holidays?", RECORD_MATCHING)
+    folded_partial = replace(RECORD_MATCHING, exact_partial_matches=False)
+
+    # "plan" meets "Plans" only once folded, so the partial match shares two of four words.
+    assert query.overlap(PLANNING_RECORD, RECORD_MATCHING) == (0.5, frozenset({"two", "week"}))
+    assert query.overlap(PLANNING_RECORD, folded_partial) == (
+        0.75,
+        frozenset({"plan", "two", "week"}),
+    )
+
+
+def test_record_query_removes_alias_terms_in_both_forms() -> None:
+    query = RecordQuery.of("Who leads the Hiking Club?", RECORD_MATCHING)
+
+    assert query.without("Hiking Club", RECORD_MATCHING) == RecordQuery(
+        frozenset({"leads"}), frozenset({"lead"})
+    )
+    assert query.minus({"club"}) == RecordQuery(
+        frozenset({"leads", "hiking"}), frozenset({"lead", "hike"})
+    )

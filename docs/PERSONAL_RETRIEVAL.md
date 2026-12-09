@@ -13,6 +13,9 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
 3. Combine lexical matches, controlled field synonyms, aliases, current reviewed relationships,
    temporal selection and optional public/private Markdown. This hybrid does not require a vector
    service or graph backend; it is not a general embedding-semantic or unrestricted NLP guarantee.
+   Lexical matches drop the same question-framing words as private chat recall and fold regular
+   English inflections. A record that covers only part of the question counts only exact words
+   ([measured](CHAT_MEMORY.md#word-forms-in-private-memory)).
 4. Apply subject, current/historical privacy, temporal and optional confidence limits before assembly.
 5. Detect differing accepted values of common semantic field aliases such as `identity.name` and
    `profile.name`. They become disputed, not two confident biographical assertions. This is a bounded
@@ -145,3 +148,7 @@ known/unknown episode time, sensitive opt-in, relationship retrieval/deletion, a
 conflicts and injection-as-data. Tests additionally cover namespace collisions, budgets, forged claims,
 live deletion, confidence filters, owner scoping, API/CLI behavior and absence of provider calls.
 The suite contains positive and negative cases; disabling field support is tested to make it fail.
+
+`make evaluate-private-matching` asks personal retrieval and private chat recall the same 39 labeled
+questions about inflected and reworded owner records, against the exact-word rule each used before.
+See [word forms in private memory](CHAT_MEMORY.md#word-forms-in-private-memory).

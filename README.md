@@ -174,6 +174,7 @@ make test
 make evaluate
 make evaluate-semantic # Validate authored semantic benchmark labels; no model call/score
 make evaluate-public-retrieval # Public Markdown retrieval: 39 labeled questions, literal vs current
+make evaluate-private-matching # Private memory word forms: 39 labeled questions on two paths, before vs current
 .venv/bin/python scripts/evaluate_collaboration.py --workflow verified --json
 ```
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
@@ -85,7 +86,7 @@ class _KnowledgeFile:
 
 @dataclass(frozen=True)
 class TermMatching:
-    """How a question's words are compared with a paragraph's words.
+    """How a question's words are compared with a paragraph's or a record's words.
 
     ``LITERAL_MATCHING`` is the original reference behavior: exact normalized
     terms and a short stop-word list. ``INFLECTION_MATCHING``, the default, folds
@@ -93,17 +94,31 @@ class TermMatching:
     the question-framing words chat recall also ignores, requires distinctive
     support for partial matches, and counts the headings of the sections around a
     paragraph among its terms. course/02-retrieval explains and measures both.
+    ``RECORD_MATCHING`` gives owner memory records the same terms in private chat
+    recall and personal retrieval, where a partial match must use exact words.
+    scripts/evaluate_private_matching.py measures it.
+
+    Markdown search reads ``distinctive_support`` and ``heading_context``; owner
+    records read ``exact_partial_matches``. Every path reads the terms.
     """
 
     fold_inflections: bool
     stop_words: frozenset[str]
     distinctive_support: bool
     heading_context: bool
+    # Owner records: a match that covers only part of the question must do so with the
+    # question's exact words, so folding can complete a match but never makes a partial
+    # one. "Do I plan two-week holidays?" then misses "Plans projects in two-week cycles".
+    exact_partial_matches: bool = False
+
+    def exact_terms(self, value: str) -> set[str]:
+        """Return the terms of a question, paragraph or record without folding."""
+        return normalized_tokens(value) - self.stop_words
 
     def terms(self, value: str) -> set[str]:
-        """Return the comparable terms of a question or a paragraph."""
+        """Return the comparable terms of a question, paragraph or record."""
         if not self.fold_inflections:
-            return normalized_tokens(value) - self.stop_words
+            return self.exact_terms(value)
         terms: set[str] = set()
         for token in normalized_tokens(value):
             if token in self.stop_words:
@@ -128,6 +143,48 @@ INFLECTION_MATCHING = TermMatching(
     distinctive_support=True,
     heading_context=True,
 )
+# A record is one short key and value, so it has no section headings. The distinctive
+# support guard would not stop a partial match on another topic either: among a few
+# records almost no word is common. Partial matches use exact words instead.
+RECORD_MATCHING = TermMatching(
+    fold_inflections=True,
+    stop_words=QUESTION_STOP_WORDS,
+    distinctive_support=False,
+    heading_context=False,
+    exact_partial_matches=True,
+)
+
+
+@dataclass(frozen=True)
+class RecordQuery:
+    """A question's terms for scoring owner memory records, as asked and folded."""
+
+    exact: frozenset[str]
+    folded: frozenset[str]
+
+    @classmethod
+    def of(cls, question: str, matching: TermMatching) -> RecordQuery:
+        return cls(frozenset(matching.exact_terms(question)), frozenset(matching.terms(question)))
+
+    def minus(self, terms: AbstractSet[str]) -> RecordQuery:
+        """Drop the same terms from both forms, such as filler characters."""
+        return RecordQuery(self.exact - terms, self.folded - terms)
+
+    def without(self, value: str, matching: TermMatching) -> RecordQuery:
+        """Drop the terms of an alias or field word, compared in the same form."""
+        return RecordQuery(
+            self.exact - matching.exact_terms(value), self.folded - matching.terms(value)
+        )
+
+    def overlap(self, record: str, matching: TermMatching) -> tuple[float, frozenset[str]]:
+        """Return the share of the question a record covers, and the terms they share."""
+        folded = self.folded & matching.terms(record)
+        if self.folded and folded == self.folded:
+            return 1.0, folded
+        if matching.exact_partial_matches:
+            exact = self.exact & matching.exact_terms(record)
+            return len(exact) / max(len(self.exact), 1), exact
+        return len(folded) / max(len(self.folded), 1), folded
 
 
 def _has_distinctive_support(overlap: set[str], query: set[str], common: set[str]) -> bool:

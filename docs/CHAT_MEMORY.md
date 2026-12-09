@@ -74,11 +74,16 @@ Private chat now distinguishes two forms of recall:
   the question. Closed-field answers do not fall through to an operator Markdown note, public
   example, or external model when the field is missing. If distinct active fact values exist under
   equivalent keys, the chat reports disagreement rather than choosing the newer value.
-- **Other questions:** punctuation and common conversational terms are removed before lexical
-  coverage is scored. A topical hit needs at least 75% meaningful-term coverage and an anchor:
-  a shared multi-character non-Han token or a contiguous two-Han-character phrase. A single
-  common character is not enough. This favors abstention over exposing a vaguely similar memory;
-  broad presentation defaults can still be offered to an explicitly authorized generator.
+- **Other questions:** punctuation and the words that frame a question, such as `what`,
+  `do you know` and `am I`, are removed before lexical coverage is scored. Personal retrieval and
+  public Markdown search remove the same words. Regular English inflections are folded, so
+  "How do I plan projects?" finds "Plans projects in two-week cycles". A topical hit needs at
+  least 75% meaningful-term coverage and an anchor: a shared multi-character non-Han token or a
+  contiguous two-Han-character phrase. A single common character is not enough. A record that
+  covers only part of the question counts only the words they share exactly, so "Do I plan
+  two-week holidays?" shares two of its four words with that record and finds nothing. This
+  favors abstention over exposing a vaguely similar memory; broad presentation defaults can still
+  be offered to an explicitly authorized generator.
 
 The source panel displays the reason (field, text match, or writing default) and stored revision.
 That metadata describes what was **offered**, not what a model actually used. Before optional
@@ -137,3 +142,37 @@ local literal-overlap rule on the same scoped records and compares the first evi
 explicitly excluded evidence and expected dispute state. It does not call any provider, use
 real users or rank a generated response. This is a branch-specific acceptance set designed
 to exercise known gaps, not an independent dataset or a LongMemEval score.
+
+### Word forms in private memory
+
+Run `make evaluate-private-matching` or
+`.venv/bin/python scripts/evaluate_private_matching.py --markdown`. It asks private chat recall and
+personal retrieval the same [39 labeled questions](../course/fixtures/private_matching_cases.json)
+about 11 fictional owner records. Each label names the records that answer its question and quotes
+the basis; 13 questions have no answer. A path passes a question only when every record it uses is
+labeled relevant, and an unsupported question only when it uses none. "Before" is the exact-word
+rule each path used until word forms were folded, run on the same records.
+
+| Path | Answered before | Answered now | Unsupported grounded now |
+| --- | ---: | ---: | ---: |
+| Private chat recall | 4/26 | 19/26 | 0/13 |
+| Personal retrieval | 6/26 | 18/26 | 0/13 |
+
+No answer is lost on either path, and neither path grounded an unsupported question before.
+Folding the words of a partial match too would answer one more question on each path, "Do I bake
+sourdough bread at weekends?", but would also ground "Do I plan two-week holidays?" in the
+planning record on both.
+The distinctive-term guard of public search would not stop that match: among these records only
+`profile` is common, so `plan`, `two` and `week` all count as distinctive. A partial match therefore
+counts exact words only. The gate fails when an answer is lost, an unsupported question is
+grounded, or one of these known misses starts to pass:
+
+- "Where do I go hiking?": `go` appears in no record, so the question shares only half its terms.
+- "Do I bake sourdough bread at weekends?": only `sourdough` and `bread` match exactly.
+- "Who am I mentoring?", in personal retrieval only: intent routing reads it as the profile question
+  "Who am I?" and answers with every owner record.
+
+Irregular forms ("Do I run marathons?") and paraphrases ("Do I go jogging?") are reported, not
+gated: they need synonyms or semantic retrieval. The labels were written for this change; the
+sourdough question was added after the first measurement to show what the exact-word rule costs.
+The comparison calls no provider and uses no real users.

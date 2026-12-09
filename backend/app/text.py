@@ -49,15 +49,16 @@ def normalized_tokens(value: str) -> set[str]:
     return {normalized[start:end] for start, end in token_spans(normalized)}
 
 
-# Words that frame a question ("Can you tell me about ...?") rather than name its
-# topic. Chat recall and inflection-aware public retrieval share this list so a
-# question is reduced to the same content words on both paths. "s" is the
-# possessive left behind when the tokenizer splits "agent's".
+# Words that frame a question ("Can you tell me about ...?", "What do you know
+# about my ...?") rather than name its topic. Public retrieval, private chat recall
+# and personal retrieval share this list so a question is reduced to the same
+# content words on every path. "s" is the possessive left behind when the tokenizer
+# splits "agent's".
 QUESTION_STOP_WORDS = frozenset(
     (
-        "a an and are as at be by can could did do does for from had has have how i in is it me "
-        "my of on or please remember s tell that the this to was what when where which who why "
-        "will with would you your about"
+        "a am an and are as at be by can could did do does for from had has have how i in is it "
+        "know me my of on or please remember s tell that the this to was what when where which "
+        "who why will with would you your about"
     ).split()
 )
 

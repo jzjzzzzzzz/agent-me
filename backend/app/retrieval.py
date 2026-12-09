@@ -10,19 +10,14 @@ import unicodedata
 from datetime import UTC, datetime, timedelta
 
 from .identity import IdentityStore, canonical_alias
-from .knowledge import KnowledgeBase
+from .knowledge import RECORD_MATCHING, KnowledgeBase, RecordQuery, TermMatching
 from .memory import Store
 from .memory_models import TemporalQuery
 from .memory_time import overlaps, utc
 from .retrieval_models import AskRequest, PersonalEvidence, RetrievalResult
-from .text import normalized_tokens
 
-_STOP = set(
-    (
-        "a an and are as at be by can do does for from had has have how i in is it me my of on or "
-        "the this to was what when where which who why will with you your tell about please know"
-    ).split()
-)
+# Qualifiers that select a field's current value rather than name what to look for.
+_FIELD_QUALIFIERS = "current preferred favorite today"
 
 
 def conflicting_intervals(group):
@@ -168,9 +163,19 @@ def context_record(item: PersonalEvidence):
 
 
 class PersonalRetriever:
-    def __init__(self, store: Store, *, documents: dict[str, KnowledgeBase] | None = None):
+    def __init__(
+        self,
+        store: Store,
+        *,
+        documents: dict[str, KnowledgeBase] | None = None,
+        matching: TermMatching = RECORD_MATCHING,
+    ):
+        """``matching`` compares questions with memory records, aliases and field words;
+        document search keeps its own policy.
+        """
         self.store = store
         self.identity = IdentityStore(store)
+        self.matching = matching
         self.documents = documents or {}
         if any(name not in {"public", "private"} for name in self.documents):
             raise ValueError("Document namespaces must be public or private")
@@ -303,15 +308,19 @@ class PersonalRetriever:
             for facet, words in _FACETS.items()
             if any(_contains(text, word) for word in words)
         }
-        tokens = normalized_tokens(request.question) - _STOP
+        # Aliases, field words and records pass through the same terms as the question,
+        # so a folded "plan" meets a folded "Plans", and "projects" removes "project".
+        terms = self.matching.terms
+        query = RecordQuery.of(request.question, self.matching)
         for item_id in subjects:
             for alias in [entities[item_id]["name"], *entities[item_id]["aliases"]]:
-                tokens -= normalized_tokens(alias)
+                query = query.without(alias, self.matching)
+        tokens = query.folded
         residual = set(tokens)
         for facet in facets:
             for word in _FACETS[facet]:
-                residual -= normalized_tokens(word)
-        residual -= {"current", "preferred", "favorite", "today"}
+                residual -= terms(word)
+        residual -= terms(_FIELD_QUALIFIERS)
         selected = self.store.select(
             TemporalQuery(
                 as_of=request.as_of,
@@ -358,9 +367,7 @@ class PersonalRetriever:
                 if subjects and subjects != [owner] and item["kind"] != "preference":
                     continue
             facet = field_facet(item["key"])
-            coverage = len(tokens & normalized_tokens(item["key"] + " " + item["content"])) / max(
-                len(tokens), 1
-            )
+            coverage, _ = query.overlap(item["key"] + " " + item["content"], self.matching)
             field_match = facet in facets and (scoped or not residual)
             intentional = (
                 (intent == "profile" and (owner_unbound or item["entity_id"] in subjects))
