@@ -79,10 +79,16 @@ _OWNER_PREFIXES = (
 )
 
 
-def _contains(text, phrase):
+# "Who am I?" asks for the owner's profile, but "Who am I mentoring?" asks about other
+# people. Such a phrase routes a question only where no word follows it in its clause.
+_CLAUSE_PHRASES = frozenset({"who am i"})
+
+
+def _contains(text, phrase, *, ends_clause=False):
     if any("\u3400" <= char <= "\u9fff" for char in phrase):
         return phrase in text
-    return bool(re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text))
+    end = r"(?!\s*\w)" if ends_clause else r"(?!\w)"
+    return bool(re.search(r"(?<!\w)" + re.escape(phrase) + end, text))
 
 
 def route_intent(request: AskRequest):
@@ -114,7 +120,7 @@ def route_intent(request: AskRequest):
         "projects": ("my projects", "current project", "我的项目", "正在做", "working on"),
     }
     for intent, values in phrases.items():
-        if any(_contains(text, phrase) for phrase in values):
+        if any(_contains(text, phrase, ends_clause=phrase in _CLAUSE_PHRASES) for phrase in values):
             return intent
     return "recall"
 
