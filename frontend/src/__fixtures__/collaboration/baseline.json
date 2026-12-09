@@ -9,7 +9,7 @@
       "title": "Example agent",
       "path": "example.md",
       "excerpt": "The example agent plans projects from user goals.",
-      "score": 0.75
+      "score": 1.0
     }
   ],
   "trace": [
@@ -40,7 +40,7 @@
       "summary": "Approved the evidence for grounded synthesis.",
       "metrics": {
         "approved": true,
-        "query_coverage": 0.5714
+        "query_coverage": 0.7143
       }
     },
     {

@@ -50,7 +50,11 @@ it.each([
   ["invalid stage order", JSON.stringify({ ...baseline, trace: [...baseline.trace].reverse() })],
   ["missing verifier", JSON.stringify({ ...verified, trace: verified.trace.slice(0, 4) })],
   ["non-finite metric", validJSON.replace('"task_count":3', '"task_count":1e400')],
-  ["non-finite source score", validJSON.replace('"score":0.75', '"score":1e400')],
+  [
+    "non-finite source score",
+    JSON.stringify({ ...baseline, sources: baseline.sources.map((source) => ({ ...source, score: "SCORE" })) })
+      .replace('"SCORE"', "1e400"),
+  ],
   ["unsupported metric", validJSON.replace('"task_count":3', '"task_count":"three"')],
 ])("rejects %s without exposing file contents", async (_, content) => {
   await expect(readCollaborationRun(new File([content], "untrusted.json")))

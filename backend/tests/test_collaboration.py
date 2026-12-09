@@ -104,6 +104,15 @@ def test_collaboration_metrics_use_normalized_unicode_terms() -> None:
     assert result.trace[2].metrics["query_coverage"] == 1.0
 
 
+def test_collaboration_metrics_fold_regular_inflections() -> None:
+    retriever = StubRetriever([match(excerpt="For project planning, the agent verifies goals.")])
+
+    result = CollaborationOrchestrator(retriever=retriever).run(question="plans projects verified")
+
+    assert result.trace[0].metrics["query_term_count"] == 3
+    assert result.trace[2].metrics["query_coverage"] == 1.0
+
+
 def test_verified_workflow_appends_a_typed_verifier_stage() -> None:
     result = CollaborationOrchestrator(retriever=StubRetriever([match()])).run(
         question="How does the agent plan from user goals?",

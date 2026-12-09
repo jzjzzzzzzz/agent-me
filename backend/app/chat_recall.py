@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .knowledge import Document, Match
-from .text import normalized_tokens
+from .text import QUESTION_STOP_WORDS, normalized_tokens
 
 
 @dataclass(frozen=True)
@@ -154,13 +154,7 @@ _DEFAULTS = frozenset(
         "conversation.preference",
     }
 )
-_STOP = frozenset(
-    (
-        "a an and are as at be by can could did do does for from had has have how i in is it me "
-        "my of on or please remember s tell that the this to was what when where which who why "
-        "will with would you your about"
-    ).split()
-)
+_STOP = QUESTION_STOP_WORDS
 _HAN_FILL = frozenset("的了吗嗎呢吧是我你他她它们們啊呀")
 _HAN_RUNS = re.compile(r"[\u3400-\u9fff]+")
 _MIN_COVERAGE = 0.75

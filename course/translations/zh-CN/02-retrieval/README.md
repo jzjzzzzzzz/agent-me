@@ -16,27 +16,63 @@
 - 手算当前 overlap 分数；
 - 解释稳定 tie-break；
 - 区分检索准确率和召回率；
+- 用量化结果解释为何词形折叠需要精度护栏；
 - 添加多文档/多语言回归测试；
 - 找出生产检索器仍需增强的位置。
 
 ## 原理：当前算法
 
-Agent-Me 使用一个刻意简单的词法基线：
+Agent-Me 使用一个刻意简单的词法检索器：
 
 1. 在 `KNOWLEDGE_DIR` 递归寻找 Markdown；
 2. 拒绝 symlink、越界路径、非法 UTF-8、过大文件或过大的语料库；
 3. 把每个非空 Markdown block 变成候选 chunk；
 4. 保留 ATX 标题文字但移除 `#`；
 5. 先做 Unicode NFKC 规范化与大小写折叠，再将 Unicode 单词和每个汉字分词；
-6. 从 query token 中移除一小组明确的英文停用词；
-7. 计算其余 query token 与 chunk token 的交集；
-8. 分数为 `|Q ∩ P| / max(|Q|, 1)`，默认拒绝低于 `0.75` 的结果；
-9. 按分数降序，再按路径和片段稳定排序；
-10. 默认最多返回四个 match。
+6. 去掉 `how`、`does`、`can`、`tell` 和所有格 `s` 等提问框架词（`QUESTION_STOP_WORDS`，私人对话回忆也用这份列表）；
+7. 折叠规则的英文屈折变化，让 `plans`、`planned`、`planning` 都变成 `plan`；
+8. 计算其余问题词项与 chunk 词项的交集；
+9. 分数为 `|Q ∩ P| / max(|Q|, 1)`，默认拒绝低于 `0.75` 的结果；
+10. 部分匹配必须与问题共享至少两个*区分性*词项才保留（见下文）；
+11. 按分数降序，再按路径和片段稳定排序；
+12. 默认最多返回四个 match。
 
-该分数类似 query coverage，但不理解词频、罕见度、语义、顺序、否定或段落是否真的回答问题。阈值只是保守拒答规则，不能证明语义蕴含。
+该分数类似 query coverage。除第 10 步的护栏外，它不考虑词项罕见度，也从不理解词频、语义、顺序、否定或段落是否真的回答问题。阈值只是保守拒答规则，不能证明语义蕴含。
+
+`LITERAL_MATCHING` 保留原算法（精确 token、较短的停用词列表、没有护栏），供评估对照：`search(question, matching=LITERAL_MATCHING)`。
 
 简单基线的价值在于分数可解释、无外部服务、测试快速稳定，后续改进也有对照；它不是先进检索质量声明。
+
+## 词形折叠与区分性护栏
+
+最初的基线只比较完全相同的 token，所以访客问 “How does the example agent plan projects?” 时得不到回答：资料里写的是 “project planning”。第 7 步用 [Snowball 英文词干算法](https://snowballstem.org/algorithms/english/stemmer.html)中的屈折步骤解决这个问题：复数与第三人称 `-s`、`-ed`、`-ing`、词尾 `-y` 与词尾 `-e`。`fold_inflection` 用纯 Python 实现这些规则，并在两百多万个单词上与官方 Snowball 代码逐词核对一致。派生步骤被刻意省略，因为 `-ity`、`-able` 这类后缀更常改变词义：`accessible` 与 `accessibility` 仍是不同词项。
+
+只做折叠并不安全。在描述 “the example agent” 的资料里，`example` 和 `agent` 几乎出现在每个段落。于是 “Does the example agent write poetry?” 会在任何写着 agent *writes* 某物的段落上得到 3/4 分，尽管没有段落提到诗歌。原匹配器能拒绝这个问题，只是因为 `write` 与 `writes` 不同，而折叠消除了这种侥幸。
+
+第 10 步直接处理这种情况，而不是依赖侥幸。词项若出现在超过一半的段落中（且至少两个段落），就算“常见”。超过一半时，BM25 使用的 Robertson–Spärck Jones 权重会变成负数：这样的词项反而是不相关的证据。完整匹配总会保留；部分匹配只有在共享词项中至少两个不常见时才保留，所以单个共享动词永远不够。
+
+### 量化对比
+
+[`scripts/evaluate_public_retrieval.py`](../../../../scripts/evaluate_public_retrieval.py) 在虚构语料 [`course/fixtures/public_retrieval_corpus`](../../../fixtures/public_retrieval_corpus/) 上提出 39 个人工标注的问题。[`public_retrieval_cases.json`](../../../fixtures/public_retrieval_cases.json) 的标签写于测量任何匹配器之前，每条都记录了支持它的原句。可回答的问题要求排名第一的来源相关，因为 extractive writer 用它作答；不受支持的问题要求不返回任何结果。
+
+| 策略 | literal | inflection | paraphrase | multilingual | 已回答 | 不受支持却被 grounded |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 精确匹配（之前） | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 1/13 |
+| 仅折叠，无护栏 | 6/6 | 14/14 | 2/5 | 1/1 | 23/26 | 8/13 |
+| 仅护栏，无折叠 | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 0/13 |
+| 默认（之后） | 6/6 | 12/14 | 0/5 | 1/1 | 19/26 | 0/13 |
+
+每个部分单独使用都会失败：没有护栏的折叠让 13 个不受支持的问题中有 8 个被 grounded；没有折叠的护栏没有回答任何新问题。两者结合后回答 19 个问题（原来 10 个），没有丢失任何答案，也没有 ground 任何不受支持的问题，包括原匹配器答错的 “Has the example agent visited Mars?”：资料里写着 agent “has visited lighthouses”。
+
+### 已知限制
+
+- **轻动词与标题词。** “Where does the example agent go hiking?” 失败，因为 `go` 不在任何段落中。“What is the example agent's morning routine?” 失败，因为 `routine` 只出现在后接空行的标题里；这样的标题自成一个 block，因没有正文而被跳过。评估器把两者列为已知遗漏，若其中任何一个开始通过，评估就会失败，从而保证列表准确。
+- **改写。** `like` 与 `enjoy`、`hobbies` 与 `hikes`、不规则形式（`wrote`、`written`）和派生词（`accessibility`）都不会匹配，需要同义词或语义检索。评估器报告这些用例，但不据此判定失败。
+- **误合并。** 折叠会合并少数不同的词，例如 `locale` 与 `local`、`meaning` 与 `mean`、`settings` 与 `set`。
+- **很少出现的名字。** 只有出现在超过一半段落中的词才算常见；只在少数段落出现的名字仍算区分性词项，护栏无法打折。
+- **极小语料。** 只有一个段落时没有词能算常见，护栏只要求共享两个词项。
+
+在接近 16 MB 上限、含 250 个文档的 15 MB 语料上，折叠把检索中位耗时从约 0.8 秒提高到约 1.0 秒。`fold_inflection` 最多缓存 2¹⁸ 个词（满时约 34 MiB）：检索每次都按相同顺序读取所有段落，小于语料词汇量的缓存几乎每次都会未命中。没有新增依赖，文本也不会离开进程。
 
 ## 运行时 I/O 与缓存边界
 
@@ -49,10 +85,10 @@ async event loop。
 
 ## 阅读实现
 
-先打开 [`backend/app/text.py`](../../../../backend/app/text.py) 阅读 `normalized_tokens`，再打开
-[`backend/app/knowledge.py`](../../../../backend/app/knowledge.py)，依次读 `_query_tokens`、
+先打开 [`backend/app/text.py`](../../../../backend/app/text.py) 阅读 `normalized_tokens`、`QUESTION_STOP_WORDS` 与 `fold_inflection`，再打开
+[`backend/app/knowledge.py`](../../../../backend/app/knowledge.py)，依次读 `TermMatching`、`LITERAL_MATCHING`、`INFLECTION_MATCHING`、`_has_distinctive_support`、
 `_content_chunks`、`documents`、`search` 和数据类；再阅读
-[`test_knowledge.py`](../../../../backend/tests/test_knowledge.py)，把每个安全分支对应到测试。
+[`test_knowledge.py`](../../../../backend/tests/test_knowledge.py) 与 [`test_text.py`](../../../../backend/tests/test_text.py)，把每个安全或行为分支对应到测试。
 
 ## 动手实验
 
@@ -62,24 +98,24 @@ async event loop。
 .venv/bin/pytest -q backend/tests/test_knowledge.py
 ```
 
-观察真实 token 与得分：
+对比原策略与当前策略的词项和得分：
 
 ```bash
 .venv/bin/python - <<'PY'
-from app.knowledge import _query_tokens
-from app.text import normalized_tokens
+from app.knowledge import INFLECTION_MATCHING, LITERAL_MATCHING
 q = "How does the agent plan a project?"
 p = "For project planning, the example agent starts with user goals."
-print("query:", sorted(_query_tokens(q)))
-print("chunk:", sorted(normalized_tokens(p)))
-print("overlap:", sorted(_query_tokens(q) & normalized_tokens(p)))
-print("score:", len(_query_tokens(q) & normalized_tokens(p)) / len(_query_tokens(q)))
+for name, matching in (("literal", LITERAL_MATCHING), ("inflection", INFLECTION_MATCHING)):
+    query, chunk = matching.terms(q), matching.terms(p)
+    print(name, "query:", sorted(query), "overlap:", sorted(query & chunk))
+    print(name, "score:", len(query & chunk) / len(query))
 PY
 ```
 
-`_query_tokens` 是私有 helper，这里只用于学习探针，不应成为应用外部依赖。
-`normalized_tokens` 由检索评分与协作覆盖率指标共同使用。它采用 NFKC 加大小写折叠，
-所以组合形式 `résumé` 与分解形式 `re\u0301sume\u0301` 会得到相同 token。
+精确策略得 2/3，因为 `plan` 与 `planning` 不同；默认策略把两者都折叠成 `plan`，得 1.0。
+折叠后的词项是比较用的键，不是展示用的词：`studies` 会变成 `studi`。协作指标使用 `text.py`
+中的 `match_terms`，折叠方式相同但保留停用词。两者都先做 NFKC 加大小写折叠，
+所以组合形式 `résumé` 与分解形式 `re\u0301sume\u0301` 会得到相同词项。
 
 打印排序结果：
 
@@ -108,6 +144,15 @@ PY
 
 再次运行 `test_knowledge.py`。
 
+### 运行带标签的评估
+
+```bash
+make evaluate-public-retrieval
+.venv/bin/python scripts/evaluate_public_retrieval.py --markdown
+```
+
+第一条命令逐条打印每个用例在精确策略与当前策略下的结果；第二条打印上文的对比表，包括两个消融。然后在临时分支上做一次变异：让 `_has_distinctive_support` 始终返回 `True`，重新运行，记下哪些不受支持的问题被 grounded，最后撤销修改。
+
 ## 准确率与召回率
 
 若有三个真正相关的 chunk：
@@ -116,6 +161,8 @@ PY
 - **Precision@4：**前四结果有多少真正相关。
 
 召回高但准确率低会让 critic 面对噪声；准确率高但召回低可能漏掉关键限定条件。权衡取决于语料大小、问题类型、时延和上下文限制。
+
+公开检索 fixture 还记录每个标签的依据：回答问题的原句，或说明哪些内容没有任何文档提到。审阅者无需运行代码即可核对标签。
 
 ### 文件安全边界
 
@@ -135,11 +182,15 @@ PY
 
 ### 中级：调整最小分数
 
-用 `search(..., min_score=...)` 测试 0、恰好等于边界和高于所有结果，并新增一个与语料共享词汇的 hard-negative fixture。解释阈值如何改变准确率、召回率和拒答，同时不能证明 entailment。
+用 `search(..., min_score=...)` 测试 0、恰好等于边界和高于所有结果，并新增一个与语料共享词汇的 hard-negative fixture。解释阈值如何改变准确率、召回率和拒答，同时不能证明 entailment。默认策略下，即使 `min_score=0`，区分性护栏仍会去掉薄弱的部分匹配；传入 `matching=LITERAL_MATCHING` 可查看原始覆盖率分数。
 
 ### 高级：比较排序方法
 
-实验 BM25 或 semantic ranking。除非有版本化相关性标签、量化对比、依赖/隐私评审和延迟/失败说明，否则不要直接替换基线。
+实验 BM25 或 semantic ranking。除非有版本化相关性标签、量化对比、依赖/隐私评审和延迟/失败说明，否则不要直接替换基线。词形折叠默认策略就走完了这四步，可把 [`scripts/evaluate_public_retrieval.py`](../../../../scripts/evaluate_public_retrieval.py) 当作对比模板。
+
+### 高级：修复一个已知遗漏
+
+让标题文字成为其下方段落的上下文，使 “morning routine” 能找到日常安排一节。把该用例从 `KNOWN_MISSES` 中删除，重新运行评估，并证明没有不受支持的问题被 grounded，也没有片段丢失其来源原文。
 
 ## 理解检查
 
@@ -148,6 +199,7 @@ PY
 3. 高 overlap 能证明 entailment 吗？
 4. 哪些控制保护文件系统，哪些保护回答质量？
 5. 召回提高但 grounded 误报增加时，下一步检查什么？
+6. 为什么在加入护栏之前，词形折叠会让更多不受支持的问题被 grounded？
 
 ## 完成清单
 
@@ -157,12 +209,16 @@ PY
 - [ ] 新增多文档或多语言回归用例。
 - [ ] 能解释本系统的 precision/recall。
 - [ ] 能说出至少三个词法基线限制。
+- [ ] 运行了带标签的公开检索评估，并能解释每个已知遗漏。
 
 ## 延伸阅读
 
 - [Python pathlib](https://docs.python.org/zh-cn/3/library/pathlib.html)
 - [scikit-learn 文本特征](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)
 - [Ranked retrieval evaluation](https://nlp.stanford.edu/IR-book/html/htmledition/evaluation-of-ranked-retrieval-results-1.html)
+- [Snowball 英文（Porter2）词干算法](https://snowballstem.org/algorithms/english/stemmer.html)
+- [Stemming and lemmatization](https://nlp.stanford.edu/IR-book/html/htmledition/stemming-and-lemmatization-1.html)
+- [Okapi BM25 与词项加权](https://nlp.stanford.edu/IR-book/html/htmledition/okapi-bm25-a-non-binary-model-1.html)
 
 ---
 

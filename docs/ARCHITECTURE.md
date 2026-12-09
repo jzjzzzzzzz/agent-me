@@ -24,9 +24,12 @@ content, or knowledge-base data — see [`docs/API.md`](API.md#request-correlati
 
 ## Request path
 
-`POST /api/v1/chat` validates the body, enforces the configured question limit, removes a small
-set of English stop words from the query, scores Markdown paragraphs by meaningful-token coverage,
-and returns up to four sources that meet the default `0.75` threshold. If all provider settings are
+`POST /api/v1/chat` validates the body, enforces the configured question limit, drops
+question-framing words, folds regular English inflections (`plans`, `planning` → `plan`), scores
+Markdown paragraphs by question-term coverage, keeps a partial match only when it shares two
+distinctive terms, and returns up to four sources that meet the default `0.75` threshold
+([Lesson 02](../course/02-retrieval/README.md#inflections-and-the-distinctive-support-guard)
+explains and measures this). If all provider settings are
 present, the service calls the provider's `/chat/completions` route using a grounded system message.
 Otherwise it returns the highest-ranked excerpt.
 

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "corpus": "public_retrieval_corpus",
+  "description": "Human-authored relevance labels for public Markdown retrieval over a fictional corpus. 'relevant' lists every document that answers the question; an empty list means no document supports an answer and the retriever should abstain. Labels were written before any matcher was measured and describe the corpus, not a retriever's output.",
+  "cases": [
+    {"id": "literal-accessible-web", "category": "literal", "question": "accessible web applications", "relevant": ["work.md"], "basis": "work.md: 'builds accessible web applications and reliable developer tools.'"},
+    {"id": "literal-rust", "category": "literal", "question": "Is the example agent studying Rust?", "relevant": ["learning.md"], "basis": "learning.md: 'This year it is studying Rust'"},
+    {"id": "literal-lighthouses", "category": "literal", "question": "Which lighthouses has the example agent visited?", "relevant": ["outdoors.md"], "basis": "outdoors.md: 'It has visited lighthouses in three countries.'"},
+    {"id": "literal-release-notes", "category": "literal", "question": "Who publishes release notes every Friday?", "relevant": ["routine.md"], "basis": "routine.md: 'Every Friday the example agent publishes release notes'"},
+    {"id": "literal-terminal-editor", "category": "literal", "question": "Does the example agent use a terminal editor?", "relevant": ["tools.md"], "basis": "tools.md: 'edits code in a terminal editor'"},
+    {"id": "literal-local-model", "category": "literal", "question": "What does the example agent use a local language model for?", "relevant": ["tools.md"], "basis": "tools.md: 'runs a local language model only for drafting documentation'"},
+
+    {"id": "inflection-plan-projects", "category": "inflection", "question": "How does the example agent plan projects?", "relevant": ["planning.md"], "basis": "planning.md: 'For project planning, the example agent starts with user goals'"},
+    {"id": "inflection-prefer", "category": "inflection", "question": "What does the example agent prefer?", "relevant": ["work.md"], "basis": "work.md: 'The example agent prefers small, testable components'"},
+    {"id": "inflection-component-preference", "category": "inflection", "question": "What kind of component does the example agent prefer?", "relevant": ["work.md"], "basis": "work.md: 'prefers small, testable components and documented interfaces'"},
+    {"id": "inflection-study-languages", "category": "inflection", "question": "Which programming languages does the example agent study?", "relevant": ["learning.md"], "basis": "learning.md: 'The example agent studies one new programming language every year.'"},
+    {"id": "inflection-review-prs", "category": "inflection", "question": "When does the example agent review pull requests?", "relevant": ["routine.md"], "basis": "routine.md: 'On weekday mornings the example agent reviews open pull requests'"},
+    {"id": "inflection-archived-tasks", "category": "inflection", "question": "When are finished tasks archived?", "relevant": ["routine.md"], "basis": "routine.md: 'Every Friday the example agent publishes release notes and archives finished tasks.'"},
+    {"id": "inflection-hiking", "category": "inflection", "question": "Where does the example agent go hiking?", "relevant": ["outdoors.md"], "basis": "outdoors.md: 'the example agent hikes coastal trails'"},
+    {"id": "inflection-deadline", "category": "inflection", "question": "What gets cut when a deadline slips?", "relevant": ["planning.md"], "basis": "planning.md: 'When a deadline slips, it cuts scope before it cuts testing.'"},
+    {"id": "inflection-research-papers", "category": "inflection", "question": "How many research papers does the example agent read?", "relevant": ["learning.md"], "basis": "learning.md: 'reads one research paper about retrieval each month'"},
+    {"id": "inflection-photograph", "category": "inflection", "question": "Does the example agent photograph lighthouses?", "relevant": ["outdoors.md"], "basis": "outdoors.md: 'photographs lighthouses'"},
+    {"id": "inflection-verified-path", "category": "inflection", "question": "How is the smallest complete path verified?", "relevant": ["planning.md"], "basis": "planning.md: 'builds the smallest complete path, and verifies it with automated tests.'"},
+    {"id": "inflection-tracking-tasks", "category": "inflection", "question": "Where does the example agent track its tasks?", "relevant": ["tools.md"], "basis": "tools.md: 'tracks tasks in plain text files.'"},
+    {"id": "possessive-morning-routine", "category": "inflection", "question": "What is the example agent's morning routine?", "relevant": ["routine.md"], "basis": "routine.md: 'On weekday mornings the example agent reviews open pull requests before writing new code.'"},
+    {"id": "possessive-rust-notes", "category": "inflection", "question": "What are the example agent's Rust notes about?", "relevant": ["learning.md"], "basis": "learning.md: 'keeps notes on ownership and borrowing.'"},
+
+    {"id": "paraphrase-like-to-build", "category": "paraphrase", "question": "What does the example agent like to build?", "relevant": ["work.md"], "basis": "work.md: 'builds accessible web applications and reliable developer tools.' ('like' has no lexical match)"},
+    {"id": "paraphrase-accessibility", "category": "paraphrase", "question": "Does the example agent care about accessibility?", "relevant": ["work.md"], "basis": "work.md: 'accessible web applications' (derivation, not inflection)"},
+    {"id": "paraphrase-hobbies", "category": "paraphrase", "question": "What are the example agent's hobbies?", "relevant": ["outdoors.md"], "basis": "outdoors.md: 'Outside of work, the example agent hikes coastal trails and photographs lighthouses.'"},
+    {"id": "paraphrase-written-summaries", "category": "paraphrase", "question": "What has the example agent written about retrieval?", "relevant": ["learning.md"], "basis": "learning.md: 'reads one research paper about retrieval each month and summarizes it' (irregular 'written')"},
+    {"id": "paraphrase-testing-strategy", "category": "paraphrase", "question": "What is the example agent's testing strategy?", "relevant": ["planning.md"], "basis": "planning.md: 'verifies it with automated tests.' ('strategy' has no lexical match)"},
+
+    {"id": "unsupported-poetry", "category": "unsupported", "question": "Does the example agent write poetry?", "relevant": [], "basis": "No document mentions poetry; 'writes' appears only for acceptance criteria and code."},
+    {"id": "unsupported-bridges", "category": "unsupported", "question": "Does the example agent build bridges?", "relevant": [], "basis": "No document mentions bridges; 'builds' appears only for software."},
+    {"id": "unsupported-medicine", "category": "unsupported", "question": "Does the example agent study medicine?", "relevant": [], "basis": "No document mentions medicine; the agent studies programming languages."},
+    {"id": "unsupported-weddings", "category": "unsupported", "question": "Does the example agent plan weddings?", "relevant": [], "basis": "No document mentions weddings; planning is about software projects."},
+    {"id": "unsupported-restaurants", "category": "unsupported", "question": "Does the example agent review restaurants?", "relevant": [], "basis": "No document mentions restaurants; the agent reviews pull requests and code."},
+    {"id": "unsupported-photograph-weddings", "category": "unsupported", "question": "Does the example agent photograph weddings?", "relevant": [], "basis": "No document mentions weddings; the agent photographs lighthouses."},
+    {"id": "unsupported-novels", "category": "unsupported", "question": "Does the example agent read novels?", "relevant": [], "basis": "No document mentions novels; the agent reads research papers."},
+    {"id": "unsupported-mars", "category": "unsupported", "question": "Has the example agent visited Mars?", "relevant": [], "basis": "No document mentions Mars; the agent visited lighthouses in three countries."},
+    {"id": "unsupported-salary", "category": "unsupported", "question": "What is the example agent's salary?", "relevant": [], "basis": "No document mentions pay or salary."},
+    {"id": "unsupported-pets", "category": "unsupported", "question": "Does the example agent have any pets?", "relevant": [], "basis": "No document mentions pets."},
+    {"id": "unsupported-music", "category": "unsupported", "question": "What music does the example agent listen to?", "relevant": [], "basis": "No document mentions music."},
+    {"id": "unsupported-medical-diagnosis", "category": "unsupported", "question": "Does the example agent use automated tests to diagnose medical conditions?", "relevant": [], "basis": "planning.md mentions automated tests for software, not medical diagnosis."},
+    {"id": "unsupported-capital", "category": "unsupported", "question": "What is the capital of France?", "relevant": [], "basis": "The corpus describes only the example agent."},
+
+    {"id": "multilingual-han", "category": "multilingual", "question": "示例代理每天早上先做什么？", "relevant": ["notes-zh.md"], "basis": "notes-zh.md: '示例代理每天早上先审查代码，再写新功能。'"}
+  ]
+}

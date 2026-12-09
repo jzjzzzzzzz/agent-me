@@ -1,6 +1,6 @@
 import pytest
 
-from app.text import normalized_tokens, token_spans
+from app.text import fold_inflection, match_terms, normalized_tokens, token_spans
 
 
 @pytest.mark.parametrize(
@@ -32,3 +32,169 @@ def test_token_spans_preserve_original_offsets(value: str, expected: list[tuple[
 )
 def test_normalized_tokens_keep_existing_unicode_semantics(value: str, expected: set[str]) -> None:
     assert normalized_tokens(value) == expected
+
+
+# Keys produced by the official Snowball 3.0.1 English stemmer with its derivational
+# Steps 2-4 disabled. fold_inflection reproduces those inflectional steps exactly.
+SNOWBALL_INFLECTIONAL_KEYS = {
+    "plan": "plan",
+    "plans": "plan",
+    "planned": "plan",
+    "planning": "plan",
+    "test": "test",
+    "tests": "test",
+    "tested": "test",
+    "testing": "test",
+    "build": "build",
+    "builds": "build",
+    "building": "build",
+    "write": "write",
+    "writes": "write",
+    "writing": "write",
+    "prefer": "prefer",
+    "prefers": "prefer",
+    "preferred": "prefer",
+    "preferring": "prefer",
+    "verify": "verifi",
+    "verifies": "verifi",
+    "verified": "verifi",
+    "verifying": "verifi",
+    "use": "use",
+    "uses": "use",
+    "used": "use",
+    "using": "use",
+    "create": "creat",
+    "creates": "creat",
+    "created": "creat",
+    "creating": "creat",
+    "manage": "manag",
+    "manages": "manag",
+    "managed": "manag",
+    "managing": "manag",
+    "study": "studi",
+    "studies": "studi",
+    "studied": "studi",
+    "studying": "studi",
+    "hope": "hope",
+    "hoped": "hope",
+    "hoping": "hope",
+    "hop": "hop",
+    "hopped": "hop",
+    "hopping": "hop",
+    "agree": "agre",
+    "agreed": "agre",
+    "agreeing": "agre",
+    "control": "control",
+    "controlled": "control",
+    "controlling": "control",
+    "dying": "die",
+    "lying": "lie",
+    "tying": "tie",
+    "skies": "sky",
+    "sky": "sky",
+    "news": "news",
+    "succeeded": "succeed",
+    "proceeding": "proceed",
+    "exceeds": "exceed",
+    "inning": "inning",
+    "outings": "outing",
+    "cannings": "canning",
+    "evening": "evening",
+    "herrings": "herring",
+    "earrings": "earring",
+    "added": "add",
+    "eggs": "egg",
+    "off": "off",
+    "odd": "odd",
+    "generously": "generousli",
+    "generate": "generat",
+    "general": "general",
+    "generally": "generalli",
+    "communities": "communiti",
+    "emerged": "emerg",
+    "later": "later",
+    "lateral": "lateral",
+    "organs": "organ",
+    "pasting": "paste",
+    "universe": "univers",
+    "universal": "universal",
+    "accessible": "accessibl",
+    "accessibility": "accessibiliti",
+    "testable": "testabl",
+    "caresses": "caress",
+    "ponies": "poni",
+    "ties": "tie",
+    "cries": "cri",
+    "gas": "gas",
+    "gaps": "gap",
+    "kiwis": "kiwi",
+    "this": "this",
+    "was": "was",
+    "has": "has",
+    "does": "doe",
+    "doing": "do",
+    "being": "be",
+    "lie": "lie",
+    "flies": "fli",
+    "flying": "fli",
+    "happy": "happi",
+    "happiness": "happiness",
+    "cats": "cat",
+    "agreement": "agreement",
+    "agreeably": "agreeabli",
+    "fully": "fulli",
+}
+
+
+@pytest.mark.parametrize(("word", "key"), sorted(SNOWBALL_INFLECTIONAL_KEYS.items()))
+def test_fold_inflection_matches_the_snowball_inflectional_steps(word: str, key: str) -> None:
+    assert fold_inflection(word) == key
+
+
+@pytest.mark.parametrize(
+    "family",
+    [
+        ("plan", "plans", "planned", "planning"),
+        ("verify", "verifies", "verified", "verifying"),
+        ("study", "studies", "studied", "studying"),
+        ("manage", "manages", "managed", "managing"),
+        ("prefer", "prefers", "preferred", "preferring"),
+        ("die", "dies", "died", "dying"),
+    ],
+)
+def test_regular_inflections_share_one_key(family: tuple[str, ...]) -> None:
+    assert len({fold_inflection(word) for word in family}) == 1
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("hope", "hop"),
+        ("news", "new"),
+        ("sky", "ski"),
+        ("evening", "even"),
+        ("inning", "inn"),
+        ("testable", "test"),
+        ("accessible", "accessibility"),
+        ("general", "generate"),
+        ("wrote", "write"),
+        ("written", "write"),
+    ],
+)
+def test_different_words_derivations_and_irregular_forms_stay_apart(
+    first: str, second: str
+) -> None:
+    assert fold_inflection(first) != fold_inflection(second)
+
+
+@pytest.mark.parametrize(
+    "term", ["", "go", "ai", "v2", "2024", "Plans", "résumé", "naïve", "检", "plan_s"]
+)
+def test_only_lowercase_ascii_words_of_three_or_more_letters_are_folded(term: str) -> None:
+    assert fold_inflection(term) == term
+
+
+def test_match_terms_fold_after_unicode_normalization() -> None:
+    assert match_terms("PLANNING plans, Planned") == {"plan"}
+    assert match_terms("\uff30\uff4c\uff41\uff4e\uff4e\uff49\uff4e\uff47") == {"plan"}
+    assert match_terms("检索 retrieval") == {"检", "索", "retrieval"}

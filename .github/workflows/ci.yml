@@ -59,6 +59,11 @@ jobs:
           set -o pipefail
           .venv/bin/python scripts/evaluate_collaboration.py --workflow verified --markdown \
             | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish public retrieval evaluation summary
+        run: |
+          set -o pipefail
+          .venv/bin/python scripts/evaluate_public_retrieval.py --markdown \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
   python-minimum:
     name: Python 3.11 compatibility
@@ -84,6 +89,7 @@ jobs:
       - run: .venv/bin/python scripts/evaluate_identity.py
       - run: .venv/bin/python scripts/evaluate_retrieval.py
       - run: .venv/bin/python scripts/evaluate_chat_recall.py
+      - run: .venv/bin/python scripts/evaluate_public_retrieval.py --json
       - run: .venv/bin/python scripts/evaluate_agency.py
       - run: .venv/bin/python scripts/evaluate_owner_control.py
       - run: .venv/bin/python scripts/evaluate_longitudinal.py --json
@@ -180,6 +186,7 @@ jobs:
           .\.venv\Scripts\python.exe scripts\evaluate_identity.py
           .\.venv\Scripts\python.exe scripts\evaluate_retrieval.py
           .\.venv\Scripts\python.exe scripts\evaluate_chat_recall.py
+          .\.venv\Scripts\python.exe scripts\evaluate_public_retrieval.py --json
           .\.venv\Scripts\python.exe scripts\evaluate_agency.py
           .\.venv\Scripts\python.exe scripts\evaluate_owner_control.py
           .\.venv\Scripts\python.exe scripts\evaluate_longitudinal.py --json
