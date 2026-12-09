@@ -156,7 +156,7 @@ rule each path used until word forms were folded, run on the same records.
 | Path | Answered before | Answered now | Unsupported grounded now |
 | --- | ---: | ---: | ---: |
 | Private chat recall | 4/26 | 19/26 | 0/13 |
-| Personal retrieval | 6/26 | 18/26 | 0/13 |
+| Personal retrieval | 6/26 | 19/26 | 0/13 |
 
 No answer is lost on either path, and neither path grounded an unsupported question before.
 Folding the words of a partial match too would answer one more question on each path, "Do I bake
@@ -169,8 +169,6 @@ grounded, or one of these known misses starts to pass:
 
 - "Where do I go hiking?": `go` appears in no record, so the question shares only half its terms.
 - "Do I bake sourdough bread at weekends?": only `sourdough` and `bread` match exactly.
-- "Who am I mentoring?", in personal retrieval only: intent routing reads it as the profile question
-  "Who am I?" and answers with every owner record.
 
 Irregular forms ("Do I run marathons?") and paraphrases ("Do I go jogging?") are reported, not
 gated: they need synonyms or semantic retrieval. The labels were written for this change; the

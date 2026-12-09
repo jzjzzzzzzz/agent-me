@@ -8,6 +8,8 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
 
 1. Route the **owner's question**, never source instructions, to recall/profile/preferences/projects/
    timeline/relationships. Callers can specify the intent instead of relying on bounded heuristics.
+   "Who am I" asks for the profile only where no word follows it in its clause, so "Who am I?" and
+   "OK, who am I?" answer with the owner's profile, while "Who am I mentoring?" is a recall question.
 2. Resolve an explicit ID/alias or a detected confirmed entity mention. Ambiguous aliases require
    clarification, not a guessed merge. Owner identity binding is explicit.
 3. Combine lexical matches, controlled field synonyms, aliases, current reviewed relationships,

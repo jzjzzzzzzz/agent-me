@@ -10,7 +10,7 @@ from app.knowledge import RECORD_MATCHING, KnowledgeBase
 from app.memory import Entry, Store
 from app.memory_models import EntityInput, RelationshipInput
 from app.personal_agent import ClaimVerifier, PersonalAgent
-from app.retrieval import PersonalRetriever, context_record
+from app.retrieval import PersonalRetriever, context_record, route_intent
 from app.retrieval_models import AskRequest, AtomicClaim
 
 
@@ -495,3 +495,31 @@ def test_entity_aliases_are_removed_from_the_folded_question(agent):
     assert memory_answers(retriever, "Who leads the Hiking Club?") == [
         (path, 1.0, ["lexical", "alias"])
     ]
+
+
+@pytest.mark.parametrize(
+    ("question", "intent"),
+    [
+        ("Who am I?", "profile"),
+        ("OK, who am I?", "profile"),
+        ("Who am I, really?", "profile"),
+        ("Who am I mentoring?", "recall"),
+        ("Who am I meeting on Friday?", "recall"),
+    ],
+)
+def test_who_am_i_asks_for_the_profile_only_when_it_ends_its_clause(question, intent):
+    assert route_intent(AskRequest(question=question)) == intent
+
+
+def test_who_am_i_followed_by_a_verb_answers_with_the_matching_record_only(agent):
+    db, retriever, _ = agent
+    mentoring = add(db, "profile.mentoring", "Mentors two junior engineers")
+    hiking = add(db, "profile.outdoors", "Hikes coastal trails on weekends")
+
+    assert memory_answers(retriever, "Who am I mentoring?") == [
+        (f"memory/{mentoring['id']}", 1.0, ["lexical"])
+    ]
+    # The profile question still answers with every owner record.
+    assert sorted(path for path, _, _ in memory_answers(retriever, "Who am I?")) == sorted(
+        [f"memory/{mentoring['id']}", f"memory/{hiking['id']}"]
+    )

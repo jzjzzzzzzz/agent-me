@@ -52,10 +52,6 @@ KNOWN_MISSES: dict[str, str] = {
     "personal:inflection-go-hiking": _GO_HIKING,
     "chat:inflection-bake-sourdough-weekends": _PARTIAL,
     "personal:inflection-bake-sourdough-weekends": _PARTIAL,
-    "personal:framing-am-mentoring": (
-        "intent routing reads 'Who am I ...' as the profile question 'Who am I?', which "
-        "answers with every owner record"
-    ),
 }
 
 
