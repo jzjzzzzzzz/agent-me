@@ -27,19 +27,19 @@ Agent-Me 使用一个刻意简单的词法检索器：
 1. 在 `KNOWLEDGE_DIR` 递归寻找 Markdown；
 2. 拒绝 symlink、越界路径、非法 UTF-8、过大文件或过大的语料库；
 3. 把每个非空 Markdown block 变成候选 chunk；
-4. 保留 ATX 标题文字但移除 `#`；
+4. 保留 ATX 标题文字但移除 `#`，并记录包含每个 chunk 的各级章节标题；
 5. 先做 Unicode NFKC 规范化与大小写折叠，再将 Unicode 单词和每个汉字分词；
 6. 去掉 `how`、`does`、`can`、`tell` 和所有格 `s` 等提问框架词（`QUESTION_STOP_WORDS`，私人对话回忆也用这份列表）；
 7. 折叠规则的英文屈折变化，让 `plans`、`planned`、`planning` 都变成 `plan`；
-8. 计算其余问题词项与 chunk 词项的交集；
-9. 分数为 `|Q ∩ P| / max(|Q|, 1)`，默认拒绝低于 `0.75` 的结果；
+8. 计算其余问题词项与 chunk 及其章节标题词项的交集；
+9. 分数为 `|Q ∩ P| / max(|Q|, 1)`（P 为 chunk 及其章节标题的词项），默认拒绝低于 `0.75` 的结果；
 10. 部分匹配必须与问题共享至少两个*区分性*词项才保留（见下文）；
 11. 按分数降序，再按路径和片段稳定排序；
 12. 默认最多返回四个 match。
 
 该分数类似 query coverage。除第 10 步的护栏外，它不考虑词项罕见度，也从不理解词频、语义、顺序、否定或段落是否真的回答问题。阈值只是保守拒答规则，不能证明语义蕴含。
 
-`LITERAL_MATCHING` 保留原算法（精确 token、较短的停用词列表、没有护栏），供评估对照：`search(question, matching=LITERAL_MATCHING)`。
+`LITERAL_MATCHING` 保留原算法（精确 token、较短的停用词列表、没有护栏、不读章节标题），供评估对照：`search(question, matching=LITERAL_MATCHING)`。
 
 简单基线的价值在于分数可解释、无外部服务、测试快速稳定，后续改进也有对照；它不是先进检索质量声明。
 
@@ -51,6 +51,14 @@ Agent-Me 使用一个刻意简单的词法检索器：
 
 第 10 步直接处理这种情况，而不是依赖侥幸。词项若出现在超过一半的段落中（且至少两个段落），就算“常见”。超过一半时，BM25 使用的 Robertson–Spärck Jones 权重会变成负数：这样的词项反而是不相关的证据。完整匹配总会保留；部分匹配只有在共享词项中至少两个不常见时才保留，所以单个共享动词永远不够。
 
+### 章节标题作为上下文
+
+后接空行的标题自成一个 block。这个 block 没有正文，所以不会成为 chunk，它的词以前也就读不到：“What is the example agent's morning routine?” 找不到任何结果，因为 `routine` 只出现在标题 `# Weekly routine` 中。
+
+现在每个 chunk 都会记录包含它的各级章节标题：它上方每一级最近的标题，直到同级或更高级的标题开始新的章节。默认策略评分时把这些标题的词项并入 chunk 的词项，于是日常安排段落覆盖了问题的全部四个词项。返回的片段仍然只是段落本身，所以来源回访仍能在拼接的段落文本中找到之前的片段。fenced 代码里的注释行永远不算标题。
+
+只有默认策略读取标题，因为一个标题会把同样的词借给其章节中的每个段落。在 [`knowledge/example-profile.md`](../../../../knowledge/example-profile.md) 中，标题 `# Example profile` 覆盖全部三个段落。于是 “Is poetry in the example agent profile?” 在两个介绍 agent 的段落上都覆盖了四个词项中的三个。护栏会拒绝它，因为 `example`、`agent` 和 `profile` 都是常见词项。`LITERAL_MATCHING` 没有护栏，它保持为不变的基线。
+
 ### 量化对比
 
 [`scripts/evaluate_public_retrieval.py`](../../../../scripts/evaluate_public_retrieval.py) 在虚构语料 [`course/fixtures/public_retrieval_corpus`](../../../fixtures/public_retrieval_corpus/) 上提出 39 个人工标注的问题。[`public_retrieval_cases.json`](../../../fixtures/public_retrieval_cases.json) 的标签写于测量任何匹配器之前，每条都记录了支持它的原句。可回答的问题要求排名第一的来源相关，因为 extractive writer 用它作答；不受支持的问题要求不返回任何结果。
@@ -60,19 +68,22 @@ Agent-Me 使用一个刻意简单的词法检索器：
 | 精确匹配（之前） | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 1/13 |
 | 仅折叠，无护栏 | 6/6 | 14/14 | 2/5 | 1/1 | 23/26 | 8/13 |
 | 仅护栏，无折叠 | 6/6 | 3/14 | 0/5 | 1/1 | 10/26 | 0/13 |
-| 默认（之后） | 6/6 | 12/14 | 0/5 | 1/1 | 19/26 | 0/13 |
+| 折叠与护栏，无标题 | 6/6 | 12/14 | 0/5 | 1/1 | 19/26 | 0/13 |
+| 默认（之后） | 6/6 | 13/14 | 0/5 | 1/1 | 20/26 | 0/13 |
 
-每个部分单独使用都会失败：没有护栏的折叠让 13 个不受支持的问题中有 8 个被 grounded；没有折叠的护栏没有回答任何新问题。两者结合后回答 19 个问题（原来 10 个），没有丢失任何答案，也没有 ground 任何不受支持的问题，包括原匹配器答错的 “Has the example agent visited Mars?”：资料里写着 agent “has visited lighthouses”。
+每个部分单独使用都会失败：没有护栏的折叠让 13 个不受支持的问题中有 8 个被 grounded；没有折叠的护栏没有回答任何新问题。两者结合后回答 19 个问题（原来 10 个），没有丢失任何答案，也没有 ground 任何不受支持的问题，包括原匹配器答错的 “Has the example agent visited Mars?”：资料里写着 agent “has visited lighthouses”。再加入章节标题后，日常安排问题也得到回答：共 20 个问题，仍然没有丢失任何答案，也没有 ground 任何不受支持的问题。
 
 ### 已知限制
 
-- **轻动词与标题词。** “Where does the example agent go hiking?” 失败，因为 `go` 不在任何段落中。“What is the example agent's morning routine?” 失败，因为 `routine` 只出现在后接空行的标题里；这样的标题自成一个 block，因没有正文而被跳过。评估器把两者列为已知遗漏，若其中任何一个开始通过，评估就会失败，从而保证列表准确。
+- **轻动词。** “Where does the example agent go hiking?” 失败，因为 `go` 不在任何段落或标题中，问题只共享一个区分性词项 `hike`。评估器把它列为已知遗漏，若它开始通过，评估就会失败，从而保证列表准确。
+- **宽泛的标题。** 标题的词对其章节中的每个段落都计分，无论段落写了什么。“What is the example agent's weekly routine for poetry?” 会通过 `weekly` 和 `routine` 匹配两个日常安排段落，尽管没有任何内容提到诗歌。段落本身若写着 “weekly routine” 也会同样匹配；标题只是把这些词传播得更远。
+- **Setext 标题。** 只有 ATX 标题（`# Title`）会标记章节。用 `===` 或 `---` 作下划线的标题仍是所在 block 的正文，不为下方段落提供上下文。
 - **改写。** `like` 与 `enjoy`、`hobbies` 与 `hikes`、不规则形式（`wrote`、`written`）和派生词（`accessibility`）都不会匹配，需要同义词或语义检索。评估器报告这些用例，但不据此判定失败。
 - **误合并。** 折叠会合并少数不同的词，例如 `locale` 与 `local`、`meaning` 与 `mean`、`settings` 与 `set`。
 - **很少出现的名字。** 只有出现在超过一半段落中的词才算常见；只在少数段落出现的名字仍算区分性词项，护栏无法打折。
 - **极小语料。** 只有一个段落时没有词能算常见，护栏只要求共享两个词项。
 
-在接近 16 MB 上限、含 250 个文档的 15 MB 语料上，折叠把检索中位耗时从约 0.8 秒提高到约 1.0 秒。`fold_inflection` 最多缓存 2¹⁸ 个词（满时约 34 MiB）：检索每次都按相同顺序读取所有段落，小于语料词汇量的缓存几乎每次都会未命中。没有新增依赖，文本也不会离开进程。
+在接近 16 MB 上限、含 250 个文档的 15 MB 语料上，折叠把检索中位耗时从约 0.8 秒提高到约 1.0 秒。`fold_inflection` 最多缓存 2¹⁸ 个词（满时约 34 MiB）：检索每次都按相同顺序读取所有段落，小于语料词汇量的缓存几乎每次都会未命中。在同样大小、每隔几个段落就有一个标题的语料上，标题上下文让耗时再增加约 0.04 秒；每次检索对每个章节的标题只折叠一次。没有新增依赖，文本也不会离开进程。
 
 ## 运行时 I/O 与缓存边界
 
@@ -87,7 +98,7 @@ async event loop。
 
 先打开 [`backend/app/text.py`](../../../../backend/app/text.py) 阅读 `normalized_tokens`、`QUESTION_STOP_WORDS` 与 `fold_inflection`，再打开
 [`backend/app/knowledge.py`](../../../../backend/app/knowledge.py)，依次读 `TermMatching`、`LITERAL_MATCHING`、`INFLECTION_MATCHING`、`_has_distinctive_support`、
-`_content_chunks`、`documents`、`search` 和数据类；再阅读
+`_content_chunks`、`_chunk_terms`、`documents`、`search` 和数据类；再阅读
 [`test_knowledge.py`](../../../../backend/tests/test_knowledge.py) 与 [`test_text.py`](../../../../backend/tests/test_text.py)，把每个安全或行为分支对应到测试。
 
 ## 动手实验
@@ -190,7 +201,7 @@ make evaluate-public-retrieval
 
 ### 高级：修复一个已知遗漏
 
-让标题文字成为其下方段落的上下文，使 “morning routine” 能找到日常安排一节。把该用例从 `KNOWN_MISSES` 中删除，重新运行评估，并证明没有不受支持的问题被 grounded，也没有片段丢失其来源原文。
+让 “Where does the example agent go hiking?” 找到 `outdoors.md`。这里的 `go` 是轻动词：意义由 `hiking` 承担，而没有任何段落写着 `go`。把 `go` 加进停用词是最快的修法，但这样 “Does the example agent write Go?” 会丢掉 `go`，并完全匹配所有提到 agent 写东西的段落。更好的是更窄的规则，例如只在 `-ing` 词之前忽略 `go`；`normalized_tokens` 返回集合，涉及词序的规则需要用 `token_spans`。把 `inflection-hiking` 从 `KNOWN_MISSES` 中删除，重新运行评估，并证明没有不受支持的问题被 grounded，也没有丢失任何答案。
 
 ## 理解检查
 
@@ -200,6 +211,7 @@ make evaluate-public-retrieval
 4. 哪些控制保护文件系统，哪些保护回答质量？
 5. 召回提高但 grounded 误报增加时，下一步检查什么？
 6. 为什么在加入护栏之前，词形折叠会让更多不受支持的问题被 grounded？
+7. 为什么章节标题只在评分时计入，而且只用于默认策略？
 
 ## 完成清单
 

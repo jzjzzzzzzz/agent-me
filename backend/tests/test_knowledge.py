@@ -9,6 +9,7 @@ from app.knowledge import (
     LITERAL_MATCHING,
     KnowledgeBase,
     KnowledgeLoadError,
+    _content_chunks,
     _excerpt,
     _has_distinctive_support,
 )
@@ -585,3 +586,131 @@ def test_revisit_relocates_an_edited_source_by_inflected_terms(tmp_path: Path) -
     assert "telescope" in knowledge.revisit_sources(references, "telescopes")[0].excerpt
     literal = knowledge.revisit_sources(references, "telescopes", matching=LITERAL_MATCHING)
     assert "telescope" not in literal[0].excerpt
+
+
+def test_chunks_keep_their_text_and_record_the_headings_of_their_sections() -> None:
+    text = (
+        "# Weekly routine\n\n"
+        "## Mornings\n\n"
+        "Review pull requests.\n\n"
+        "### Coffee\nGreen tea first.\n\n"
+        "```sh\n# a shell comment, not a heading\n```\n\n"
+        "## Fridays\n\n"
+        "Publish release notes.\n"
+    )
+
+    # A heading on its own block is not a chunk, but it labels the chunks below it
+    # until a heading of the same or a higher level starts another section.
+    assert [(chunk.text, chunk.headings) for chunk in _content_chunks(text)] == [
+        ("Review pull requests.", ("Weekly routine", "Mornings")),
+        ("Coffee\nGreen tea first.", ("Weekly routine", "Mornings", "Coffee")),
+        (
+            "```sh\n# a shell comment, not a heading\n```",
+            ("Weekly routine", "Mornings", "Coffee"),
+        ),
+        ("Publish release notes.", ("Weekly routine", "Fridays")),
+    ]
+
+
+def _routine(tmp_path: Path) -> KnowledgeBase:
+    (tmp_path / "routine.md").write_text(
+        "# Weekly routine\n\n"
+        "On weekday mornings the example agent reviews open pull requests.\n\n"
+        "## Fridays\n\n"
+        "Every Friday the example agent publishes release notes.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "tools.md").write_text(
+        "# Tools\n\nThe example agent edits code in a terminal editor.\n", encoding="utf-8"
+    )
+    return KnowledgeBase(str(tmp_path))
+
+
+def test_section_heading_terms_count_for_a_paragraph_but_stay_out_of_its_excerpt(
+    tmp_path: Path,
+) -> None:
+    knowledge = _routine(tmp_path)
+    question = "What is the example agent's morning routine?"
+
+    matches = knowledge.search(question)
+
+    assert [(match.document.path, match.score) for match in matches] == [("routine.md", 1.0)]
+    assert matches[0].excerpt == "On weekday mornings the example agent reviews open pull requests."
+    # The measured baseline never reads headings, so "routine" is missing there.
+    assert knowledge.search(question, matching=LITERAL_MATCHING) == []
+
+
+def test_a_heading_gives_no_context_to_a_sibling_section(tmp_path: Path) -> None:
+    (tmp_path / "garden.md").write_text(
+        "# Garden\n\n"
+        "## Tomatoes\n\nWater them every morning.\n\n"
+        "## Roses\n\nPrune them in March.\n",
+        encoding="utf-8",
+    )
+    knowledge = KnowledgeBase(str(tmp_path))
+
+    assert [match.excerpt for match in knowledge.search("When are tomatoes watered?")] == [
+        "Water them every morning."
+    ]
+    assert knowledge.search("When are roses watered?") == []
+
+
+def test_title_words_most_paragraphs_share_are_not_distinctive_support(tmp_path: Path) -> None:
+    (tmp_path / "profile.md").write_text(
+        "# Example profile\n\n"
+        "This repository contains fictional sample content.\n\n"
+        "The example agent builds accessible web applications.\n\n"
+        "The example agent verifies its work with automated tests.\n",
+        encoding="utf-8",
+    )
+    knowledge = KnowledgeBase(str(tmp_path))
+    question = "Is poetry in the example agent profile?"
+    headings_without_guard = replace(LITERAL_MATCHING, heading_context=True)
+
+    # The title lends "example" and "profile" to every paragraph, so without the guard
+    # three of the four question terms cover both paragraphs about the agent.
+    scores = [match.score for match in knowledge.search(question, matching=headings_without_guard)]
+    assert scores == [0.75, 0.75]
+    assert knowledge.search(question) == []
+    assert knowledge.search(question, matching=LITERAL_MATCHING) == []
+
+
+def test_long_excerpt_stays_in_its_paragraph_when_a_term_comes_from_the_heading(
+    tmp_path: Path,
+) -> None:
+    paragraph = "filler " * 200 + "UniqueNeedle" + " trailing" * 200
+    (tmp_path / "long.md").write_text(f"# Routine\n\n{paragraph}", encoding="utf-8")
+
+    match = KnowledgeBase(str(tmp_path)).search("routine UniqueNeedle")[0]
+
+    assert match.score == 1.0
+    assert len(match.excerpt) <= 1_000
+    assert "UniqueNeedle" in match.excerpt
+    assert match.excerpt in paragraph
+
+
+def test_revisit_locates_an_excerpt_that_search_found_through_its_heading(
+    tmp_path: Path,
+) -> None:
+    knowledge = _routine(tmp_path)
+    found = knowledge.search("What is the example agent's morning routine?")[0]
+
+    revisited = knowledge.revisit_sources([("routine.md", found.excerpt)], "Why?")
+
+    # Headings are not part of the located text, so the window joins the two paragraphs.
+    assert [match.excerpt for match in revisited] == [
+        "On weekday mornings the example agent reviews open pull requests.\n\n"
+        "Every Friday the example agent publishes release notes."
+    ]
+
+
+def test_revisit_relocates_an_edited_source_by_its_section_heading(tmp_path: Path) -> None:
+    sections = [f"## Garden {index}\n\nGardening notes {index}." for index in range(5)]
+    sections.insert(3, "## Telescopes\n\nMy mount fits the balcony.")
+    (tmp_path / "notes.md").write_text("\n\n".join(sections), "utf-8")
+    knowledge = KnowledgeBase(str(tmp_path))
+    references = [("notes.md", "A sentence that was since deleted.")]
+
+    assert "balcony" in knowledge.revisit_sources(references, "telescopes")[0].excerpt
+    literal = knowledge.revisit_sources(references, "telescopes", matching=LITERAL_MATCHING)
+    assert "balcony" not in literal[0].excerpt

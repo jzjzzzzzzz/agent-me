@@ -31,8 +31,9 @@ trusted context. Current source text is authoritative.
 
 An exact old excerpt locates its current paragraph; single-paragraph locations include the previous
 and next paragraphs. A still-present expanded window stays in place on subsequent turns. When
-edits invalidate the locator, overlap with the previous and current questions selects a current
-paragraph. Deleted paths are skipped, and distinct passages from the same file can be retained.
+edits invalidate the locator, the current paragraph whose text and section headings share the most
+terms with the previous and current questions is selected; headings never enter the excerpt.
+Deleted paths are skipped, and distinct passages from the same file can be retained.
 Each excerpt is capped at 3000 characters and the normal total context budget still applies.
 When a single-paragraph exact locator fits within that cap, clipping preserves its original
 location and uses the remaining space for neighboring text. Shared query words in a long neighbor

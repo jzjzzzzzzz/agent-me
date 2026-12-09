@@ -10,7 +10,7 @@ from threading import RLock
 
 from .text import QUESTION_STOP_WORDS, fold_inflection, normalized_tokens, token_spans
 
-_ATX_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)(?:\s+#+)?$")
+_ATX_HEADING = re.compile(r"^\s{0,3}(?P<marks>#{1,6})\s+(?P<text>.+?)(?:\s+#+)?$")
 _MIN_QUERY_COVERAGE = 0.75
 _STOP_WORDS = frozenset(
     {
@@ -90,13 +90,15 @@ class TermMatching:
     ``LITERAL_MATCHING`` is the original reference behavior: exact normalized
     terms and a short stop-word list. ``INFLECTION_MATCHING``, the default, folds
     regular English inflections ("plans", "planned", "planning" -> "plan"), drops
-    the question-framing words chat recall also ignores, and requires distinctive
-    support for partial matches. course/02-retrieval explains and measures both.
+    the question-framing words chat recall also ignores, requires distinctive
+    support for partial matches, and counts the headings of the sections around a
+    paragraph among its terms. course/02-retrieval explains and measures both.
     """
 
     fold_inflections: bool
     stop_words: frozenset[str]
     distinctive_support: bool
+    heading_context: bool
 
     def terms(self, value: str) -> set[str]:
         """Return the comparable terms of a question or a paragraph."""
@@ -113,10 +115,18 @@ class TermMatching:
 
 
 LITERAL_MATCHING = TermMatching(
-    fold_inflections=False, stop_words=_STOP_WORDS, distinctive_support=False
+    fold_inflections=False,
+    stop_words=_STOP_WORDS,
+    distinctive_support=False,
+    heading_context=False,
 )
+# Heading context needs the distinctive-support guard: a heading lends the same words
+# to every paragraph in its section, and the guard discounts words most paragraphs share.
 INFLECTION_MATCHING = TermMatching(
-    fold_inflections=True, stop_words=QUESTION_STOP_WORDS, distinctive_support=True
+    fold_inflections=True,
+    stop_words=QUESTION_STOP_WORDS,
+    distinctive_support=True,
+    heading_context=True,
 )
 
 
@@ -224,24 +234,65 @@ def _title(path: Path, text: str) -> str:
     return path.stem.replace("-", " ").replace("_", " ").title()
 
 
-def _content_chunks(text: str) -> list[str]:
-    chunks: list[str] = []
+@dataclass(frozen=True)
+class _Chunk:
+    """A searchable Markdown block and the headings of the sections that contain it.
+
+    ``text`` is what search returns as an excerpt and what source revisits locate.
+    ``headings`` runs from the outermost section to the nearest one. It is scoring
+    context only and never becomes part of ``text``.
+    """
+
+    text: str
+    headings: tuple[str, ...]
+
+
+def _content_chunks(text: str) -> list[_Chunk]:
+    """Split Markdown at blank lines into chunks that remember their section headings.
+
+    A heading followed by a blank line forms a block with no body, which is not a
+    chunk. It still labels every chunk below it until a heading of the same or a
+    higher level starts another section. Headings inside fenced code are text.
+    """
+    chunks: list[_Chunk] = []
+    sections: list[tuple[int, str]] = []  # (level, text) of each open section
     for has_text, block in groupby(_fenced_lines(text), key=lambda item: bool(item[0].strip())):
         if not has_text:
             continue
         lines: list[str] = []
-        has_body = False
+        headings: tuple[str, ...] | None = None  # the open sections at the first body line
         for raw_line, fenced in block:
             heading = None if fenced else _ATX_HEADING.fullmatch(raw_line)
             if heading:
-                lines.append(heading.group(1).strip())
+                level, title = len(heading.group("marks")), heading.group("text").strip()
+                while sections and sections[-1][0] >= level:
+                    sections.pop()
+                sections.append((level, title))
+                lines.append(title)
             else:
+                if headings is None:
+                    headings = tuple(title for _, title in sections if title)
                 lines.append(raw_line.strip())
-                has_body = True
         normalized = "\n".join(line for line in lines if line).strip()
-        if has_body and normalized:
-            chunks.append(normalized)
+        if headings is not None and normalized:  # a block of headings alone has no body
+            chunks.append(_Chunk(normalized, headings))
     return chunks
+
+
+def _chunk_terms(
+    chunk: _Chunk, matching: TermMatching, heading_terms: dict[tuple[str, ...], set[str]]
+) -> set[str]:
+    """Return a chunk's terms and, when the policy reads headings, its sections' terms.
+
+    Every chunk of a section shares its headings, so ``heading_terms`` keeps their
+    terms for the rest of one search instead of folding them again for each chunk.
+    """
+    terms = matching.terms(chunk.text)
+    if matching.heading_context and chunk.headings:
+        if chunk.headings not in heading_terms:
+            heading_terms[chunk.headings] = matching.terms("\n".join(chunk.headings))
+        terms |= heading_terms[chunk.headings]
+    return terms
 
 
 class KnowledgeBase:
@@ -391,7 +442,11 @@ class KnowledgeBase:
         min_score: float = _MIN_QUERY_COVERAGE,
         matching: TermMatching = INFLECTION_MATCHING,
     ) -> list[Match]:
-        """Rank paragraphs by the share of the question's terms they contain."""
+        """Rank paragraphs by the share of the question's terms they contain.
+
+        With ``matching.heading_context``, a paragraph also contains the terms of its
+        section headings. The excerpt is still the paragraph alone.
+        """
         if not 0 <= min_score <= 1:
             raise ValueError("min_score must be between 0 and 1")
         query = matching.terms(question)
@@ -401,14 +456,15 @@ class KnowledgeBase:
         # How many paragraphs contain each query term; counted in the same pass.
         paragraph_frequency: Counter[str] = Counter()
         paragraphs = 0
+        heading_terms: dict[tuple[str, ...], set[str]] = {}
         for document in self.documents():
-            for paragraph in _content_chunks(document.text):
+            for chunk in _content_chunks(document.text):
                 paragraphs += 1
-                overlap = query & matching.terms(paragraph)
+                overlap = query & _chunk_terms(chunk, matching, heading_terms)
                 paragraph_frequency.update(overlap)
                 score = len(overlap) / len(query)
                 if score >= min_score:
-                    candidates.append((document, paragraph, overlap, score))
+                    candidates.append((document, chunk.text, overlap, score))
         # A term is common when more than half the paragraphs, and at least two, use it.
         common = {
             term
@@ -449,15 +505,17 @@ class KnowledgeBase:
             chunks = _content_chunks(document.text)
             if not chunks:
                 continue
-            text = "\n\n".join(chunks)
+            # Locators index paragraph text alone; section headings never enter it.
+            paragraphs = [chunk.text for chunk in chunks]
+            text = "\n\n".join(paragraphs)
             position = text.find(previous_excerpt) if previous_excerpt else -1
             anchor = None
             if position >= 0:
                 end = position + len(previous_excerpt)
                 offsets, offset = [], 0
-                for chunk in chunks:
-                    offsets.append((offset, offset + len(chunk)))
-                    offset += len(chunk) + 2
+                for paragraph in paragraphs:
+                    offsets.append((offset, offset + len(paragraph)))
+                    offset += len(paragraph) + 2
                 covered = [
                     i for i, (start, stop) in enumerate(offsets) if start < end and stop > position
                 ]
@@ -467,17 +525,19 @@ class KnowledgeBase:
                 else:
                     index = covered[0]
                     first_index = max(0, index - 1)
-                    window = "\n\n".join(chunks[first_index : index + 2])
+                    window = "\n\n".join(paragraphs[first_index : index + 2])
                     # Incidental query hits in a long neighbor must not evict the
                     # exact passage that identified this source in the first place.
                     window_start = offsets[first_index][0]
                     anchor = position - window_start, end - window_start
             else:
                 # An edited source (or an unrecognized locator) must use current server text.
+                heading_terms: dict[tuple[str, ...], set[str]] = {}
                 index = max(
-                    range(len(chunks)), key=lambda i: len(query & matching.terms(chunks[i]))
+                    range(len(chunks)),
+                    key=lambda i: len(query & _chunk_terms(chunks[i], matching, heading_terms)),
                 )
-                window = "\n\n".join(chunks[max(0, index - 1) : index + 2])
+                window = "\n\n".join(paragraphs[max(0, index - 1) : index + 2])
             excerpt = _excerpt(window, query, limit=3000, anchor=anchor, terms=matching.terms)
             if any(m.document.path == path and m.excerpt == excerpt for m in matches):
                 continue

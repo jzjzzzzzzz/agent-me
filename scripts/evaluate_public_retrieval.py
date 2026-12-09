@@ -25,10 +25,8 @@ REPORTED_ONLY = frozenset({"paraphrase"})
 # of these starts to pass, so this list and the lesson stay accurate.
 KNOWN_MISSES = {
     "inflection-hiking": (
-        "'go' appears in no paragraph, so 'go hiking' shares only one distinctive word"
-    ),
-    "possessive-morning-routine": (
-        "'routine' appears only in a section heading, which search does not read"
+        "'go' appears in no paragraph or heading, so 'go hiking' shares only one "
+        "distinctive word"
     ),
 }
 
@@ -168,16 +166,22 @@ def tally(rows: list[tuple[str, bool]]) -> dict[str, Any]:
 
 
 def ablations(path: Path = FIXTURE) -> dict[str, dict[str, Any]]:
-    """Measure the default policy with each of its parts removed, for the lesson."""
+    """Measure the parts of the default policy alone and together, for the lesson.
+
+    Each row names the parts it uses; "default (after)" adds section headings as
+    context to inflection folding and the distinctive-support guard.
+    """
     base, cases = load_cases(path)
+    default = knowledge.INFLECTION_MATCHING
     policies: dict[str, TermMatching | None] = {
         "literal matching (before)": knowledge.LITERAL_MATCHING,
         "folding, no guard": replace(
-            knowledge.INFLECTION_MATCHING, distinctive_support=False
+            default, distinctive_support=False, heading_context=False
         ),
         "guard, no folding": replace(
-            knowledge.INFLECTION_MATCHING, fold_inflections=False
+            default, fold_inflections=False, heading_context=False
         ),
+        "folding and guard, no headings": replace(default, heading_context=False),
         "default (after)": None,
     }
     return {
