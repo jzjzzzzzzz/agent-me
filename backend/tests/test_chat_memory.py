@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import pytest
 from app.chat_memory import propose
 from app.disclosure import DisclosureManager, target_id
 from app.identity import IdentityStore
+from app.knowledge import RECORD_MATCHING
 from app.memory import Store
 from app.memory_models import EntityInput, Entry
 from app.owner_models import DisclosurePolicy
@@ -400,3 +402,24 @@ def test_revised_source_is_not_delivered_with_an_old_revision(tmp_path):
     authorize = {"chat_scope": True, "recall_question": "What is my role?"}
     assert manager.authorize(target, [("memory", old_matches[0])], **authorize) == []
     assert manager.authorize(target, [("memory", new_matches[0])], **authorize) == list(new_matches)
+
+
+def test_chat_recall_folds_inflections_but_partial_matches_need_exact_words(tmp_path):
+    db = Store(str(tmp_path / "workspace"))
+    planning = confirm(db, "profile.planning", "Plans projects in two-week cycles", kind="fact")
+
+    def recalled(question, **options):
+        return [
+            (match.document.path, match.score, match.reason)
+            for match in db.chat_recall(question, **options).matches
+            if match.score > 0
+        ]
+
+    assert recalled("How do I plan projects?") == [(f"memory/{planning}", 1.0, "lexical")]
+    assert recalled("What do you know about my planning?") == [
+        (f"memory/{planning}", 1.0, "lexical")
+    ]
+    # Three of four words would cover the question only if "plan" could match "Plans".
+    assert recalled("Do I plan two-week holidays?") == []
+    exact_words = replace(RECORD_MATCHING, fold_inflections=False)
+    assert recalled("How do I plan projects?", matching=exact_words) == []

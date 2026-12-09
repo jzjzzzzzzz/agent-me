@@ -37,7 +37,7 @@ Agent-Me uses a deliberately small lexical retriever:
 5. apply Unicode NFKC normalization and case folding, then tokenize Unicode words and individual
    Han characters;
 6. drop question-framing words such as `how`, `does`, `can`, `tell` and the possessive `s`
-   (`QUESTION_STOP_WORDS`, the list private chat recall also uses);
+   (`QUESTION_STOP_WORDS`, the list private chat recall and personal retrieval also use);
 7. fold regular English inflections, so `plans`, `planned` and `planning` all become `plan`;
 8. compute overlap between the remaining unique question terms and the terms of the chunk and its
    section headings;
@@ -140,6 +140,14 @@ none, and ground no unsupported question. That includes "Has the example agent v
 which the original matcher grounded because the profile says the agent "has visited
 lighthouses". Section headings then answer the routine question as well: 20 questions, still with
 none lost and no unsupported question grounded.
+
+Private chat recall and personal retrieval reuse steps 5–7 for owner memory records, but not the
+guard. Among the 11 fictional records in
+[`private_matching_cases.json`](../fixtures/private_matching_cases.json), only `profile` is common,
+so "Do I plan two-week holidays?" would keep three distinctive terms shared with "Plans projects
+in two-week cycles". Instead, a record that covers only part of the question counts only the words
+they share exactly. [`scripts/evaluate_private_matching.py`](../../scripts/evaluate_private_matching.py)
+measures both paths; see [word forms in private memory](../../docs/CHAT_MEMORY.md#word-forms-in-private-memory).
 
 ### Known limits
 

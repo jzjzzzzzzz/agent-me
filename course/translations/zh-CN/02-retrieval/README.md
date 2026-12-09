@@ -29,7 +29,7 @@ Agent-Me 使用一个刻意简单的词法检索器：
 3. 把每个非空 Markdown block 变成候选 chunk；
 4. 保留 ATX 标题文字但移除 `#`，并记录包含每个 chunk 的各级章节标题；
 5. 先做 Unicode NFKC 规范化与大小写折叠，再将 Unicode 单词和每个汉字分词；
-6. 去掉 `how`、`does`、`can`、`tell` 和所有格 `s` 等提问框架词（`QUESTION_STOP_WORDS`，私人对话回忆也用这份列表）；
+6. 去掉 `how`、`does`、`can`、`tell` 和所有格 `s` 等提问框架词（`QUESTION_STOP_WORDS`，私人对话回忆与个人检索也用这份列表）；
 7. 折叠规则的英文屈折变化，让 `plans`、`planned`、`planning` 都变成 `plan`；
 8. 计算其余问题词项与 chunk 及其章节标题词项的交集；
 9. 分数为 `|Q ∩ P| / max(|Q|, 1)`（P 为 chunk 及其章节标题的词项），默认拒绝低于 `0.75` 的结果；
@@ -72,6 +72,8 @@ Agent-Me 使用一个刻意简单的词法检索器：
 | 默认（之后） | 6/6 | 13/14 | 0/5 | 1/1 | 20/26 | 0/13 |
 
 每个部分单独使用都会失败：没有护栏的折叠让 13 个不受支持的问题中有 8 个被 grounded；没有折叠的护栏没有回答任何新问题。两者结合后回答 19 个问题（原来 10 个），没有丢失任何答案，也没有 ground 任何不受支持的问题，包括原匹配器答错的 “Has the example agent visited Mars?”：资料里写着 agent “has visited lighthouses”。再加入章节标题后，日常安排问题也得到回答：共 20 个问题，仍然没有丢失任何答案，也没有 ground 任何不受支持的问题。
+
+私人对话回忆与个人检索对 owner 记忆记录复用第 5–7 步，但不使用护栏。在 [`private_matching_cases.json`](../../../fixtures/private_matching_cases.json) 的 11 条虚构记录中，只有 `profile` 是常见词，所以 “Do I plan two-week holidays?” 与 “Plans projects in two-week cycles” 仍会共享三个区分性词项。取而代之的规则是：只覆盖问题一部分的记录，只计算双方完全相同的词。[`scripts/evaluate_private_matching.py`](../../../../scripts/evaluate_private_matching.py) 测量这两条路径；详见 [私人记忆中的词形](../../../../docs/CHAT_MEMORY.md#word-forms-in-private-memory)。
 
 ### 已知限制
 

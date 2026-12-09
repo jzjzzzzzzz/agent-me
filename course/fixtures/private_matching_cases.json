@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "records": [
+    {"label": "planning", "key": "profile.planning", "content": "Plans projects in two-week cycles"},
+    {"label": "hiking", "key": "profile.outdoors", "content": "Hikes coastal trails on weekends"},
+    {"label": "calibration", "key": "profile.lab", "content": "Calibrated the spectrometer with fixture B"},
+    {"label": "language", "key": "profile.language", "content": "Studies Japanese every morning"},
+    {"label": "reviews", "key": "profile.reviews", "content": "Reviewed pull requests before lunch"},
+    {"label": "baking", "key": "profile.cooking", "content": "Bakes sourdough bread on Sundays"},
+    {"label": "running", "key": "profile.exercise", "content": "Ran a half marathon in May"},
+    {"label": "mentoring", "key": "profile.mentoring", "content": "Mentors two junior engineers"},
+    {"label": "writing", "key": "profile.writing", "content": "Writes design notes in Markdown"},
+    {"label": "database", "key": "decisions.database", "content": "Chose SQLite for the local workspace"},
+    {"label": "commute", "key": "profile.commute", "content": "Cycles to the office when it is dry"}
+  ],
+  "cases": [
+    {
+      "id": "literal-two-week-cycles",
+      "category": "literal",
+      "question": "Which projects use two-week cycles?",
+      "relevant": ["planning"],
+      "basis": "Plans projects in two-week cycles"
+    },
+    {
+      "id": "literal-reviewed-pull-requests",
+      "category": "literal",
+      "question": "Who reviewed pull requests?",
+      "relevant": ["reviews"],
+      "basis": "Reviewed pull requests before lunch"
+    },
+    {
+      "id": "literal-sourdough",
+      "category": "literal",
+      "question": "Tell me about my sourdough bread.",
+      "relevant": ["baking"],
+      "basis": "Bakes sourdough bread on Sundays"
+    },
+    {
+      "id": "literal-every-morning",
+      "category": "literal",
+      "question": "What do I do every morning?",
+      "relevant": ["language"],
+      "basis": "Studies Japanese every morning"
+    },
+    {
+      "id": "inflection-plan-projects",
+      "category": "inflection",
+      "question": "How do I plan projects?",
+      "relevant": ["planning"],
+      "basis": "Plans projects in two-week cycles"
+    },
+    {
+      "id": "inflection-planned-cycles",
+      "category": "inflection",
+      "question": "Have I planned projects in cycles?",
+      "relevant": ["planning"],
+      "basis": "Plans projects in two-week cycles"
+    },
+    {
+      "id": "inflection-hike",
+      "category": "inflection",
+      "question": "Do I hike?",
+      "relevant": ["hiking"],
+      "basis": "Hikes coastal trails on weekends"
+    },
+    {
+      "id": "inflection-go-hiking",
+      "category": "inflection",
+      "question": "Where do I go hiking?",
+      "relevant": ["hiking"],
+      "basis": "Hikes coastal trails on weekends"
+    },
+    {
+      "id": "inflection-calibrate",
+      "category": "inflection",
+      "question": "When did I calibrate the spectrometer?",
+      "relevant": ["calibration"],
+      "basis": "Calibrated the spectrometer with fixture B"
+    },
+    {
+      "id": "inflection-study-language",
+      "category": "inflection",
+      "question": "Which language do I study?",
+      "relevant": ["language"],
+      "basis": "Studies Japanese every morning"
+    },
+    {
+      "id": "inflection-review-pull-requests",
+      "category": "inflection",
+      "question": "Do I review pull requests?",
+      "relevant": ["reviews"],
+      "basis": "Reviewed pull requests before lunch"
+    },
+    {
+      "id": "inflection-bake-bread",
+      "category": "inflection",
+      "question": "When do I bake bread?",
+      "relevant": ["baking"],
+      "basis": "Bakes sourdough bread on Sundays"
+    },
+    {
+      "id": "inflection-bake-sourdough-weekends",
+      "category": "inflection",
+      "question": "Do I bake sourdough bread at weekends?",
+      "relevant": ["baking"],
+      "basis": "Bakes sourdough bread on Sundays; Sundays are weekends"
+    },
+    {
+      "id": "inflection-mentor-engineers",
+      "category": "inflection",
+      "question": "Do I mentor junior engineers?",
+      "relevant": ["mentoring"],
+      "basis": "Mentors two junior engineers"
+    },
+    {
+      "id": "inflection-write-design-notes",
+      "category": "inflection",
+      "question": "Do I write design notes?",
+      "relevant": ["writing"],
+      "basis": "Writes design notes in Markdown"
+    },
+    {
+      "id": "inflection-cycle-office",
+      "category": "inflection",
+      "question": "Do I cycle to the office?",
+      "relevant": ["commute"],
+      "basis": "Cycles to the office when it is dry; the planning record shares only 'cycles'"
+    },
+    {
+      "id": "framing-know-cooking",
+      "category": "framing",
+      "question": "What do you know about my cooking?",
+      "relevant": ["baking"],
+      "basis": "The record's key is profile.cooking"
+    },
+    {
+      "id": "framing-know-lab",
+      "category": "framing",
+      "question": "What do you know about my lab?",
+      "relevant": ["calibration"],
+      "basis": "The record's key is profile.lab"
+    },
+    {
+      "id": "framing-am-studying",
+      "category": "framing",
+      "question": "What languages am I studying?",
+      "relevant": ["language"],
+      "basis": "Studies Japanese every morning"
+    },
+    {
+      "id": "framing-am-mentoring",
+      "category": "framing",
+      "question": "Who am I mentoring?",
+      "relevant": ["mentoring"],
+      "basis": "Mentors two junior engineers"
+    },
+    {
+      "id": "framing-am-hiking-weekend",
+      "category": "framing",
+      "question": "Where am I hiking this weekend?",
+      "relevant": ["hiking"],
+      "basis": "Hikes coastal trails on weekends"
+    },
+    {
+      "id": "irregular-run-marathons",
+      "category": "irregular",
+      "question": "Do I run marathons?",
+      "relevant": ["running"],
+      "basis": "Ran a half marathon in May; 'ran' is an irregular past tense of 'run'"
+    },
+    {
+      "id": "irregular-choose-sqlite",
+      "category": "irregular",
+      "question": "Why did I choose SQLite?",
+      "relevant": ["database"],
+      "basis": "Chose SQLite for the local workspace; 'chose' is an irregular past tense of 'choose'"
+    },
+    {
+      "id": "paraphrase-jogging",
+      "category": "paraphrase",
+      "question": "Do I go jogging?",
+      "relevant": ["running"],
+      "basis": "Ran a half marathon in May; jogging and running share no word"
+    },
+    {
+      "id": "paraphrase-practise-daily",
+      "category": "paraphrase",
+      "question": "Which language do I practise daily?",
+      "relevant": ["language"],
+      "basis": "Studies Japanese every morning; 'practise daily' paraphrases 'studies every morning'"
+    },
+    {
+      "id": "paraphrase-code-reviews",
+      "category": "paraphrase",
+      "question": "Do I do code reviews?",
+      "relevant": ["reviews"],
+      "basis": "Reviewed pull requests before lunch; pull requests are the code under review"
+    },
+    {
+      "id": "unsupported-plan-weddings",
+      "category": "unsupported",
+      "question": "Do I plan weddings?",
+      "relevant": [],
+      "basis": "No record mentions weddings; the planning record is about projects"
+    },
+    {
+      "id": "unsupported-plan-two-week-holidays",
+      "category": "unsupported",
+      "question": "Do I plan two-week holidays?",
+      "relevant": [],
+      "basis": "No record mentions holidays; the planning record shares 'plan', 'two' and 'week' about projects"
+    },
+    {
+      "id": "unsupported-hike-mountains",
+      "category": "unsupported",
+      "question": "Do I hike mountains?",
+      "relevant": [],
+      "basis": "The hiking record is about coastal trails, not mountains"
+    },
+    {
+      "id": "unsupported-study-chemistry",
+      "category": "unsupported",
+      "question": "Do I study chemistry?",
+      "relevant": [],
+      "basis": "The only studies on record are Japanese"
+    },
+    {
+      "id": "unsupported-calibrate-telescope",
+      "category": "unsupported",
+      "question": "Did I calibrate the telescope?",
+      "relevant": [],
+      "basis": "The calibration record names a spectrometer, not a telescope"
+    },
+    {
+      "id": "unsupported-review-contracts",
+      "category": "unsupported",
+      "question": "Do I review contracts?",
+      "relevant": [],
+      "basis": "The reviews record is about pull requests"
+    },
+    {
+      "id": "unsupported-bake-cakes",
+      "category": "unsupported",
+      "question": "Do I bake cakes?",
+      "relevant": [],
+      "basis": "The baking record is about sourdough bread"
+    },
+    {
+      "id": "unsupported-mentor-students",
+      "category": "unsupported",
+      "question": "Do I mentor students?",
+      "relevant": [],
+      "basis": "The mentoring record names junior engineers, not students"
+    },
+    {
+      "id": "unsupported-write-poetry",
+      "category": "unsupported",
+      "question": "Do I write poetry?",
+      "relevant": [],
+      "basis": "The writing record is about design notes"
+    },
+    {
+      "id": "unsupported-cycle-races",
+      "category": "unsupported",
+      "question": "Do I cycle in races?",
+      "relevant": [],
+      "basis": "Two records mention cycles; neither mentions races"
+    },
+    {
+      "id": "unsupported-profile-chess",
+      "category": "unsupported",
+      "question": "What does my profile say about chess?",
+      "relevant": [],
+      "basis": "Every record key starts with 'profile' or 'decisions'; none mentions chess"
+    },
+    {
+      "id": "unsupported-know-chess-games",
+      "category": "unsupported",
+      "question": "What do you know about my chess games?",
+      "relevant": [],
+      "basis": "No record mentions chess or games"
+    },
+    {
+      "id": "unsupported-am-swimming",
+      "category": "unsupported",
+      "question": "Am I swimming this weekend?",
+      "relevant": [],
+      "basis": "The hiking record shares only 'weekend'; no record mentions swimming"
+    }
+  ]
+}

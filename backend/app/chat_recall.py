@@ -7,8 +7,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
-from .knowledge import Document, Match
-from .text import QUESTION_STOP_WORDS, normalized_tokens
+from .knowledge import RECORD_MATCHING, Document, Match, RecordQuery, TermMatching
 
 
 @dataclass(frozen=True)
@@ -154,7 +153,6 @@ _DEFAULTS = frozenset(
         "conversation.preference",
     }
 )
-_STOP = QUESTION_STOP_WORDS
 _HAN_FILL = frozenset("的了吗嗎呢吧是我你他她它们們啊呀")
 _HAN_RUNS = re.compile(r"[\u3400-\u9fff]+")
 _MIN_COVERAGE = 0.75
@@ -194,9 +192,8 @@ def _han_pairs(text):
     }
 
 
-def _matched_overlap(terms, pairs, excerpt):
-    common = terms & normalized_tokens(excerpt)
-    coverage = len(common) / max(1, len(terms))
+def _matched_overlap(query, pairs, excerpt, matching):
+    coverage, common = query.overlap(excerpt, matching)
     if coverage < _MIN_COVERAGE:
         return 0.0
     # A shared single Han character is not a useful anchor on its own.
@@ -218,8 +215,22 @@ def _match(row, score, reason):
     )
 
 
-def rank_chat(question, rows, *, project_id=None, limit=20, preference_slots=5, enabled=True):
-    """Rank already-authorized, current records; never expands which subjects are eligible."""
+def rank_chat(
+    question,
+    rows,
+    *,
+    project_id=None,
+    limit=20,
+    preference_slots=5,
+    enabled=True,
+    matching: TermMatching = RECORD_MATCHING,
+):
+    """Rank already-authorized, current records; never expands which subjects are eligible.
+
+    ``matching`` decides how the question's words meet a record's ``key: content``.
+    The default folds regular inflections, so "How do I plan projects?" finds "Plans
+    projects", while a partial match still needs the question's exact words.
+    """
     field = field_for_question(question)
     if not enabled:
         return ChatRecall((), field.name if field else None)
@@ -246,14 +257,14 @@ def rank_chat(question, rows, *, project_id=None, limit=20, preference_slots=5, 
             field.name,
         )
     text = canonical_key(question)
-    terms = normalized_tokens(text) - _STOP - _HAN_FILL
+    query = RecordQuery.of(text, matching).minus(_HAN_FILL)
     pairs = _han_pairs(text)
     preferences = []
     facts = []
     for row in rows:
         item = row["record"]
         excerpt = f"{item['key']}: {item['content']}"
-        score = _matched_overlap(terms, pairs, excerpt)
+        score = _matched_overlap(query, pairs, excerpt, matching)
         preference = item["kind"] == "preference"
         if score:
             (preferences if preference else facts).append(_match(row, score, "lexical"))
