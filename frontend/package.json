@@ -1,7 +1,7 @@
 {
   "name": "agent-me-starter-web",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "React interface for the open-source, inspectable Agent-Me AI Twin",
   "type": "module",
   "scripts": {
