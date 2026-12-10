@@ -7,7 +7,19 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from .memory_models import Belief, Sensitivity, valid_unicode
 
 Intent = Literal[
-    "auto", "recall", "profile", "preferences", "projects", "timeline", "relationships"
+    "auto",
+    "recall",
+    "profile",
+    "preferences",
+    "projects",
+    "timeline",
+    "relationships",
+    # Questions about the twin's own records; see accountability.py.
+    "provenance",
+    "changes",
+    "uncertainty",
+    "explanation",
+    "control",
 ]
 EvidenceKind = Literal[
     "memory_value", "episode_time", "document_excerpt", "entity_label", "relationship"

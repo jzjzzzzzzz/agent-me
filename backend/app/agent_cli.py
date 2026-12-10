@@ -253,6 +253,11 @@ def parser() -> argparse.ArgumentParser:
                 "projects",
                 "timeline",
                 "relationships",
+                "provenance",
+                "changes",
+                "uncertainty",
+                "explanation",
+                "control",
             ),
         )
         child.add_argument("--entity-id")

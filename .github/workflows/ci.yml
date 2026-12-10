@@ -41,6 +41,8 @@ jobs:
         run: .venv/bin/python scripts/evaluate_identity.py
       - name: Evaluate personal retrieval and live claims
         run: .venv/bin/python scripts/evaluate_retrieval.py
+      - name: Evaluate accountability questions
+        run: .venv/bin/python scripts/evaluate_accountability.py
       - name: Evaluate private-chat recall and abstention
         run: .venv/bin/python scripts/evaluate_chat_recall.py
       - name: Evaluate bounded local agency
@@ -93,6 +95,7 @@ jobs:
       - run: .venv/bin/python scripts/evaluate_semantic_learning.py --check-fixture
       - run: .venv/bin/python scripts/evaluate_identity.py
       - run: .venv/bin/python scripts/evaluate_retrieval.py
+      - run: .venv/bin/python scripts/evaluate_accountability.py
       - run: .venv/bin/python scripts/evaluate_chat_recall.py
       - run: .venv/bin/python scripts/evaluate_private_matching.py --json
       - run: .venv/bin/python scripts/evaluate_public_retrieval.py --json
@@ -191,6 +194,7 @@ jobs:
           .\.venv\Scripts\python.exe scripts\evaluate_semantic_learning.py --check-fixture
           .\.venv\Scripts\python.exe scripts\evaluate_identity.py
           .\.venv\Scripts\python.exe scripts\evaluate_retrieval.py
+          .\.venv\Scripts\python.exe scripts\evaluate_accountability.py
           .\.venv\Scripts\python.exe scripts\evaluate_chat_recall.py
           .\.venv\Scripts\python.exe scripts\evaluate_private_matching.py --json
           .\.venv\Scripts\python.exe scripts\evaluate_public_retrieval.py --json

@@ -2,6 +2,7 @@
 
 from uuid import uuid4
 
+from . import accountability
 from .retrieval import PersonalRetriever, context_record, field_facet
 from .retrieval_models import AskRequest, AtomicClaim, PersonalAnswer, VerifiedClaim
 
@@ -124,7 +125,14 @@ class PersonalAgent:
             )
         paths = {item.id: item.path for item in sources}
         lines = []
-        for item in accepted:
+        # A blocked subject or time range keeps the ordinary request for clarification.
+        described = retrieved.intent in accountability.ACCOUNTABILITY and authority.blocker is None
+        if described:
+            # Records are described by their source, history, state or controls.
+            status, prefix, lines = accountability.compose(
+                self.retriever, request, authority, accepted, zh
+            )
+        for item in [] if described else accepted:
             claim = item.claim
             label = (
                 "来源原文"
@@ -136,7 +144,11 @@ class PersonalAgent:
             state = f" [{claim.belief}]" if item.verdict == "uncertain" else ""
             lines.append(f"{label}{state}: {claim.value} [{paths[claim.evidence_id]}]")
         answer = prefix + (
-            "\n" + "\n".join(("- " if style == "bullets" else "") + line for line in lines)
+            "\n"
+            + "\n".join(
+                ("- " if style == "bullets" and not line.startswith(" ") else "") + line
+                for line in lines
+            )
             if lines
             else ""
         )

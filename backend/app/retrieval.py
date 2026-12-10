@@ -9,6 +9,7 @@ import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
 
+from . import accountability
 from .identity import IdentityStore, canonical_alias
 from .knowledge import RECORD_MATCHING, KnowledgeBase, RecordQuery, TermMatching
 from .memory import Store
@@ -91,9 +92,12 @@ def _contains(text, phrase, *, ends_clause=False):
     return bool(re.search(r"(?<!\w)" + re.escape(phrase) + end, text))
 
 
-def route_intent(request: AskRequest):
+def route_intent(request: AskRequest, *, accountable: bool = True):
+    """``accountable=False`` routes the ordinary question inside an accountability question."""
     if request.intent != "auto":
         return request.intent
+    if accountable and (found := accountability.route(request.question)) is not None:
+        return found[0]
     text = canonical_alias(request.question)
     phrases = {
         "profile": ("what do you know about me", "who am i", "我的档案", "了解我", "知道我的什么"),
@@ -254,8 +258,12 @@ class PersonalRetriever:
         )
         return result
 
-    def _retrieve(self, request: AskRequest):
-        intent = route_intent(request)
+    def _retrieve(self, request: AskRequest, *, accountable: bool = True):
+        intent = route_intent(request, accountable=accountable)
+        if intent in accountability.ACCOUNTABILITY:
+            return accountability.retrieve(
+                self, request, intent, lambda inner: self._retrieve(inner, accountable=False)
+            )
         temporal_blocked = False
         if not any((request.as_of, request.known_at, request.since, request.until)):
             text = canonical_alias(request.question)
