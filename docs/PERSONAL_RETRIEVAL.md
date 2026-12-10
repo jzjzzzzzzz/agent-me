@@ -126,6 +126,19 @@ Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
 triples are excluded from historical/window claims; dated ingested memories can supply historical evidence.
 
+A question reaches a relationship of its subject in three ways. A relationship question ("Who
+works on Orchid?", "What is my relationship with Maya?") lists the subject's relationships. A
+project question ("What are my projects?", "What am I working on?") lists those with a project
+at one end, so an employer, a mentor or a friend is not listed as a project. Any other question
+states a relationship when all its words are the relationship's own: its predicate, the names of
+its other end, or the kind of its other end. "Who mentors me?" and "Who is my mentor?" meet
+`mentors`, "Who are my friends?" meets `friend_of`, "Where do I work?" meets `works_at` and
+`works_on`, and "What projects do I have?" meets every relationship to a project. When such a
+question says "with" ("Who do I work with?"), the relationships of others to the same target with
+the same predicate are stated too, so the answer shows who shares the project. Each line is a
+reviewed relationship; no new one is derived. Predicates are English identifiers, so a Chinese
+question reaches them only through a routed phrase (谁参与, 关系, 我的项目).
+
 Current relationships are owner-reviewed edges with fresh confirmed memory evidence and confirmed
 endpoints. Their triples are not inferred from nearby lexical matches. A changed/deleted supporting
 revision removes the relationship from answer context. Relationship predicates are still owner assertions;
@@ -212,17 +225,14 @@ reported, not required, but answering one with other evidence fails.
 | factual | 12/16 | 0/8 | 0/2 |
 | temporal | 8/11 | 0/3 | 0/3 |
 | preference | 13/14 | 0/4 | 0/2 |
-| project | 4/9 | 0/3 | 0/2 |
-| relationship | 4/11 | 0/3 | 0/2 |
-| all | 41/61 | 0/21 | 0/11 |
+| project | 8/9 | 0/3 | 0/2 |
+| relationship | 11/11 | 0/3 | 0/2 |
+| all | 52/61 | 0/21 | 0/11 |
 
 This is a measurement of what is missing as much as of what works. The gate passes because every
 miss is listed in the script with its cause, and it fails when a listed miss starts to pass or an
 unlisted case fails. The causes today:
 
-- A reviewed relationship is read only on the relationship and project routes, so "Who mentors
-  me?" and "Where do I work?" are not answered; the project route lists every relationship of the
-  owner, and "Who does Sam work with?" does not reach the others on Sam's project.
 - Chinese question words (什么, 哪里, 谁) are required of a record like content words.
 - "Since when", "how long" and "until when" are not read as framing, and an answer does not show
   a record's declared validity.

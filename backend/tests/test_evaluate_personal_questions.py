@@ -130,6 +130,18 @@ def test_gate_detects_preferences_that_only_shape_presentation(monkeypatch):
     assert not {"preference-list", "preference-style", "preference-respond"} & failures
 
 
+def test_gate_detects_relationships_that_ignore_the_question(monkeypatch):
+    import app.retrieval as retrieval
+
+    module = load_evaluator()
+    # Without the other end's kind, "What are my projects?" names nothing in a relationship.
+    monkeypatch.setattr(retrieval, "_ENTITY_KIND_WORDS", {})
+    failures = set(module.gate_failures(module.evaluate()))
+
+    assert "project-which-projects" in failures
+    assert not any(failure.startswith("relationship-") for failure in failures)
+
+
 def test_a_reworded_question_may_go_unanswered_but_not_be_answered_with_other_evidence(
     monkeypatch,
 ):
@@ -148,11 +160,7 @@ def test_gate_detects_loss_of_relationship_evidence(monkeypatch):
     from app.identity import IdentityStore
 
     module = load_evaluator()
-    monkeypatch.setattr(
-        IdentityStore,
-        "neighbours",
-        lambda self, entity_id, **options: {"entities": [], "relationships": []},
-    )
+    monkeypatch.setattr(IdentityStore, "graph", lambda self, **options: ({}, []))
     failures = set(module.gate_failures(module.evaluate()))
 
     assert {
@@ -160,6 +168,9 @@ def test_gate_detects_loss_of_relationship_evidence(monkeypatch):
         "relationship-zh-who-works-on",
         "relationship-between",
         "relationship-zh-between",
+        "relationship-predicate-verb",
+        "relationship-work-with",
+        "project-my-projects",
     } <= failures
     assert not any(failure.startswith(("factual-", "temporal-")) for failure in failures)
 
