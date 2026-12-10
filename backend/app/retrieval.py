@@ -181,13 +181,18 @@ class PersonalRetriever:
         *,
         documents: dict[str, KnowledgeBase] | None = None,
         matching: TermMatching = RECORD_MATCHING,
+        unbound_is_owner: bool = False,
     ):
         """``matching`` compares questions with memory records, aliases and field words;
         document search keeps its own policy.
+
+        ``unbound_is_owner`` reads every record that names no subject as the owner's, which
+        is private chat's read scope. By default only conventional owner fields are.
         """
         self.store = store
         self.identity = IdentityStore(store)
         self.matching = matching
+        self.unbound_is_owner = unbound_is_owner
         self.documents = documents or {}
         if any(name not in {"public", "private"} for name in self.documents):
             raise ValueError("Document namespaces must be public or private")
@@ -372,7 +377,8 @@ class PersonalRetriever:
                     continue
                 selected_item = {**selected_item, "effective_belief": item["belief"]}
             owner_unbound = item["entity_id"] is None and (
-                item["key"].casefold().startswith(_OWNER_PREFIXES)
+                self.unbound_is_owner
+                or item["key"].casefold().startswith(_OWNER_PREFIXES)
                 or field_facet(item["key"])
                 in {"name", "skills", "role", "style", "goals", "project"}
             )

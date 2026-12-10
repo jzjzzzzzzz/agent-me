@@ -78,7 +78,8 @@ Private chat now distinguishes two forms of recall:
   from?", "When did it change?", "What are you uncertain about?", "Why did you answer this way?" and
   "Can I correct or delete it?" are answered locally by the [accountability](ACCOUNTABILITY.md)
   routes, from confirmed records only. They never reach a provider, even when provider delivery
-  is checked, and are skipped when **Use confirmed long-term memories** is off.
+  is checked, and are skipped when **Use confirmed long-term memories** is off. They read the
+  default scope above (unbound and owner-linked records), not the selected project's.
 - **Other questions:** punctuation and the words that frame a question, such as `what`,
   `do you know` and `am I`, are removed before lexical coverage is scored. Personal retrieval and
   public Markdown search remove the same words. Regular English inflections are folded, so
