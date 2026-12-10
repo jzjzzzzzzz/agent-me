@@ -233,24 +233,24 @@ reported, not required, but answering one with other evidence fails.
 
 | Category | Direct answered | Unsupported answered | Reworded answered (reported) |
 | --- | ---: | ---: | ---: |
-| factual | 16/16 | 0/8 | 0/2 |
+| factual | 16/16 | 0/8 | 1/2 |
 | temporal | 11/11 | 0/3 | 0/3 |
 | preference | 14/14 | 0/4 | 0/2 |
 | project | 9/9 | 0/3 | 0/2 |
 | relationship | 11/11 | 0/3 | 0/2 |
-| all | 61/61 | 0/21 | 0/11 |
+| all | 61/61 | 0/21 | 1/11 |
 
 The first measurement answered 31 of the 61 direct questions and 6 of the 21 unsupported ones;
 the script's history records each cause as it was fixed. The gate passes when every case has its
 recorded outcome: a miss is listed in the script with its cause, and the gate fails when a listed
 miss starts to pass or an unlisted case fails. What remains:
 
-- No reworded question is answered. Matching is lexical: a synonym ("How do I take my coffee?"),
+- Ten of the eleven reworded questions are not answered. Matching is lexical: a synonym ("How do I take my coffee?"),
   a question in another language than the record, or an inference ("Is Cedar still active?" for
   "Paused since autumn") finds nothing.
 
-- "What do I do for a living?" is answered with "Lives in Berlin", because "living" folds to
-  "live".
+- "What do I do for a living?" is answered from the role field, because "for a living" is a
+  listed phrase for it; other rewordings of a field are not.
 
 `.venv/bin/python scripts/evaluate_personal_questions.py --markdown` prints the table and the
 listed cases.

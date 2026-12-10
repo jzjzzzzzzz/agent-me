@@ -82,7 +82,7 @@ def conflicting_intervals(group):
 _FACETS = {
     "name": ("name", "名字", "姓名", "叫什么"),
     "skills": ("skills", "abilities", "技能", "擅长", "能力"),
-    "role": ("role", "job", "profession", "职业", "职位"),
+    "role": ("role", "job", "profession", "for a living", "职业", "职位"),
     "style": ("style", "format", "respond", "语气", "风格", "回复方式", "回答方式"),
     "goals": ("goals", "objectives", "目标"),
     "project": ("project", "projects", "项目", "在做", "working on"),
@@ -441,6 +441,15 @@ class PersonalRetriever:
             # "在" is the "in" of "在 2025年"; English "in" is already a framing word.
             query = query.without(period + " 在", self.matching)
         tokens = query.folded
+        # A phrase that names a field is not also looked for in other records: "living" in
+        # "What do I do for a living?" does not ask about "Lives in Berlin".
+        phrased = " ".join(
+            word
+            for facet in facets
+            for word in _FACETS.get(facet, ())
+            if " " in word and _contains(text, word)
+        )
+        field_only = bool(tokens) and not query.without(phrased, self.matching).folded
         if (
             request.intent == "auto"
             and intent == "recall"
@@ -507,6 +516,8 @@ class PersonalRetriever:
                 if query.asks_only_for(kind, self.matching)
                 else query.for_kind(kind, self.matching).overlap(record_text, self.matching)[0]
             )
+            if field_only:
+                coverage = 0.0
             owner_unbound = item["entity_id"] is None and (
                 self.unbound_is_owner
                 or item["key"].casefold().startswith(_OWNER_PREFIXES)
