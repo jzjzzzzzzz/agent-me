@@ -18,8 +18,9 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
 3. Combine lexical matches, controlled field synonyms, aliases, current reviewed relationships,
    temporal selection and optional public/private Markdown. This hybrid does not require a vector
    service or graph backend; it is not a general embedding-semantic or unrestricted NLP guarantee.
-   Lexical matches drop the same question-framing words as private chat recall and fold regular
-   English inflections. A record that covers only part of the question counts only exact words
+   Lexical matches drop the same question-framing words as private chat recall, fold regular
+   English inflections and read a list of irregular forms ("ran", "gave", "written") as the word
+   they inflect. A record that covers only part of the question counts only exact words
    ([measured](CHAT_MEMORY.md#word-forms-in-private-memory)). A word that only names a kind of
    record, such as "decide", is met by a record of that kind, so "What did I decide about
    storage?" finds a decision about storage that never says "decide".
@@ -103,9 +104,9 @@ no declared date; it cannot fabricate one. When a dated episode answers, an unda
 words is context. A timeline question that names nothing, such as "What is my timeline?", "Show my
 full history" or "What happened?", lists every episode in scope, newest first, each with its date.
 
-The match is lexical. A reworded question ("When did I complete the demo?" for "Finished the demo"),
-an irregular form ("run" for "Ran") or a question in another language than the record finds nothing;
-ask with the record's words or its key, or pass `since`/`until`.
+The match is lexical. A reworded question ("When did I complete the demo?" for "Finished the demo")
+or a question in another language than the record finds nothing; ask with the record's words or
+its key, or pass `since`/`until`.
 
 Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
@@ -182,6 +183,6 @@ live deletion, confidence filters, owner scoping, API/CLI behavior and absence o
 The suite contains positive and negative cases; disabling field support, or letting a "when" question
 list every episode again, is tested to make it fail.
 
-`make evaluate-private-matching` asks personal retrieval and private chat recall the same 39 labeled
+`make evaluate-private-matching` asks personal retrieval and private chat recall the same 43 labeled
 questions about inflected and reworded owner records, against the exact-word rule each used before.
 See [word forms in private memory](CHAT_MEMORY.md#word-forms-in-private-memory).

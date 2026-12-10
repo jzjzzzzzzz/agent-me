@@ -425,6 +425,25 @@ def test_chat_recall_folds_inflections_but_partial_matches_need_exact_words(tmp_
     assert recalled("How do I plan projects?", matching=exact_words) == []
 
 
+def test_chat_recall_reads_irregular_forms_as_the_word_they_inflect(tmp_path):
+    db = Store(str(tmp_path / "workspace"))
+    confirm(db, "profile.exercise", "Ran a half marathon in May", kind="fact")
+    confirm(db, "profile.talks", "Gave a talk at the local meetup", kind="fact")
+    confirm(db, "profile.work", "Left Harbor Labs after four years", kind="fact")
+
+    def keys(question, **options):
+        return sorted(match.document.title for match in db.chat_recall(question, **options).matches)
+
+    assert keys("Do I run marathons?") == ["profile.exercise"]
+    assert keys("Did I give a talk?") == ["profile.talks"]
+    assert keys("When did I leave Harbor Labs?") == ["profile.work"]
+    # The rest of the question still has to match.
+    assert keys("Did I run a restaurant in May?") == []
+    assert keys("Did I give a lecture?") == []
+    regular_only = replace(RECORD_MATCHING, irregular_forms=False)
+    assert keys("Do I run marathons?", matching=regular_only) == []
+
+
 def test_chat_recall_meets_kind_words_with_records_of_that_kind(tmp_path):
     db = Store(str(tmp_path / "workspace"))
     confirm(db, "decisions.storage", "Chose SQLite because local comes first", kind="decision")

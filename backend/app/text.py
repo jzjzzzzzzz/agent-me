@@ -66,6 +66,107 @@ QUESTION_STOP_WORDS = frozenset(
 # character is its own term, so these are dropped one character at a time.
 HAN_FILLERS = frozenset("的了吗嗎呢吧是我你他她它们們啊呀")
 
+# English forms that inflection folding cannot reach, as the word they inflect: irregular
+# past tenses and participles of common verbs, and a few irregular plurals. Owner records
+# read it (``TermMatching.irregular_forms``); public Markdown search does not.
+#
+# A form is listed only when it is rarely anything else. "found" (find, or to found),
+# "rose", "lay", "wound", "bore" and "thought" are left out, and so is a form whose word
+# is a framing word ("did", "had", "knew", "told").
+IRREGULAR_FORMS = {
+    form: word
+    for word, forms in (
+        ("become", "became"),
+        ("begin", "began begun"),
+        ("bend", "bent"),
+        ("blow", "blew blown"),
+        ("break", "broke broken"),
+        ("bring", "brought"),
+        ("build", "built"),
+        ("burn", "burnt"),
+        ("buy", "bought"),
+        ("catch", "caught"),
+        ("child", "children"),
+        ("choose", "chose chosen"),
+        ("come", "came"),
+        ("deal", "dealt"),
+        ("dig", "dug"),
+        ("draw", "drew drawn"),
+        ("dream", "dreamt"),
+        ("drink", "drank"),
+        ("drive", "drove driven"),
+        ("eat", "ate eaten"),
+        ("fall", "fell fallen"),
+        ("feed", "fed"),
+        ("feel", "felt"),
+        ("fight", "fought"),
+        ("flee", "fled"),
+        ("fly", "flew flown"),
+        ("foot", "feet"),
+        ("forget", "forgot forgotten"),
+        ("forgive", "forgave forgiven"),
+        ("freeze", "froze frozen"),
+        ("get", "got gotten"),
+        ("give", "gave given"),
+        ("go", "goes went gone"),
+        ("grow", "grew grown"),
+        ("hang", "hung"),
+        ("hear", "heard"),
+        ("hide", "hid hidden"),
+        ("hold", "held"),
+        ("keep", "kept"),
+        ("lay", "laid"),
+        ("lead", "led"),
+        ("learn", "learnt"),
+        ("leave", "left"),
+        ("lend", "lent"),
+        ("lose", "lost"),
+        ("make", "made"),
+        ("man", "men"),
+        ("mean", "meant"),
+        ("meet", "met"),
+        ("mouse", "mice"),
+        ("overcome", "overcame"),
+        ("pay", "paid"),
+        ("rebuild", "rebuilt"),
+        ("rewrite", "rewrote rewritten"),
+        ("ride", "rode ridden"),
+        ("run", "ran"),
+        ("say", "said"),
+        ("see", "saw seen"),
+        ("seek", "sought"),
+        ("sell", "sold"),
+        ("send", "sent"),
+        ("shake", "shook shaken"),
+        ("sing", "sang sung"),
+        ("sit", "sat"),
+        ("sleep", "slept"),
+        ("speak", "spoke spoken"),
+        ("spend", "spent"),
+        ("spin", "spun"),
+        ("stand", "stood"),
+        ("steal", "stole stolen"),
+        ("stick", "stuck"),
+        ("strike", "struck"),
+        ("sweep", "swept"),
+        ("swim", "swam swum"),
+        ("swing", "swung"),
+        ("take", "took taken"),
+        ("teach", "taught"),
+        ("throw", "threw thrown"),
+        ("tooth", "teeth"),
+        ("undertake", "undertook undertaken"),
+        ("understand", "understood"),
+        ("wake", "woke woken"),
+        ("wear", "wore worn"),
+        ("win", "won"),
+        ("withdraw", "withdrew withdrawn"),
+        ("woman", "women"),
+        ("write", "wrote written"),
+    )
+    for form in forms.split()
+}
+
 
 # Conservative English inflection folding.
 #
@@ -133,7 +234,8 @@ def fold_inflection(term: str) -> str:
     ``verify``/``verifies``/``verified``. The key is a comparison value, not a word
     to display. Only lowercase ASCII words of three or more letters are folded;
     numbers, other scripts, Han characters and short words are returned unchanged.
-    Irregular forms (``wrote``/``written``) and derivations are not merged.
+    Irregular forms (``wrote``/``written``) and derivations are not merged here;
+    owner records read ``IRREGULAR_FORMS`` for the former.
     """
     if not _FOLDABLE.fullmatch(term):
         return term
