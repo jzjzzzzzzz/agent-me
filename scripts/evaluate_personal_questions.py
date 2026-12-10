@@ -85,10 +85,6 @@ _CASE_FIELDS = frozenset(
 
 # Cases the Agent still gets wrong, and why. The gate also fails when one of these starts
 # to pass, so this list and the documentation stay accurate.
-_HAN_QUESTION_WORDS = (
-    "Chinese question words (什么, 哪里, 谁) and fillers (我, 的) are required of the record "
-    "like content words"
-)
 _VALIDITY_NOT_SHOWN = (
     "'since when', 'how long' and 'until when' are not read as framing, and an answer does "
     "not show a record's declared validity"
@@ -99,15 +95,9 @@ _FOLDED_SINGLE_WORD = (
 )
 KNOWN_MISSES: dict[str, str] = {
     "factual-reworded-work": _FOLDED_SINGLE_WORD,
-    "factual-zh-hometown": _HAN_QUESTION_WORDS,
-    "factual-zh-hobby": _HAN_QUESTION_WORDS,
-    "factual-zh-person": _HAN_QUESTION_WORDS,
-    "factual-zh-person-alias": _HAN_QUESTION_WORDS,
     "temporal-since-when": _VALIDITY_NOT_SHOWN,
     "temporal-how-long": _VALIDITY_NOT_SHOWN,
     "temporal-until-when": _VALIDITY_NOT_SHOWN,
-    "preference-zh-topic": _HAN_QUESTION_WORDS,
-    "project-zh-doing": _HAN_QUESTION_WORDS,
 }
 
 

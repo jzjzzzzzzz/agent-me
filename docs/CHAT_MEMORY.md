@@ -215,6 +215,10 @@ is answered on both paths. The rest of the question must still match: "What did 
 pricing?" finds nothing there. A question with nothing else in it, "What did I decide?", lists
 the decisions.
 
+In a Chinese question, question words (什么, 哪里, 谁, 怎么, 多少) and filler characters are set
+aside on both paths, and every remaining character must be in the record: 我的家乡在哪里 finds
+`profile.hometown: 家乡在杭州`, while 我喜欢喝什么酒 does not find a record about tea.
+
 Regular folding cannot reach an irregular form, so owner records also read a
 [list of irregular English forms](../backend/app/text.py) as the word they inflect: `ran` as `run`,
 `gave` and `given` as `give`, `wrote` and `written` as `write`, `left` as `leave`, `children` as

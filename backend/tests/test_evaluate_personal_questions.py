@@ -142,6 +142,17 @@ def test_gate_detects_relationships_that_ignore_the_question(monkeypatch):
     assert not any(failure.startswith("relationship-") for failure in failures)
 
 
+def test_gate_detects_chinese_question_words_required_of_a_record(monkeypatch):
+    import app.knowledge as knowledge
+
+    module = load_evaluator()
+    monkeypatch.setattr(knowledge, "without_han_question_words", lambda value: value)
+    failures = set(module.gate_failures(module.evaluate()))
+
+    assert {"factual-zh-hometown", "factual-zh-hobby", "factual-zh-person"} <= failures
+    assert not any("zh-" not in failure for failure in failures)
+
+
 def test_a_reworded_question_may_go_unanswered_but_not_be_answered_with_other_evidence(
     monkeypatch,
 ):

@@ -11,11 +11,13 @@ from pathlib import Path
 from threading import RLock
 
 from .text import (
+    HAN_FILLERS,
     IRREGULAR_FORMS,
     QUESTION_STOP_WORDS,
     fold_inflection,
     normalized_tokens,
     token_spans,
+    without_han_question_words,
 )
 
 _ATX_HEADING = re.compile(r"^\s{0,3}(?P<marks>#{1,6})\s+(?P<text>.+?)(?:\s+#+)?$")
@@ -124,6 +126,9 @@ class TermMatching:
     # Owner records: a listed irregular form counts as the word it inflects, so "run"
     # meets "Ran a half marathon". See ``IRREGULAR_FORMS``.
     irregular_forms: bool = False
+    # Owner records: Chinese question words (什么, 哪里, 谁) and filler characters (我, 的,
+    # 是) frame a question and are not required of a record.
+    han_question_words: bool = False
 
     def exact_terms(self, value: str) -> set[str]:
         """Return the terms of a question, paragraph or record without folding."""
@@ -170,6 +175,7 @@ RECORD_MATCHING = TermMatching(
     exact_partial_matches=True,
     kind_words=True,
     irregular_forms=True,
+    han_question_words=True,
 )
 
 
@@ -210,11 +216,15 @@ class RecordQuery:
 
     @classmethod
     def of(cls, question: str, matching: TermMatching) -> RecordQuery:
-        return cls(
+        liking = bool(_LIKING.search(unicodedata.normalize("NFKC", question).casefold()))
+        if matching.han_question_words:
+            question = without_han_question_words(question)
+        query = cls(
             frozenset(matching.exact_terms(question)),
             frozenset(matching.terms(question)),
-            bool(_LIKING.search(unicodedata.normalize("NFKC", question).casefold())),
+            liking,
         )
+        return query.minus(HAN_FILLERS) if matching.han_question_words else query
 
     def minus(self, terms: AbstractSet[str]) -> RecordQuery:
         """Drop the same terms from both forms, such as filler characters."""
@@ -250,6 +260,12 @@ class RecordQuery:
             return 1.0, folded
         if matching.exact_partial_matches:
             exact = self.exact & matching.exact_terms(record)
+            if matching.han_question_words and any(
+                len(term) == 1 and "\u3400" <= term <= "\u9fff" for term in self.exact - exact
+            ):
+                # Each Chinese character is a term, so one that is missing is another
+                # word: 喜欢喝什么酒 does not ask about 喜欢喝乌龙茶.
+                return 0.0, exact
             return len(exact) / max(len(self.exact), 1), exact
         return len(folded) / max(len(self.folded), 1), folded
 
