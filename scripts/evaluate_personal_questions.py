@@ -85,19 +85,12 @@ _CASE_FIELDS = frozenset(
 
 # Cases the Agent still gets wrong, and why. The gate also fails when one of these starts
 # to pass, so this list and the documentation stay accurate.
-_VALIDITY_NOT_SHOWN = (
-    "'since when', 'how long' and 'until when' are not read as framing, and an answer does "
-    "not show a record's declared validity"
-)
 _FOLDED_SINGLE_WORD = (
     "'living' folds to 'live', the only word left of the question, and meets 'Lives in "
     "Berlin'; chat answers this phrase from the role field"
 )
 KNOWN_MISSES: dict[str, str] = {
     "factual-reworded-work": _FOLDED_SINGLE_WORD,
-    "temporal-since-when": _VALIDITY_NOT_SHOWN,
-    "temporal-how-long": _VALIDITY_NOT_SHOWN,
-    "temporal-until-when": _VALIDITY_NOT_SHOWN,
 }
 
 

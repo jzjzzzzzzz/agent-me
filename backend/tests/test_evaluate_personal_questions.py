@@ -153,6 +153,19 @@ def test_gate_detects_chinese_question_words_required_of_a_record(monkeypatch):
     assert not any("zh-" not in failure for failure in failures)
 
 
+def test_gate_detects_an_answer_that_hides_declared_validity(monkeypatch):
+    import app.personal_agent as personal_agent
+
+    module = load_evaluator()
+    monkeypatch.setattr(personal_agent, "_validity", lambda item, zh: "")
+
+    assert set(module.gate_failures(module.evaluate())) == {
+        "temporal-since-when",
+        "temporal-how-long",
+        "temporal-until-when",
+    }
+
+
 def test_a_reworded_question_may_go_unanswered_but_not_be_answered_with_other_evidence(
     monkeypatch,
 ):
