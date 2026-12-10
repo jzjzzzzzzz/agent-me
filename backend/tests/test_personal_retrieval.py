@@ -781,3 +781,63 @@ def test_kind_words_are_a_matching_policy_the_exact_baseline_leaves_off():
     assert record_kind("fact", "Events.launch") == "event"
     assert record_kind("fact", "profile.decisions") == "fact"
     assert record_kind("preference", "decisions.style") == "preference"
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is my dog's name?",
+        "What is my sister's job?",
+        "What is my manager’s role?",
+        "What is the name of my bank?",
+        "What is my company name?",
+        "What are my manager's skills?",
+        "What are my team's goals?",
+        "What is my brother's current project?",
+        "What are my sister's projects?",
+        "我的宠物叫什么名字？",
+        "我妈妈的名字是什么？",
+        "我朋友的职业是什么？",
+    ],
+)
+def test_a_field_word_that_belongs_to_something_else_does_not_read_the_owner_field(agent, question):
+    db, _, brain = agent
+    add(db, "identity.name", "Alex Example")
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.skills", "Python and data analysis")
+    add(db, "goals.reading", "Read twelve books")
+    add(db, "projects.current", "Orchid Demo")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("What is my name?", "Alex Example"),
+        ("What is my full name?", "Alex Example"),
+        ("Do you remember my name?", "Alex Example"),
+        ("Does my manager know my name?", "Alex Example"),
+        ("What is my current role?", "Staff engineer"),
+        ("What is my job title?", "Staff engineer"),
+        ("What is my role on the team?", "Staff engineer"),
+        ("Which programming skills do I have?", "Python and data analysis"),
+        ("What are my main goals for this year?", "Read twelve books"),
+        ("What is the name of my current project?", "Orchid Demo"),
+        ("My current project", "Orchid Demo"),
+        ("我的名字是什么", "Alex Example"),
+        ("我叫什么名字？", "Alex Example"),
+        ("我现在的职业是什么？", "Staff engineer"),
+        ("我的项目是什么？", "Orchid Demo"),
+    ],
+)
+def test_a_qualified_field_word_still_reads_the_owner_field(agent, question, value):
+    db, _, brain = agent
+    add(db, "identity.name", "Alex Example")
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.skills", "Python and data analysis")
+    add(db, "goals.reading", "Read twelve books")
+    add(db, "projects.current", "Orchid Demo")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known" and value in answer.answer
+    assert all(claim.verdict == "verified" for claim in answer.claims)

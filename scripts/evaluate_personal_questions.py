@@ -85,10 +85,6 @@ _CASE_FIELDS = frozenset(
 
 # Cases the Agent still gets wrong, and why. The gate also fails when one of these starts
 # to pass, so this list and the documentation stay accurate.
-_POSSESSED = (
-    "a field word answers with the owner's field even when the question gives it to "
-    "something else ('my dog's name'); the answer must be unknown"
-)
 _HAN_QUESTION_WORDS = (
     "Chinese question words (什么, 哪里, 谁) and fillers (我, 的) are required of the record "
     "like content words"
@@ -120,11 +116,6 @@ KNOWN_MISSES: dict[str, str] = {
     "factual-zh-hobby": _HAN_QUESTION_WORDS,
     "factual-zh-person": _HAN_QUESTION_WORDS,
     "factual-zh-person-alias": _HAN_QUESTION_WORDS,
-    "factual-unsupported-possessed-name": _POSSESSED,
-    "factual-unsupported-possessed-job": _POSSESSED,
-    "factual-unsupported-name-of": _POSSESSED,
-    "factual-unsupported-possessed-skills": _POSSESSED,
-    "factual-unsupported-zh-possessed-name": _POSSESSED,
     "temporal-since-when": _VALIDITY_NOT_SHOWN,
     "temporal-how-long": _VALIDITY_NOT_SHOWN,
     "temporal-until-when": _VALIDITY_NOT_SHOWN,
@@ -144,7 +135,6 @@ KNOWN_MISSES: dict[str, str] = {
     "project-which-projects": _EDGE_NEEDS_ROUTE,
     "project-zh-my-projects": _PROJECT_ROUTE_LISTS_EVERY_EDGE,
     "project-zh-doing": _EDGE_NEEDS_ROUTE,
-    "project-unsupported-possessed": _POSSESSED,
     "relationship-predicate-verb": _EDGE_NEEDS_ROUTE,
     "relationship-predicate-noun": _EDGE_NEEDS_ROUTE,
     "relationship-predicate-plural": _EDGE_NEEDS_ROUTE,
