@@ -378,3 +378,38 @@ async def test_private_chat_answers_accountability_questions_locally(
     # The exchange is stored for display like any other turn.
     turns = (await client.get(BASE + "/history", headers=HEADERS)).json()
     assert any("entered by you directly" in turn["content"] for turn in turns)
+
+
+async def test_private_chat_describes_records_within_chat_read_scope(personal, monkeypatch):
+    client, config = personal
+    db = Store(config.personal_data_dir)
+    identity = IdentityStore(db)
+    maya = identity.add(EntityInput(kind="person", name="Maya Example"))
+    identity.confirm(maya["id"], 1)
+    # Chat reads a record that names no subject as the owner's, whatever its key.
+    add(db, "employer", "I work at Northwind Labs")
+    add(db, "team.role", "Maya leads design", entity_id=maya["id"])
+
+    async def post(path, question):
+        response = await client.post(BASE + path, headers=HEADERS, json={"question": question})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    chat = await post("/chat", "What do you know about me?")
+    assert "employer: I work at Northwind Labs" in chat["answer"]
+    assert "not linked to you" not in chat["answer"] and "Maya leads design" not in chat["answer"]
+    source = await post("/chat", "Where does my employer come from?")
+    assert "entered by you directly" in source["answer"]
+    # The stricter ask path still does not assume the record describes the owner.
+    asked = await post("/ask", "What do you know about me?")
+    assert asked["status"] == "unknown" and asked["unlinked"] == ["employer"]
+
+    # A closed field keeps its exact lookup even where a route would also match.
+    import app.chat_recall as chat_recall
+
+    name = next(field for field in chat_recall._FIELDS if field.name == "name")
+    monkeypatch.setitem(chat_recall._BY_PHRASE, "who am i", name)
+    add(db, "identity.name", "Alex Example")
+    closed = await post("/chat", "Who am I?")
+    assert closed["recall"] == {"field": "name", "status": "available"}
+    assert "accountability" not in closed and closed["answer"] == "identity.name: Alex Example"

@@ -79,6 +79,10 @@ verification. The route only changes how those records are described.
   records are true.
 - Private chat answers these questions locally even when provider delivery is checked, and stores
   the exchange in the transcript like any other turn. Clear the transcript separately.
+- Private chat keeps its own read scope: a record that names no subject is the owner's, whatever
+  its key. `ask` assumes that only for conventional owner fields and otherwise lists the record
+  under `unlinked` ([personal retrieval](PERSONAL_RETRIEVAL.md)). The selected project does not
+  narrow these answers; name the record you mean.
 
 ## Evaluation
 

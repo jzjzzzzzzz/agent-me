@@ -26,7 +26,7 @@ from .agency_models import (
 from .agent_runtime import AgentIntent, AgentOutcome, AgentRuntime, KnowledgeIntent
 from .audit import AuditLog
 from .chat_memory import ChatCapture, TurnCapture, propose
-from .chat_recall import ChatMemoryMatch
+from .chat_recall import ChatMemoryMatch, field_for_question
 from .config import Settings, get_settings
 from .consolidation import ConsolidationManager
 from .disclosure import DisclosureManager, target_id
@@ -200,7 +200,7 @@ class OwnerBinding(BaseModel):
     expected_entity_revision: int | None = Field(default=None, ge=1, strict=True)
 
 
-def personal_retriever(db: Store, config: Settings):
+def personal_retriever(db: Store, config: Settings, *, unbound_is_owner: bool = False):
     options = dict(
         max_document_bytes=config.max_document_bytes,
         max_documents=config.max_knowledge_documents,
@@ -212,6 +212,7 @@ def personal_retriever(db: Store, config: Settings):
             "public": KnowledgeBase(config.knowledge_dir, **options),
             "private": KnowledgeBase(str(db.root / "knowledge"), **options),
         },
+        unbound_is_owner=unbound_is_owner,
     )
 
 
@@ -781,10 +782,15 @@ async def chat(
     if payload.use_memory:
         # Questions about the twin's own records are answered locally from those records,
         # with their sources and history; they are never delegated to a provider.
+        # A closed field such as "What is my name?" keeps its own exact lookup below.
         ask = AskRequest(question=payload.question, allow_sensitive=payload.allow_sensitive)
-        if route_intent(ask) in ACCOUNTABILITY | {"profile"}:
+        if field_for_question(payload.question) is None and route_intent(ask) in ACCOUNTABILITY | {
+            "profile"
+        }:
+            # Chat reads every record that names no subject as the owner's.
+            retriever = personal_retriever(db, config, unbound_is_owner=True)
             described = await run_in_threadpool(
-                PersonalAgent(personal_retriever(db, config)).ask, bounded_request(ask, config)
+                PersonalAgent(retriever).ask, bounded_request(ask, config)
             )
             _, capture = await run_in_threadpool(
                 db.save_chat,
