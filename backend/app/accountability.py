@@ -350,6 +350,7 @@ def retrieve(retriever, request: AskRequest, intent: str, plain) -> RetrievalRes
         status=_status([item for item in chosen if item.purpose == "answer"], fallback),
         evidence=chosen,
         entities=base.entities,
+        unlinked=base.unlinked,
         context_chars=used,
         trace=[
             stage

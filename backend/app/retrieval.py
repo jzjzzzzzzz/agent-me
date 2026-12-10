@@ -17,6 +17,8 @@ from .memory_models import TemporalQuery
 from .memory_time import overlaps, utc
 from .retrieval_models import AskRequest, PersonalEvidence, RetrievalResult
 
+MAX_UNLINKED = 20
+
 # Qualifiers that select a field's current value rather than name what to look for.
 _FIELD_QUALIFIERS = "current preferred favorite today"
 
@@ -346,7 +348,7 @@ class PersonalRetriever:
         asks_when = intent == "timeline" and (
             bool(re.search(r"\bwhen\b", text)) or "何时" in text or "什么时候" in text
         )
-        candidates = []
+        candidates, unlinked = [], set()
         for selected_item in selected:
             item = selected_item["record"]
             if request.since or request.until:
@@ -376,6 +378,18 @@ class PersonalRetriever:
             )
             if scoped and item["entity_id"] not in subjects:
                 if not owner_unbound or item["entity_id"] is not None:
+                    # A matching record that names no subject is not assumed to be about
+                    # the owner; it is reported instead, so the abstention explains itself.
+                    if (
+                        item["entity_id"] is None
+                        and subjects in ([], [owner])
+                        and (
+                            intent == "profile"
+                            or query.overlap(item["key"] + " " + item["content"], self.matching)[0]
+                            >= 0.75
+                        )
+                    ):
+                        unlinked.add(item["key"])
                     continue
                 # Global owner facts must not answer a question about somebody else.
                 if subjects and subjects != [owner] and item["kind"] != "preference":
@@ -647,4 +661,5 @@ class PersonalRetriever:
             entities=subjects,
             context_chars=used,
             trace=trace,
+            unlinked=sorted(unlinked)[:MAX_UNLINKED],
         )

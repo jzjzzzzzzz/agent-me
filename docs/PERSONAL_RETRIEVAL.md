@@ -66,6 +66,12 @@ entire profile. Explicit subject questions do not borrow another person's matchi
 repository examples and untimed/unbound Markdown cannot establish the owner's identity. Unknown or
 hidden subjects remain unknown; sensitive aliases/records require owner opt-in.
 
+A confirmed record that names no subject and uses another key, such as `employer`, is not assumed to
+describe the owner. When such a record matches a question about the owner, the answer stays
+`unknown` and says so: `unlinked` lists the keys that were left out, without their values, and the
+text explains how to link them. Link the record to the owner's identity, or store it under a
+conventional owner field (`identity.`, `profile.`, `goals.`, `projects.`, `decisions.`, `events.`).
+
 Answer states are `known`, `partial`, `unknown`, `disputed`, `inferred`, `outdated`, and `ambiguous`.
 Expired evidence can explain lack of a current answer, but an old version of a field becomes context-only
 when an eligible current value already answers it. This prevents expired project information from
