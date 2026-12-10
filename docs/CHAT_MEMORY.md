@@ -160,8 +160,8 @@ rule each path used until word forms were folded, run on the same records.
 
 | Path | Answered before | Answered now | Unsupported grounded now |
 | --- | ---: | ---: | ---: |
-| Private chat recall | 4/26 | 19/26 | 0/13 |
-| Personal retrieval | 6/26 | 19/26 | 0/13 |
+| Private chat recall | 4/26 | 20/26 | 0/13 |
+| Personal retrieval | 6/26 | 20/26 | 0/13 |
 
 No answer is lost on either path, and neither path grounded an unsupported question before.
 Folding the words of a partial match too would answer one more question on each path, "Do I bake
@@ -175,7 +175,15 @@ grounded, or one of these known misses starts to pass:
 - "Where do I go hiking?": `go` appears in no record, so the question shares only half its terms.
 - "Do I bake sourdough bread at weekends?": only `sourdough` and `bread` match exactly.
 
-Irregular forms ("Do I run marathons?") and paraphrases ("Do I go jogging?") are reported, not
+An English word that only names a record's kind is met by a record of that kind: `decide` and
+`choose` by a decision, `prefer` by a preference, `happen` by an event, and by a fact stored under
+`decisions.`, `preferences.` or `events.`. "What did I decide about storage?" then finds
+`decisions.storage: Chose SQLite ...`, which never says "decide", and "Why did I choose SQLite?"
+is answered on both paths. The rest of the question must still match: "What did I decide about
+pricing?" finds nothing there. A question with nothing else in it, "What did I decide?", lists
+the decisions.
+
+Other irregular forms ("Do I run marathons?") and paraphrases ("Do I go jogging?") are reported, not
 gated: they need synonyms or semantic retrieval. The labels were written for this change; the
 sourdough question was added after the first measurement to show what the exact-word rule costs.
 The comparison calls no provider and uses no real users.

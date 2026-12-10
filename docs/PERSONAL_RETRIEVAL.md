@@ -19,7 +19,9 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
    service or graph backend; it is not a general embedding-semantic or unrestricted NLP guarantee.
    Lexical matches drop the same question-framing words as private chat recall and fold regular
    English inflections. A record that covers only part of the question counts only exact words
-   ([measured](CHAT_MEMORY.md#word-forms-in-private-memory)).
+   ([measured](CHAT_MEMORY.md#word-forms-in-private-memory)). A word that only names a kind of
+   record, such as "decide", is met by a record of that kind, so "What did I decide about
+   storage?" finds a decision about storage that never says "decide".
 4. Apply subject, current/historical privacy, temporal and optional confidence limits before assembly.
 5. Detect differing accepted values of common semantic field aliases such as `identity.name` and
    `profile.name`. They become disputed, not two confident biographical assertions. This is a bounded

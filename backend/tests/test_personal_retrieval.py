@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.identity import IdentityStore
-from app.knowledge import RECORD_MATCHING, KnowledgeBase
+from app.knowledge import RECORD_MATCHING, KnowledgeBase, RecordQuery, record_kind
 from app.memory import Entry, Store
 from app.memory_models import EntityInput, RelationshipInput
 from app.personal_agent import ClaimVerifier, PersonalAgent
@@ -562,3 +562,49 @@ def test_owner_question_reports_matching_records_that_are_not_linked_to_the_owne
     linked = brain.ask(AskRequest(question="Where do I work?"))
     assert linked.status == "known" and linked.unlinked == []
     assert "Northwind Labs" in linked.answer and maya["id"] != owner
+
+
+def test_words_that_name_a_kind_of_record_are_met_by_that_kind(agent):
+    db, _, brain = agent
+    add(db, "decisions.storage", "Chose SQLite because local comes first", kind="decision")
+    add(db, "decisions.hosting", "Self-host on one small server", kind="decision")
+    add(db, "decisions.legacy", "Kept the old importer")  # a fact under a decision key
+    add(db, "events.demo", "Finished the first demo", kind="event")
+    add(db, "profile.storage", "Keeps camping gear in the garage")
+
+    def fields(question):
+        return sorted(
+            claim.claim.field for claim in brain.ask(AskRequest(question=question)).claims
+        )
+
+    # "decide" names the kind; the rest of the question still has to match the record.
+    assert fields("What did I decide about storage?") == ["decisions.storage"]
+    assert fields("Why did I choose SQLite?") == ["decisions.storage"]
+    assert fields("What did I decide about pricing?") == []
+    assert fields("What did I decide about the storage budget?") == []
+    # Nothing but the kind: every record of that kind, and no other.
+    assert fields("What did I decide?") == [
+        "decisions.hosting",
+        "decisions.legacy",
+        "decisions.storage",
+    ]
+    assert fields("What happened?") == ["events.demo"]
+    # A kind word is not met by a record of another kind.
+    assert fields("What did I decide about camping gear?") == []
+    assert fields("Where do I keep camping gear?") == ["profile.storage"]
+
+
+def test_kind_words_are_a_matching_policy_the_exact_baseline_leaves_off():
+    query = RecordQuery.of("What did I decide about storage?", RECORD_MATCHING)
+    assert query.for_kind("decision", RECORD_MATCHING).exact == {"storage"}
+    assert query.for_kind("event", RECORD_MATCHING) == query
+    assert not query.asks_only_for("decision", RECORD_MATCHING)
+    only = RecordQuery.of("What did I decide?", RECORD_MATCHING)
+    assert only.asks_only_for("decision", RECORD_MATCHING)
+    assert not only.asks_only_for("event", RECORD_MATCHING)
+    off = replace(RECORD_MATCHING, kind_words=False)
+    assert query.for_kind("decision", off) == query and not only.asks_only_for("decision", off)
+    assert record_kind("fact", "decisions.database") == "decision"
+    assert record_kind("fact", "Events.launch") == "event"
+    assert record_kind("fact", "profile.decisions") == "fact"
+    assert record_kind("preference", "decisions.style") == "preference"
