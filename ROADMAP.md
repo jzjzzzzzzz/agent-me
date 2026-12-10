@@ -71,7 +71,9 @@ episode dates. See [personal retrieval contracts](docs/PERSONAL_RETRIEVAL.md).
 
 Typed know/recommend/act routing and three real local task/note tools now provide explicit
 per-tool data permissions, reviewed plans, live preconditions, inspectable outcomes, atomic effects,
-bounded retries and exact-output rollback. See [local agency contracts](docs/AGENCY.md).
+bounded retries and exact-output rollback. See [local agency contracts](docs/AGENCY.md). Asked
+"Why did you act this way?", the twin reports each recorded action's request, permission, cited
+memories, approval, result and undo command.
 
 Learning policy now narrows source kinds, labels, candidate batches and keys, and supports stronger
 revision-bound review for sensitive/identity keys. Exact cross-record consolidation is explicitly
@@ -220,6 +222,7 @@ The long-term test is not whether it can imitate a person convincingly. It is wh
 
 and receive clear, inspectable answers.
 
-The private workspace now answers each of these questions from confirmed records, in `ask` and in
-private chat, and a repeatable evaluation asks them on every change. See
+The private workspace now answers each of these questions from confirmed records, and the
+"or act" half of the fifth from its own action log, in `ask` and in private chat. A repeatable
+evaluation asks them on every change. See
 [accountability questions](docs/ACCOUNTABILITY.md) for what each answer contains and its limits.

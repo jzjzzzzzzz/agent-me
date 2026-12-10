@@ -82,6 +82,11 @@ Private chat now distinguishes two forms of recall:
   routes, from confirmed records only. They never reach a provider, even when provider delivery
   is checked, and are skipped when **Use confirmed long-term memories** is off. They read the
   default scope above (unbound and owner-linked records), not the selected project's.
+- **Questions about the twin's own actions:** "Why did you act this way?", "What have you done?"
+  and "How do I undo that task?" are answered locally from the [action log](AGENCY.md) under the
+  same rules: each recorded action with its request, permission, cited memories, approval,
+  result and undo command. A plan labelled sensitive needs the per-request sensitive opt-in.
+  The answer never approves, runs, cancels or reverses an action.
 - **Questions about time:** "When did I launch the beta?", "What happened in 2025?" and "What is
   my timeline?" are answered locally by the [timeline route](PERSONAL_RETRIEVAL.md#time-and-relationships)
   from dated events and decisions, each with its declared date, in the same scope and with the
@@ -126,7 +131,7 @@ This remains SQLite-only: no embedding service and no automatic recall of old tr
   `capture: {turn_id, outcome, memory_id}`; non-proposal answers need not include it.
   Closed-field answers add `recall: {field, status}` (available, unavailable, disabled, disputed).
   Memory sources add `reason` and `revision`; document sources keep their original shape.
-  An answer given by the personal Agent (accountability, profile and time questions) adds
+  An answer given by the personal Agent (accountability, action, profile and time questions) adds
   `personal: {intent, status}`. An abstention that names uncertain records adds
   `uncertain: [{path, excerpt, belief, revision}]`; those records are not in `sources`.
 - `POST /api/v1/personal/history/{turn_id}/capture`: accepts the typed `Entry` fields, but

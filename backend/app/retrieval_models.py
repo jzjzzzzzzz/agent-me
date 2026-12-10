@@ -20,9 +20,16 @@ Intent = Literal[
     "uncertainty",
     "explanation",
     "control",
+    # Questions about the twin's own recorded actions; see action_account.py.
+    "actions",
 ]
 EvidenceKind = Literal[
-    "memory_value", "episode_time", "document_excerpt", "entity_label", "relationship"
+    "memory_value",
+    "episode_time",
+    "document_excerpt",
+    "entity_label",
+    "relationship",
+    "action_record",
 ]
 
 

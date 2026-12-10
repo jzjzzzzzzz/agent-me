@@ -12,7 +12,8 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
    "OK, who am I?" answer with the owner's profile, while "Who am I mentoring?" is a recall question.
    "When did", "When was", "What happened" and "timeline" or "history" ask for the timeline.
    Questions about the records themselves, such as "Where did that come from?" or "What are you
-   uncertain about?", take one of five [accountability](ACCOUNTABILITY.md) routes instead.
+   uncertain about?", and about the twin's own actions, such as "Why did you act this way?",
+   take one of six [accountability](ACCOUNTABILITY.md) routes instead.
 2. Resolve an explicit ID/alias or a detected confirmed entity mention. Ambiguous aliases require
    clarification, not a guessed merge. Owner identity binding is explicit.
 3. Combine lexical matches, controlled field synonyms, aliases, current reviewed relationships,
@@ -146,7 +147,7 @@ New operations (IDs come from the existing identity/memory list operations):
 | `retrieve QUESTION` | Inspect hybrid evidence selection without composing an answer |
 | `verify FILE` | Revalidate bounded JSON VerifyRequest against live authority |
 
-`ask`/`retrieve` support intent (including the five [accountability](ACCOUNTABILITY.md) intents), subject ID/alias, `as_of`, `known_at`, `since`, `until`, sensitive opt-in,
+`ask`/`retrieve` support intent (including the six [accountability](ACCOUNTABILITY.md) intents), subject ID/alias, `as_of`, `known_at`, `since`, `until`, sensitive opt-in,
 minimum confidence, record/context budgets, locale, document opt-out, and an explicit public knowledge root.
 Use `--help` on the operation for exact flags. Verification files are limited to 256 KiB. Unknown answers
 are valid successful queries, not CLI errors. No ask operation silently persists a new belief or action.
