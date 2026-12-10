@@ -184,6 +184,46 @@ live deletion, confidence filters, owner scoping, API/CLI behavior and absence o
 The suite contains positive and negative cases; disabling field support, or letting a "when" question
 list every episode again, is tested to make it fail.
 
+`make evaluate-personal-questions` measures answers in the roadmap's five question categories. It
+asks the Agent [93 labeled questions](../course/fixtures/personal_question_cases.json), in English
+and Chinese, about one fictional workspace with people, projects, an organization, preferences,
+dated episodes and facts with declared validity. A case names the records and relationships the
+answer must state, any it may also state, the answer state, and text it must contain, such as a
+date. One unrelated record in the answer fails the case. A question is `direct` (it uses the
+record's words, a field word or a routed phrase), `unsupported` (nothing answers it, so the answer
+must be `unknown`) or `reworded` (only meaning connects it to the record). Reworded questions are
+reported, not required, but answering one with other evidence fails.
+
+| Category | Direct answered | Unsupported answered | Reworded answered (reported) |
+| --- | ---: | ---: | ---: |
+| factual | 12/16 | 5/8 | 0/2 |
+| temporal | 8/11 | 0/3 | 0/3 |
+| preference | 3/14 | 0/4 | 0/2 |
+| project | 4/9 | 1/3 | 0/2 |
+| relationship | 4/11 | 0/3 | 0/2 |
+| all | 31/61 | 6/21 | 0/11 |
+
+This is a measurement of what is missing as much as of what works. The gate passes because every
+miss is listed in the script with its cause, and it fails when a listed miss starts to pass or an
+unlisted case fails. The causes today:
+
+- A field word answers with the owner's field even when the question gives it to something else:
+  "What is my dog's name?" is answered with the owner's name. These are the six unsupported
+  questions answered.
+- Outside "What are my preferences?" a preference only shapes presentation, so "What editor do I
+  prefer?" is not answered.
+- A reviewed relationship is read only on the relationship and project routes, so "Who mentors
+  me?" and "Where do I work?" are not answered; the project route lists every relationship of the
+  owner, and "Who does Sam work with?" does not reach the others on Sam's project.
+- Chinese question words (什么, 哪里, 谁) are required of a record like content words.
+- "Since when", "how long" and "until when" are not read as framing, and an answer does not show
+  a record's declared validity.
+- "What do I do for a living?" is answered with "Lives in Berlin", because "living" folds to
+  "live".
+
+`.venv/bin/python scripts/evaluate_personal_questions.py --markdown` prints the table and the
+listed cases.
+
 `make evaluate-private-matching` asks personal retrieval and private chat recall the same 43 labeled
 questions about inflected and reworded owner records, against the exact-word rule each used before.
 See [word forms in private memory](CHAT_MEMORY.md#word-forms-in-private-memory).
