@@ -826,11 +826,21 @@ class Store:
         allow_sensitive=False,
         use_memory=True,
         matching: TermMatching = RECORD_MATCHING,
+        uncertain: bool = False,
     ):
+        """Rank the confirmed records chat may use as fact for a question.
+
+        ``uncertain=True`` ranks the records it leaves out instead: disputed, inferred,
+        outdated or not yet valid. They explain an abstention and are never context.
+        """
         items = self.select(
-            TemporalQuery(entity_id=project_id, allow_sensitive=allow_sensitive),
+            TemporalQuery(
+                entity_id=project_id, allow_sensitive=allow_sensitive, include_uncertain=uncertain
+            ),
             chat_scope=True,
         )
+        if uncertain:
+            items = [item for item in items if item["effective_belief"] != "known"]
         # Active project preferences override same-key defaults without editing them.
         project_keys = {
             unicodedata.normalize("NFC", item["record"]["key"])

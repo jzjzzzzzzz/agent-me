@@ -162,6 +162,10 @@ _MIN_COVERAGE = 0.75
 class ChatMemoryMatch(Match):
     reason: Literal["field", "lexical", "presentation_default"]
     revision: int
+    # "known" for every record chat uses as fact; another state only when asked for the
+    # records it leaves out (``Store.chat_recall(uncertain=True)``).
+    belief: str = "known"
+    occurred_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -212,6 +216,8 @@ def _match(row, score, reason):
         score,
         reason,
         item["revision"],
+        row.get("effective_belief", "known"),
+        item.get("occurred_at"),
     )
 
 

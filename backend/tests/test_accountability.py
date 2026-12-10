@@ -355,7 +355,7 @@ async def test_private_chat_answers_accountability_questions_locally(
 
     profile = await chat("What do you know about me?", allow_provider=True)
     assert profile["mode"] == "extractive" and "Alex Example" in profile["answer"]
-    assert profile["accountability"] == {"intent": "profile", "status": "partial"}
+    assert profile["personal"] == {"intent": "profile", "status": "partial"}
     assert any(source["excerpt"] == "identity.name: Alex Example" for source in profile["sources"])
 
     expected = {
@@ -367,14 +367,14 @@ async def test_private_chat_answers_accountability_questions_locally(
     }
     for question, (intent, text) in expected.items():
         result = await chat(question, allow_provider=True)
-        assert result["accountability"]["intent"] == intent and text in result["answer"]
+        assert result["personal"]["intent"] == intent and text in result["answer"]
         assert "Peanut allergy" not in str(result)
 
     allowed = await chat("What are you uncertain about?", allow_sensitive=True)
     assert "Peanut allergy" in allowed["answer"]
     # With durable memory withheld for the request, chat does not describe it either.
     withheld = await chat("What are you uncertain about?", use_memory=False)
-    assert "accountability" not in withheld and "Born in Porto" not in withheld["answer"]
+    assert "personal" not in withheld and "Born in Porto" not in withheld["answer"]
     # The exchange is stored for display like any other turn.
     turns = (await client.get(BASE + "/history", headers=HEADERS)).json()
     assert any("entered by you directly" in turn["content"] for turn in turns)
@@ -412,4 +412,4 @@ async def test_private_chat_describes_records_within_chat_read_scope(personal, m
     add(db, "identity.name", "Alex Example")
     closed = await post("/chat", "Who am I?")
     assert closed["recall"] == {"field": "name", "status": "available"}
-    assert "accountability" not in closed and closed["answer"] == "identity.name: Alex Example"
+    assert "personal" not in closed and closed["answer"] == "identity.name: Alex Example"

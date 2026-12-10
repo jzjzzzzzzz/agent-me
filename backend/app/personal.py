@@ -224,6 +224,54 @@ def bounded_request(payload: AskRequest, config: Settings):
     )
 
 
+_SHOWN_CHAT_RECORDS = 5
+_NO_PRIVATE_ANSWER = (
+    "I could not find a grounded answer in your confirmed memories or the configured "
+    "knowledge files."
+)
+
+
+def _memory_lines(matches, *, state=False):
+    """One line for each memory record: key, value, and its declared date or state."""
+    lines = []
+    for match in matches[:_SHOWN_CHAT_RECORDS]:
+        key = match.document.title
+        label = f"{key} [{match.belief}]" if state else key
+        dated = f" ({match.occurred_at})" if match.occurred_at else ""
+        lines.append(f"{label}: {match.excerpt[len(key) + 2 :]}{dated}")
+    if len(matches) > _SHOWN_CHAT_RECORDS:
+        lines.append(f"(+{len(matches) - _SHOWN_CHAT_RECORDS})")
+    return lines
+
+
+def _local_answer(matches, *, use_memory):
+    """The best excerpt; every matching memory record when a record is the best match."""
+    if matches and isinstance(matches[0], ChatMemoryMatch):
+        return "\n".join(
+            _memory_lines([match for match in matches if isinstance(match, ChatMemoryMatch)])
+        )
+    return extractive_answer(matches) if matches or not use_memory else _NO_PRIVATE_ANSWER
+
+
+def _uncertain_answer(doubted, matches, question):
+    """Say that what matches is not established fact, instead of that nothing matches."""
+    zh = any("\u3400" <= char <= "\u9fff" for char in question)
+    lines = _memory_lines(doubted, state=True)
+    if matches:
+        lead = (
+            "以下相符的记录不是确定事实，因此没有使用："
+            if zh
+            else "Not used, because it is not established fact:"
+        )
+        return "\n".join([_local_answer(matches, use_memory=True), "", lead, *lines])
+    lead = (
+        "没有已确认的答案。相符的记录不是确定事实："
+        if zh
+        else "I have no confirmed answer. What matches is not established fact:"
+    )
+    return "\n".join([lead, *lines])
+
+
 def authorize(
     config: Settings = Depends(get_settings), authorization: str = Header(default="")
 ) -> Settings:
@@ -780,18 +828,27 @@ async def chat(
         return {"answer": answer, "mode": "memory-review", "sources": [], "capture": capture}
 
     if payload.use_memory:
-        # Questions about the twin's own records are answered locally from those records,
-        # with their sources and history; they are never delegated to a provider.
+        # Questions about the twin's own records, and questions about when something
+        # happened, are answered locally from those records with their sources, history
+        # and declared dates; they are never delegated to a provider.
         # A closed field such as "What is my name?" keeps its own exact lookup below.
         ask = AskRequest(question=payload.question, allow_sensitive=payload.allow_sensitive)
-        if field_for_question(payload.question) is None and route_intent(ask) in ACCOUNTABILITY | {
-            "profile"
-        }:
+        intent = None if field_for_question(payload.question) else route_intent(ask)
+        described = None
+        if intent in ACCOUNTABILITY | {"profile", "timeline"}:
             # Chat reads every record that names no subject as the owner's.
             retriever = personal_retriever(db, config, unbound_is_owner=True)
             described = await run_in_threadpool(
                 PersonalAgent(retriever).ask, bounded_request(ask, config)
             )
+        if (
+            described is not None
+            and intent == "timeline"
+            and not any(item.purpose != "presentation" for item in described.evidence)
+        ):
+            # No record is about this time question; ordinary chat may still answer it.
+            described = None
+        if described is not None:
             _, capture = await run_in_threadpool(
                 db.save_chat,
                 payload.question,
@@ -809,7 +866,7 @@ async def chat(
                     for item in described.evidence
                     if item.purpose != "presentation"
                 ],
-                "accountability": {"intent": described.intent, "status": described.status},
+                "personal": {"intent": described.intent, "status": described.status},
             }
             if capture is not None:
                 response["capture"] = capture
@@ -823,6 +880,17 @@ async def chat(
         use_memory=payload.use_memory,
     )
     private = list(recall.matches)
+    doubted = []
+    if payload.use_memory and not recall.conflict and not any(match.score > 0 for match in private):
+        # Records chat does not use as fact can still explain why it has no answer.
+        left_out = await run_in_threadpool(
+            db.chat_recall,
+            payload.question,
+            project_id=payload.project_id,
+            allow_sensitive=payload.allow_sensitive,
+            uncertain=True,
+        )
+        doubted = [match for match in left_out.matches if match.score > 0]
     public, local = [], []
     if recall.field is None:
         # Exact personal fields are answered from the active memory store, never from
@@ -847,8 +915,13 @@ async def chat(
     matches = sorted(private + local + public, key=lambda m: m.score, reverse=True)
     mode = "extractive"
     # A closed field with no authoritative match or a conflict cannot be delegated
-    # to the model to guess, even if the owner requested provider delivery.
-    if payload.allow_provider and (recall.field is None or private):
+    # to the model to guess, even if the owner requested provider delivery. Neither can a
+    # question whose only matching records are disputed, inferred or outdated: a provider
+    # is not handed them and must not guess what they leave open.
+    if doubted:
+        matches = [match for match in matches if match.score > 0]
+        answer = _uncertain_answer(doubted, matches, payload.question)
+    elif payload.allow_provider and (recall.field is None or private):
         provider_config = config.model_copy(deep=True)
         if provider_config.provider_state != "openai-compatible":
             from .memory import MemoryPermissionDenied
@@ -879,14 +952,14 @@ async def chat(
                 private_memory=True,
             )
         else:
-            answer = extractive_answer([])
+            answer = _local_answer([], use_memory=payload.use_memory)
     else:
         # A style default is useful to a generator, not a local factual answer.
         matches = [match for match in matches if match.score > 0]
         answer = (
             "Confirmed memories disagree about this field. Review them before using either value."
             if recall.conflict
-            else extractive_answer(matches)
+            else _local_answer(matches, use_memory=payload.use_memory)
         )
     answer, capture = await run_in_threadpool(
         db.save_chat,
@@ -915,6 +988,16 @@ async def chat(
     }
     if capture is not None:
         response["capture"] = capture
+    if doubted:
+        response["uncertain"] = [
+            {
+                "path": match.document.path,
+                "excerpt": match.excerpt,
+                "belief": match.belief,
+                "revision": match.revision,
+            }
+            for match in doubted
+        ]
     if recall.field is not None:
         response["recall"] = {
             "field": recall.field,
