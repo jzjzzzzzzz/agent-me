@@ -835,7 +835,13 @@ async def chat(
         ask = AskRequest(question=payload.question, allow_sensitive=payload.allow_sensitive)
         intent = None if field_for_question(payload.question) else route_intent(ask)
         described = None
-        if intent in ACCOUNTABILITY | {"profile", "timeline"}:
+        if intent in ACCOUNTABILITY | {
+            "profile",
+            "timeline",
+            "relationships",
+            "projects",
+            "recall",
+        }:
             # Chat reads every record that names no subject as the owner's.
             retriever = personal_retriever(db, config, unbound_is_owner=True)
             described = await run_in_threadpool(
@@ -847,6 +853,13 @@ async def chat(
             and not any(item.purpose != "presentation" for item in described.evidence)
         ):
             # No record is about this time question; ordinary chat may still answer it.
+            described = None
+        if (
+            described is not None
+            and intent in {"relationships", "projects", "recall"}
+            and not any(claim.claim.kind == "relationship" for claim in described.claims)
+        ):
+            # No reviewed relationship answers this question; ordinary chat handles it.
             described = None
         if described is not None:
             _, capture = await run_in_threadpool(
