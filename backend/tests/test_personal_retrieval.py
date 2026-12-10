@@ -841,3 +841,74 @@ def test_a_qualified_field_word_still_reads_the_owner_field(agent, question, val
     answer = brain.ask(AskRequest(question=question))
     assert answer.status == "known" and value in answer.answer
     assert all(claim.verdict == "verified" for claim in answer.claims)
+
+
+def _preferences(db):
+    add(db, "preferences.editor", "Prefers Vim for editing", kind="preference")
+    add(db, "preferences.coffee", "Flat white, no sugar", kind="preference")
+    add(db, "response.style", "Answer concisely", kind="preference")
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("What editor do I prefer?", "Prefers Vim for editing"),
+        ("What is my preferred editor?", "Prefers Vim for editing"),
+        ("Which editor is my favourite?", "Prefers Vim for editing"),
+        ("Do I like Vim?", "Prefers Vim for editing"),
+        ("How do I like my coffee?", "Flat white, no sugar"),
+        ("What is my coffee preference?", "Flat white, no sugar"),
+        ("What is my response style?", "Answer concisely"),
+        ("What is my style?", "Answer concisely"),
+    ],
+)
+def test_a_question_that_asks_for_a_preference_is_answered_with_it(agent, question, value):
+    db, _, brain = agent
+    _preferences(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known"
+    assert [claim.claim.value for claim in answer.claims] == [value]
+    assert all(claim.verdict == "verified" for claim in answer.claims)
+
+
+def test_asking_what_i_prefer_lists_every_preference(agent):
+    db, _, brain = agent
+    _preferences(db)
+    answer = brain.ask(AskRequest(question="What do I prefer?"))
+    assert answer.status == "known" and len(answer.claims) == 3
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Is Vim the best editor?",
+        "Tell me about Vim",
+        "What is Vim like?",
+        "What phone do I prefer?",
+        "What date format does the report use?",
+    ],
+)
+def test_a_preference_is_not_evidence_for_another_question(agent, question):
+    db, _, brain = agent
+    _preferences(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims
+    assert all(item.purpose == "presentation" for item in answer.evidence)
+
+
+def test_the_owner_preference_does_not_answer_for_someone_else(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    _preferences(db)
+    assert brain.ask(AskRequest(question="What editor does Sam prefer?")).status == "unknown"
+    add(db, "preferences.editor", "Prefers Emacs", kind="preference", entity_id=sam["id"])
+    answer = brain.ask(AskRequest(question="What editor does Sam prefer?"))
+    assert [claim.claim.value for claim in answer.claims] == ["Prefers Emacs"]
+
+
+def test_an_uncertain_preference_is_reported_with_its_state(agent):
+    db, _, brain = agent
+    add(db, "preferences.tea", "Oolong", kind="preference", belief="inferred")
+    answer = brain.ask(AskRequest(question="What tea do I prefer?"))
+    assert answer.status == "inferred" and "[inferred]" in answer.answer

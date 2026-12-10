@@ -89,10 +89,6 @@ _HAN_QUESTION_WORDS = (
     "Chinese question words (什么, 哪里, 谁) and fillers (我, 的) are required of the record "
     "like content words"
 )
-_PREFERENCE_AS_STYLE = (
-    "outside the question 'What are my preferences?' a preference only shapes presentation, "
-    "so a question that asks for one is not answered"
-)
 _EDGE_NEEDS_ROUTE = (
     "a reviewed relationship is read only on the relationship and project routes; the "
     "question's own predicate word ('mentors', 'friends', 'work') does not reach it"
@@ -119,17 +115,7 @@ KNOWN_MISSES: dict[str, str] = {
     "temporal-since-when": _VALIDITY_NOT_SHOWN,
     "temporal-how-long": _VALIDITY_NOT_SHOWN,
     "temporal-until-when": _VALIDITY_NOT_SHOWN,
-    "preference-what-do-i-prefer": _PREFERENCE_AS_STYLE,
-    "preference-topic": _PREFERENCE_AS_STYLE,
-    "preference-topic-noun": _PREFERENCE_AS_STYLE,
-    "preference-preferred": _PREFERENCE_AS_STYLE,
-    "preference-favorite": _PREFERENCE_AS_STYLE,
-    "preference-yes-no": _PREFERENCE_AS_STYLE,
-    "preference-like": _PREFERENCE_AS_STYLE,
-    "preference-how-like": _PREFERENCE_AS_STYLE,
-    "preference-when": _PREFERENCE_AS_STYLE,
-    "preference-zh-topic": _PREFERENCE_AS_STYLE,
-    "preference-style": _PREFERENCE_AS_STYLE,
+    "preference-zh-topic": _HAN_QUESTION_WORDS,
     "project-working-on": _PROJECT_ROUTE_LISTS_EVERY_EDGE,
     "project-my-projects": _PROJECT_ROUTE_LISTS_EVERY_EDGE,
     "project-which-projects": _EDGE_NEEDS_ROUTE,

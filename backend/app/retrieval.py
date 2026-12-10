@@ -29,6 +29,8 @@ _TIMELINE_WORDS = "timeline history happen happens happened 时间线 历史 何
 # "Give me my full timeline" lists every episode and "When did I give the talk?" names one.
 _LISTING_WORDS = "show list display see view give all full whole entire complete everything"
 _LISTING_HAN = frozenset("列出查看全部所有")
+# Chinese words that ask for a preference, as "prefer" and "I like" do in English.
+_HAN_PREFERENCE_WORDS = ("喜欢", "喜歡", "偏好", "偏爱", "偏愛", "最爱", "最愛")
 _YEAR = re.compile(r"\b(?:in|during|year)\s+((?:19|20)\d{2})\b|(?<!\d)((?:19|20)\d{2})年")
 
 
@@ -453,6 +455,11 @@ class PersonalRetriever:
         asks_when = intent == "timeline" and (
             bool(re.search(r"\bwhen\b", text)) or "何时" in text or "什么时候" in text
         )
+        # "What editor do I prefer?" and 我喜欢喝什么茶 ask for a preference itself.
+        asks_preference = query.names("preference", self.matching) or any(
+            word in text for word in _HAN_PREFERENCE_WORDS
+        )
+        asks_style = any(_contains(text, word) for word in _FACETS.get("style", ()))
         candidates, unlinked = [], set()
         for selected_item in selected:
             item = selected_item["record"]
@@ -536,9 +543,24 @@ class PersonalRetriever:
             if purpose is None:
                 continue
             if item["kind"] == "preference" and intent != "preferences":
-                purpose = (
-                    "presentation" if selected_item["effective_belief"] == "known" else "context"
+                # A preference shapes presentation and is never evidence about the world.
+                # It is the answer only to a question that asks for it: one that names a
+                # preference and whose other words it covers, or one that asks for the
+                # response style. The owner's preference is not anyone else's.
+                asked = (subjects in ([], [owner]) or item["entity_id"] in subjects) and (
+                    (asks_preference and coverage >= 0.75)
+                    or (
+                        facet == "style"
+                        and asks_style
+                        and (("style" in facets and not residual) or coverage >= 0.75)
+                    )
                 )
+                if not asked:
+                    purpose = (
+                        "presentation"
+                        if selected_item["effective_belief"] == "known"
+                        else "context"
+                    )
             if asks_when and item["category"] == "episodic":
                 purpose = "context"
             if request.minimum_confidence is not None and (

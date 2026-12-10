@@ -31,6 +31,11 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
    field-consistency check, not general natural-language contradiction detection.
 6. Assemble whole evidence records within count/character budgets. A presentation preference cannot
    evict the only primary answer. Preferences alone never establish an unsupported factual answer.
+   A preference is the answer only to a question that asks for it: one that says "prefer",
+   "preference", "favorite", "I like/love/enjoy" (喜欢, 偏好) and whose other words the preference
+   covers ("What editor do I prefer?", "Do I like Vim?"), "What do I prefer?", which lists them,
+   or a question about the response style. "Is Vim the best editor?" and "What is Vim like?" are
+   not answered by a preference, and the owner's preference does not answer for someone else.
 7. Draft typed atomic values and re-read current authority before verification/composition.
 
 Every result includes evidence IDs/paths/revisions, belief, effective sensitivity, declared confidence,
@@ -206,17 +211,15 @@ reported, not required, but answering one with other evidence fails.
 | --- | ---: | ---: | ---: |
 | factual | 12/16 | 0/8 | 0/2 |
 | temporal | 8/11 | 0/3 | 0/3 |
-| preference | 3/14 | 0/4 | 0/2 |
+| preference | 13/14 | 0/4 | 0/2 |
 | project | 4/9 | 0/3 | 0/2 |
 | relationship | 4/11 | 0/3 | 0/2 |
-| all | 31/61 | 0/21 | 0/11 |
+| all | 41/61 | 0/21 | 0/11 |
 
 This is a measurement of what is missing as much as of what works. The gate passes because every
 miss is listed in the script with its cause, and it fails when a listed miss starts to pass or an
 unlisted case fails. The causes today:
 
-- Outside "What are my preferences?" a preference only shapes presentation, so "What editor do I
-  prefer?" is not answered.
 - A reviewed relationship is read only on the relationship and project routes, so "Who mentors
   me?" and "Where do I work?" are not answered; the project route lists every relationship of the
   owner, and "Who does Sam work with?" does not reach the others on Sam's project.
