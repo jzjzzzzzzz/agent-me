@@ -268,8 +268,14 @@ async def test_private_chat_states_reviewed_relationships_locally(chat, no_provi
     assert "mentors →" not in str(await post("Who mentors me?"))
 
 
-async def test_a_chat_question_no_relationship_answers_stays_an_ordinary_question(chat):
+async def test_a_chat_question_no_relationship_answers_stays_an_ordinary_question(
+    chat, monkeypatch
+):
+    from app.personal_agent import PersonalAgent
+
     db, post = chat
+    # With no reviewed relationship, chat does not run a second retrieval at all.
+    monkeypatch.setattr(PersonalAgent, "ask", lambda *_: pytest.fail("not needed"))
     add(db, "identity.city", "Lives in Berlin")
     for question in ("Who mentors me?", "What are my projects?", "Where do I live?"):
         reply = await post(question)
