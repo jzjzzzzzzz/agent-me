@@ -109,7 +109,7 @@ def evaluate():
             },
             "unknown",
         )
-        event = add("events.demo", "Completed a fictional demo", kind="event")
+        event = add("events.demo", "Finished a fictional demo", kind="event")
         check(
             "episode-time-not-guessed",
             {"question": "When did I finish the demo?"},
@@ -120,7 +120,7 @@ def evaluate():
             Entry(
                 kind="event",
                 key="events.demo",
-                content="Completed a fictional demo",
+                content="Finished a fictional demo",
                 occurred_at="2020-03-04T12:00:00Z",
             ),
             2,
@@ -131,6 +131,44 @@ def evaluate():
             {"question": "When did I finish the demo?"},
             "known",
             "2020-03-04T12:00:00+00:00",
+        )
+        add(
+            "events.launch",
+            "Launched a fictional beta",
+            kind="event",
+            occurred_at="2021-06-07T12:00:00Z",
+        )
+        check(
+            "when-question-names-its-episode",
+            {"question": "When did I launch the beta?"},
+            "known",
+            "2021-06-07T12:00:00+00:00",
+            absent="2020-03-04",
+        )
+        check(
+            "when-question-unrecorded-episode-unanswered",
+            {"question": "When did I buy a bicycle?"},
+            "unknown",
+            absent="episode_time",
+        )
+        check(
+            "period-question-lists-its-episodes",
+            {"question": "What did I do in 2021?"},
+            "known",
+            "Launched a fictional beta",
+            absent="Finished a fictional demo",
+        )
+        add(
+            "identity.employer",
+            "Worked at Fictional Harbor",
+            valid_from="2017-01-01T00:00:00Z",
+            valid_until="2019-01-01T00:00:00Z",
+        )
+        check(
+            "period-words-not-required-of-the-record",
+            {"question": "Where did I work in 2018?"},
+            "known",
+            "Worked at Fictional Harbor",
         )
         add("private.topic", "SensitiveMaple", sensitivity="sensitive")
         check(

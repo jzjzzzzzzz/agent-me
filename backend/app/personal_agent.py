@@ -126,6 +126,9 @@ class PersonalAgent:
                 else "The time range is ambiguous; specify since/until or as_of."
             )
         paths = {item.id: item.path for item in sources}
+        # What a dated episode is, so its date can be read without opening the record.
+        episodes = {item.path: item.value for item in sources if item.kind == "memory_value"}
+        occurred = {item.id: item.occurred_at for item in sources}
         lines = []
         # A blocked subject or time range keeps the ordinary request for clarification.
         described = retrieved.intent in accountability.ACCOUNTABILITY and authority.blocker is None
@@ -144,7 +147,37 @@ class PersonalAgent:
                 else claim.field
             )
             state = f" [{claim.belief}]" if item.verdict == "uncertain" else ""
-            lines.append(f"{label}{state}: {claim.value} [{paths[claim.evidence_id]}]")
+            path = paths[claim.evidence_id]
+            what = (
+                f" ({episodes[path]})"
+                if claim.kind == "episode_time" and path in episodes
+                # An episode listed by its value carries its declared date.
+                else f" ({occurred[claim.evidence_id]})"
+                if claim.kind == "memory_value" and occurred.get(claim.evidence_id)
+                else ""
+            )
+            lines.append(f"{label}{state}: {claim.value}{what} [{path}]")
+        # A "when" question that found its episode but no declared date says so.
+        undated = sorted(
+            {
+                item.field
+                for item in sources
+                if item.kind == "memory_value"
+                and item.purpose == "context"
+                and "intent" in item.reasons
+                and item.occurred_at is None
+            }
+            if retrieved.intent == "timeline" and not accepted
+            else ()
+        )
+        if undated:
+            lines.append(
+                f"相符的记录没有声明发生时间，因此无法回答何时：{'、'.join(undated)}。"
+                "请为它补上 occurred_at。"
+                if zh
+                else "A matching record has no declared date, so it cannot say when: "
+                f"{', '.join(undated)}. Add occurred_at to it."
+            )
         if authority.unlinked:
             shown = ", ".join(authority.unlinked[:_SHOWN_UNLINKED])
             more = len(authority.unlinked) - _SHOWN_UNLINKED

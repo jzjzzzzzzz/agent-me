@@ -1,6 +1,6 @@
 import json
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -160,15 +160,17 @@ def test_temporal_year_window_uses_declared_validity_not_current_project(agent):
 
 def test_episode_time_is_not_guessed_from_learning_time(agent):
     db, _, brain = agent
-    add(db, "events.demo", "Completed a demo", kind="event")
+    add(db, "events.demo", "Finished a demo", kind="event")
     unknown = brain.ask(AskRequest(question="When did I finish the demo?"))
     assert unknown.status == "unknown" and not unknown.claims
+    # The abstention names the record that matched and what it lacks.
+    assert "no declared date" in unknown.answer and "events.demo" in unknown.answer
     db.edit(
         db.entries()[0]["id"],
         Entry(
             kind="event",
             key="events.demo",
-            content="Completed a demo",
+            content="Finished a demo",
             occurred_at="2020-03-04T12:00:00Z",
         ),
         2,
@@ -177,6 +179,167 @@ def test_episode_time_is_not_guessed_from_learning_time(agent):
     known = brain.ask(AskRequest(question="When did I finish the demo?"))
     assert known.status == "known" and "2020-03-04T12:00:00+00:00" in known.answer
     assert known.claims[0].claim.kind == "episode_time"
+
+
+def test_when_question_uses_only_the_episode_it_names(agent):
+    db, _, brain = agent
+    add(db, "goals.current", "Finish this month's demo")
+    add(
+        db,
+        "events.demo",
+        "Finished the first demo",
+        kind="event",
+        occurred_at="2026-11-02T09:00:00Z",
+    )
+    add(
+        db,
+        "events.launch",
+        "Launched the trail beta",
+        kind="event",
+        occurred_at="2026-10-01T09:00:00Z",
+    )
+    add(db, "events.race", "Finished a marathon", kind="event", occurred_at="2025-10-12T09:00:00Z")
+    add(db, "events.talk", "Presented offline maps", kind="event")
+    add(db, "events.zh", "完成了第一次演示", kind="event", occurred_at="2026-08-08T09:00:00Z")
+
+    def ask(question, **controls):
+        return brain.ask(AskRequest(question=question, **controls))
+
+    launch = ask("When did I launch the beta?")
+    assert launch.status == "known" and launch.intent == "timeline"
+    assert [claim.claim.field for claim in launch.claims] == ["events.launch.occurred_at"]
+    # The date line says which episode it dates; no other episode's date is disclosed.
+    assert "2026-10-01T09:00:00+00:00 (Launched the trail beta)" in launch.answer
+    assert "2026-11-02" not in launch.model_dump_json()
+    assert ask("When was the marathon?").claims[0].claim.field == "events.race.occurred_at"
+    assert "2026-08-08T09:00:00+00:00" in ask("我什么时候完成了演示？").answer
+
+    # A dated episode answers "when"; the undated goal on the same words is only context.
+    demo = ask("When did I finish the demo?")
+    assert [claim.claim.field for claim in demo.claims] == ["events.demo.occurred_at"]
+    assert {item.field: item.purpose for item in demo.evidence}["goals.current"] == "context"
+
+    # Nothing recorded, or only part of what was asked: no episode is offered as the answer.
+    for question in ("When did I buy a bicycle?", "When did I launch the newsletter?"):
+        unknown = ask(question)
+        assert unknown.status == "unknown" and not unknown.claims
+        assert not [item for item in unknown.evidence if item.kind == "episode_time"]
+    undated = ask("When did I present offline maps?")
+    assert undated.status == "unknown" and "no declared date" in undated.answer
+    assert "events.talk" in undated.answer and "2026" not in undated.answer
+
+
+def test_timeline_lists_every_episode_newest_first_and_a_period_selects_its_own(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    maya = person(identity, "Maya Example", ["Maya"])
+    add(db, "identity.name", "Alex Example")
+    add(
+        db,
+        "events.demo",
+        "Finished the first demo",
+        kind="event",
+        occurred_at="2026-11-02T09:00:00Z",
+    )
+    add(
+        db, "decisions.storage", "Chose SQLite", kind="decision", occurred_at="2026-09-15T09:00:00Z"
+    )
+    add(db, "events.race", "Finished a marathon", kind="event", occurred_at="2025-10-12T09:00:00Z")
+    add(db, "events.talk", "Presented offline maps", kind="event")
+    add(
+        db,
+        "events.joined",
+        "Joined the team",
+        kind="event",
+        entity_id=maya["id"],
+        occurred_at="2025-02-03T09:00:00Z",
+    )
+    add(
+        db,
+        "identity.employer",
+        "Worked at Harbor Labs",
+        valid_from="2020-01-01T00:00:00Z",
+        valid_until="2024-01-01T00:00:00Z",
+    )
+
+    def fields(question, **controls):
+        answer = brain.ask(AskRequest(question=question, **controls))
+        return [claim.claim.field for claim in answer.claims]
+
+    everything = ["events.demo", "decisions.storage", "events.race", "events.talk"]
+    for question in (
+        "What is my timeline?",
+        "Show my full history",
+        "Give me my timeline",
+        "What happened to me?",
+        "我的时间线",
+        "列出我的全部历史",
+    ):
+        assert fields(question) == everything, question
+    listed = brain.ask(AskRequest(question="What is my timeline?")).answer
+    assert "events.race: Finished a marathon (2025-10-12T09:00:00+00:00)" in listed
+    # A question that names nobody covers the workspace, so Maya's episode is listed too.
+    assert fields("What happened?") == [*everything[:3], "events.joined", "events.talk"]
+    assert fields("What happened at the demo?") == ["events.demo"]
+    assert fields("What happened at the conference?") == []
+
+    # The words that select a period are not also required of the record.
+    assert fields("What did I do in 2025?") == ["events.race"]
+    assert fields("What happened in 2025?") == ["events.race", "events.joined"]
+    assert fields("我在 2025年做了什么？") == ["events.race"]
+    assert fields("My timeline in 2026") == ["events.demo", "decisions.storage"]
+    assert fields("Where did I work in 2023?") == ["identity.employer"]
+    assert fields("Where did I work in 2025?") == []
+    assert fields("What did I do?", since=datetime(2026, 10, 1, tzinfo=UTC)) == ["events.demo"]
+    # A caller's own choice of route is never replaced.
+    assert fields("What did I do in 2025?", intent="recall") == []
+    # A period alone does not turn a question about a person into the owner's timeline.
+    assert fields("What did Maya do in 2025?") == ["events.joined"]
+    assert fields("When did Maya join the team?") == ["events.joined.occurred_at"]
+    assert route_intent(AskRequest(question="When was the demo?")) == "timeline"
+    assert route_intent(AskRequest(question="When is the demo?")) == "recall"
+
+
+def test_last_year_and_yesterday_select_episodes_without_being_matched_as_words(agent):
+    db, _, brain = agent
+    now = datetime.now(UTC)
+    stamp = "%Y-%m-%dT%H:%M:%SZ"
+    add(
+        db,
+        "events.trip",
+        "Visited the coast",
+        kind="event",
+        occurred_at=datetime(now.year - 1, 6, 1, 9, tzinfo=UTC).strftime(stamp),
+    )
+    add(
+        db,
+        "events.call",
+        "Called the landlord",
+        kind="event",
+        occurred_at=(now - timedelta(days=1)).strftime(stamp),
+    )
+    add(
+        db,
+        "events.move",
+        "Moved flats",
+        kind="event",
+        occurred_at=datetime(now.year - 3, 6, 1, 9, tzinfo=UTC).strftime(stamp),
+    )
+
+    def fields(question):
+        return {claim.claim.field for claim in brain.ask(AskRequest(question=question)).claims}
+
+    # Yesterday can fall in last year on 1 January, so only membership is asserted.
+    for question in (
+        "What happened to me last year?",
+        "What did I do last year?",
+        "我去年做了什么？",
+    ):
+        found = fields(question)
+        assert "events.trip" in found and "events.move" not in found, question
+    for question in ("What did I do yesterday?", "我昨天做了什么？"):
+        assert fields(question) == {"events.call"}, question
+    assert fields("Where did I go last year?") == set()
 
 
 def test_dispute_and_expiry_never_become_asserted_current_fact(agent):
@@ -588,7 +751,7 @@ def test_words_that_name_a_kind_of_record_are_met_by_that_kind(agent):
         "decisions.legacy",
         "decisions.storage",
     ]
-    assert fields("What happened?") == ["events.demo"]
+    assert fields("Which events do I have?") == ["events.demo"]
     # A kind word is not met by a record of another kind.
     assert fields("What did I decide about camping gear?") == []
     assert fields("Where do I keep camping gear?") == ["profile.storage"]

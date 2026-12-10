@@ -62,6 +62,10 @@ QUESTION_STOP_WORDS = frozenset(
     ).split()
 )
 
+# Han characters that frame a question or a sentence rather than name its topic. Each Han
+# character is its own term, so these are dropped one character at a time.
+HAN_FILLERS = frozenset("的了吗嗎呢吧是我你他她它们們啊呀")
+
 
 # Conservative English inflection folding.
 #
