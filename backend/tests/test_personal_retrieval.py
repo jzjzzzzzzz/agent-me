@@ -965,8 +965,10 @@ def _stated(answer):
         ("Which organization do I work at?", ["Alex Example — works_at → Fictional Harbor"]),
         ("What projects do I have?", ["Alex Example — works_on → Orchid Demo"]),
         ("What are my projects?", ["Alex Example — works_on → Orchid Demo"]),
+        # "Where" asks for a place: the organization answers before the project.
+        ("Where do I work?", ["Alex Example — works_at → Fictional Harbor"]),
         (
-            "Where do I work?",
+            "Do I work?",
             [
                 "Alex Example — works_at → Fictional Harbor",
                 "Alex Example — works_on → Orchid Demo",
@@ -1304,3 +1306,42 @@ def test_field_words_do_not_change_what_kind_of_field_a_key_is(agent):
     assert projects.status == "known" and "Building the retrieval layer" in projects.answer
     city = brain.ask(AskRequest(question="我住在哪里？"))
     assert city.status == "known" and "identity.city: Berlin" in city.answer
+
+
+def test_a_preference_question_that_names_nobody_is_about_the_owner(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "preferences.editor", "Prefers Vim", kind="preference")
+    add(db, "preferences.editor", "Prefers Emacs", kind="preference", entity_id=sam["id"])
+
+    def values(question):
+        return [claim.claim.value for claim in brain.ask(AskRequest(question=question)).claims]
+
+    assert values("Which editor is preferred?") == ["Prefers Vim"]
+    assert values("What editor do I prefer?") == ["Prefers Vim"]
+    assert values("What editor does Sam prefer?") == ["Prefers Emacs"]
+
+
+def test_where_falls_back_to_projects_when_no_organization_is_reviewed(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    orchid = identity.add(EntityInput(kind="project", name="Orchid Demo"))
+    identity.confirm(orchid["id"], 1)
+    note = add(db, "project.role", "Builds the retrieval layer", entity_id=alex["id"])
+    edge = identity.relate(
+        RelationshipInput(
+            from_entity_id=alex["id"],
+            to_entity_id=orchid["id"],
+            predicate="works_on",
+            evidence_id=note["id"],
+        )
+    )
+    identity.confirm(edge["id"], 1, relationship=True)
+    assert _stated(brain.ask(AskRequest(question="Where do I work?"))) == [
+        "Alex Example — works_on → Orchid Demo"
+    ]

@@ -153,10 +153,12 @@ project question ("What are my projects?", "What am I working on?") lists those 
 at one end, so an employer, a mentor or a friend is not listed as a project. Any other question
 states a relationship when all its words are the relationship's own: its predicate, the names of
 its other end, or the kind of its other end. "Who mentors me?" and "Who is my mentor?" meet
-`mentors`, "Who are my friends?" meets `friend_of`, "Where do I work?" meets `works_at` and
+`mentors`, "Who are my friends?" meets `friend_of`, "Do I work?" meets `works_at` and
 `works_on`, and "What projects do I have?" meets every relationship to a project. When such a
 question says "with" ("Who do I work with?"), the relationships of others to the same target with
-the same predicate are stated too, so the answer shows who shares the project. "Who do I mentor?" asks for the
+the same predicate are stated too, so the answer shows who shares the project. "Where do I work?" asks for a
+place, so an organization answers before a project that meets the same word, and the project is
+stated only when no organization is. "Who do I mentor?" asks for the
 other end, so it is not answered by who mentors the subject. A Chinese kind word (项目, 公司) is
 met as a whole word, never by one of its characters. Each line is a reviewed relationship; no new
 one is derived. Predicates are English identifiers, so a Chinese
