@@ -1256,10 +1256,13 @@ def test_the_askers_liking_is_not_answered_with_another_persons_preference(agent
 
 
 @pytest.mark.parametrize("question", ["我在吗", "我是人吗？", "我在"])
-def test_a_single_chinese_character_does_not_name_a_relationship(agent, question):
+def test_a_single_chinese_character_names_nothing(agent, question):
     db, _, brain = agent
     _team(db)
-    assert not _stated(brain.ask(AskRequest(question=question)))
+    add(db, "profile.hometown", "家乡在杭州")
+    add(db, "contact.note", "是个好人")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims
 
 
 def test_a_relationship_is_stated_whichever_way_it_is_stored(agent):

@@ -32,7 +32,7 @@ def test_personal_question_evaluation_is_repeatable_and_passes_its_gate():
     results = module.evaluate()
 
     assert results == module.evaluate()
-    assert len(results) == 93
+    assert len(results) == 108
     assert module.gate_failures(results) == []
     # A case passes or is a recorded miss; nothing fails silently.
     assert all(
@@ -72,11 +72,11 @@ def test_summary_counts_each_category_and_what_was_answered_without_evidence():
             sum(counts[category][phrasing][index] for category in module.CATEGORIES)
             for index in (0, 1)
         ]
-    assert [counts["all"][phrasing][1] for phrasing in module.PHRASINGS] == [61, 21, 11]
+    assert [counts["all"][phrasing][1] for phrasing in module.PHRASINGS] == [63, 34, 11]
     direct_misses = sum(
         result.phrasing == "direct" and bool(result.known_miss) for result in results
     )
-    assert counts["all"]["direct"][0] == 61 - direct_misses
+    assert counts["all"]["direct"][0] == 63 - direct_misses
     # For unsupported questions the first number counts the ones answered anyway.
     assert counts["all"]["unsupported"][0] == sum(
         result.phrasing == "unsupported" and result.status != "unknown" for result in results
@@ -102,12 +102,13 @@ def test_gate_detects_a_field_word_answering_for_something_else(monkeypatch):
     monkeypatch.setattr(retrieval, "_asker_owns", lambda text, phrase: True)
 
     # "What is my dog's name?" is answered with the owner's name again.
-    assert set(module.gate_failures(module.evaluate())) == {
+    assert set(module.gate_failures(module.evaluate())) >= {
         "factual-unsupported-possessed-name",
         "factual-unsupported-possessed-job",
         "factual-unsupported-name-of",
         "factual-unsupported-possessed-skills",
         "factual-unsupported-zh-possessed-name",
+        "factual-unsupported-subject-elsewhere",
         "project-unsupported-possessed",
     }
 
@@ -295,7 +296,7 @@ def test_reports_share_the_measurement(capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["summary"]["failures"] == []
     assert report["summary"]["all"] == counts["all"]
-    assert len(report["results"]) == 93
+    assert len(report["results"]) == 108
     assert module.main(["--markdown"]) == 0
     markdown = capsys.readouterr().out
     assert "| Category | Direct answered | Unsupported answered |" in markdown

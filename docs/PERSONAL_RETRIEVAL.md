@@ -238,7 +238,7 @@ The suite contains positive and negative cases; disabling field support, or lett
 list every episode again, is tested to make it fail.
 
 `make evaluate-personal-questions` measures answers in the roadmap's five question categories. It
-asks the Agent [93 labeled questions](../course/fixtures/personal_question_cases.json), in English
+asks the Agent [108 labeled questions](../course/fixtures/personal_question_cases.json), in English
 and Chinese, about one fictional workspace with people, projects, an organization, preferences,
 dated episodes and facts with declared validity. A case names the records and relationships the
 answer must state, any it may also state, the answer state, and text it must contain, such as a
@@ -249,14 +249,16 @@ reported, not required, but answering one with other evidence fails.
 
 | Category | Direct answered | Unsupported answered | Reworded answered (reported) |
 | --- | ---: | ---: | ---: |
-| factual | 16/16 | 0/8 | 2/2 |
-| temporal | 11/11 | 0/3 | 1/3 |
-| preference | 14/14 | 0/4 | 0/2 |
+| factual | 18/18 | 0/13 | 2/2 |
+| temporal | 11/11 | 0/8 | 1/3 |
+| preference | 14/14 | 0/5 | 0/2 |
 | project | 9/9 | 0/3 | 1/2 |
-| relationship | 11/11 | 0/3 | 2/2 |
-| all | 61/61 | 0/21 | 6/11 |
+| relationship | 11/11 | 0/5 | 2/2 |
+| all | 63/63 | 0/34 | 6/11 |
 
-The first measurement answered 31 of the 61 direct questions and 6 of the 21 unsupported ones;
+The first measurement, over 93 questions, answered 31 of the 61 direct ones and 6 of the 21
+unsupported ones. Fifteen questions from two independent reviews of these changes were added
+later; each had been answered wrongly, or lost, at some point in the work;
 the script's history records each cause as it was fixed. The gate passes when every case has its
 recorded outcome: a miss is listed in the script with its cause, and the gate fails when a listed
 miss starts to pass or an unlisted case fails. What remains:

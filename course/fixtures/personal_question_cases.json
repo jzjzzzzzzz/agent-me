@@ -1285,6 +1285,130 @@
       "question": "Who works on Maple?",
       "expect": [],
       "basis": "no project is called Maple"
+    },
+    {
+      "id": "factual-unsupported-subject-elsewhere",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my dog's name? Sam wants to know.",
+      "expect": [],
+      "basis": "Sam is named but does not possess the name; the dog has no record"
+    },
+    {
+      "id": "factual-unsupported-possessed-by-subject",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is Sam's dog's name?",
+      "expect": [],
+      "basis": "the name asked for is the dog's, not Sam's"
+    },
+    {
+      "id": "factual-unsupported-of-subjects",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is the role of Sam's wife?",
+      "expect": [],
+      "basis": "the role asked for is not Sam's"
+    },
+    {
+      "id": "factual-unsupported-possessed-at-entity",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my manager's name at Fictional Harbor?",
+      "expect": [],
+      "basis": "neither the owner's name nor the organization's label is the manager's name"
+    },
+    {
+      "id": "factual-unsupported-birth-name",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my birth name?",
+      "expect": [],
+      "basis": "a birth name may differ from the recorded name"
+    },
+    {
+      "id": "temporal-unsupported-start-nothing",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did I start?",
+      "expect": [],
+      "basis": "nothing is named, so no episode or validity is asked for"
+    },
+    {
+      "id": "temporal-unsupported-start-unrecorded",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did I start at Fictional Maple?",
+      "expect": [],
+      "basis": "no record mentions Maple; other start dates are not an answer"
+    },
+    {
+      "id": "temporal-unsupported-until-open",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "Until when do I live in Berlin?",
+      "expect": [],
+      "basis": "the current city declares no end"
+    },
+    {
+      "id": "temporal-unsupported-since-undated",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "Since when do I prefer Vim?",
+      "expect": [],
+      "basis": "the preference declares no start"
+    },
+    {
+      "id": "temporal-unsupported-start-other-subject",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did Sam start at Fictional Harbor?",
+      "expect": [],
+      "basis": "the role and its start are the owner's, not Sam's"
+    },
+    {
+      "id": "preference-unsupported-like-person",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "Do I like Sam?",
+      "expect": [],
+      "basis": "no preference is about Sam, and Sam's own records are not the owner's liking"
+    },
+    {
+      "id": "relationship-unsupported-zh-single-char",
+      "category": "relationship",
+      "phrasing": "unsupported",
+      "question": "我在吗",
+      "expect": [],
+      "basis": "a single character of 在做 does not name a project relationship"
+    },
+    {
+      "id": "relationship-unsupported-zh-person-char",
+      "category": "relationship",
+      "phrasing": "unsupported",
+      "question": "我是人吗？",
+      "expect": [],
+      "basis": "人 alone does not name a relationship to a person"
+    },
+    {
+      "id": "factual-legal-name",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What is my legal name?",
+      "expect": [
+        "name"
+      ],
+      "basis": "a modifier before the field word leaves the field the owner's"
+    },
+    {
+      "id": "factual-day-job",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What is my day job?",
+      "expect": [
+        "role-now"
+      ],
+      "basis": "a modifier before the field word leaves the field the owner's"
     }
   ]
 }

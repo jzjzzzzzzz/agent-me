@@ -196,6 +196,8 @@ KIND_WORDS = {
 # "Do I like Vim?" asks for a preference; "What is Berlin like?" does not. These words name
 # the preference kind only after a first-person subject.
 _LIKING_WORDS = "like love enjoy"
+# The terms of a question that names nothing a record could contain.
+_NO_TOPIC = frozenset({"\x00"})
 _LIKING = re.compile(r"(?<!\w)(?:i|we)\s+(?:\w+\s+)?(?:like|love|enjoy)(?!\w)")
 
 
@@ -224,7 +226,15 @@ class RecordQuery:
             frozenset(matching.terms(question)),
             liking,
         )
-        return query.minus(HAN_FILLERS) if matching.han_question_words else query
+        if not matching.han_question_words:
+            return query
+        query = query.minus(HAN_FILLERS)
+        if len(query.folded) == 1 and all("\u3400" <= term <= "\u9fff" for term in query.folded):
+            # One Chinese character left of 我在吗 is part of many words and names no topic.
+            # The question still asked for something, so it keeps a term no record has
+            # rather than becoming an empty question, which lists what is known.
+            return cls(_NO_TOPIC, _NO_TOPIC, liking)
+        return query
 
     def minus(self, terms: AbstractSet[str]) -> RecordQuery:
         """Drop the same terms from both forms, such as filler characters."""
