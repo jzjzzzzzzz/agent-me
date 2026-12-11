@@ -1147,3 +1147,46 @@ def test_words_that_name_a_relationship_stand_for_its_predicate(agent):
     # A word with no reviewed relationship behind it states nothing.
     assert _stated(brain.ask(AskRequest(question="谁是我的敌人？"))) == []
     assert _stated(brain.ask(AskRequest(question="Who are Maya's colleagues?"))) == []
+
+
+def test_a_fact_that_declares_its_start_answers_when_did_i_start(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    harbor = identity.add(EntityInput(kind="organization", name="Fictional Harbor"))
+    identity.confirm(harbor["id"], 1)
+    add(
+        db,
+        "identity.role",
+        "Staff engineer at Fictional Harbor",
+        valid_from="2024-02-01T00:00:00Z",
+    )
+    add(db, "identity.club", "Member of the Fictional Rowing club")
+    add(
+        db,
+        "events.class",
+        "Started the pottery class",
+        kind="event",
+        occurred_at="2025-03-04T09:00:00Z",
+    )
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question))
+
+    for question in (
+        "When did I start at Fictional Harbor?",
+        "When did I join Fictional Harbor?",
+    ):
+        answer = ask(question)
+        assert answer.status == "known", question
+        assert "Staff engineer at Fictional Harbor (valid from 2024-02-01)" in answer.answer
+        assert "pottery" not in answer.answer
+    # A dated episode still answers for itself.
+    assert "2025-03-04" in ask("When did I start the pottery class?").answer
+    # A fact with no declared start has no "when", and nothing recorded stays unknown.
+    assert ask("When did I join the Fictional Rowing club?").status == "unknown"
+    assert ask("When did I start at Fictional Maple?").status == "unknown"
+    # Another person's start is not the owner's.
+    assert sam and "2024-02-01" not in ask("When did Sam start at Fictional Harbor?").answer
