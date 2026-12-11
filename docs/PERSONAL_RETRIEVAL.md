@@ -66,6 +66,14 @@ Use `entity owner ID` or `/identity/owner` to bind a confirmed person as the loc
 The workspace owner UUID remains the ownership identifier; the bound entity is a separately curated
 subject. Entity labels are identifiers, not certified legal names.
 
+A field word such as "name", "job", "skills", "goals" or "project" reads the owner's field only
+when the field is the asker's own. Between "my" (or 我) and the field word only a qualifier may
+stand ("my current role", "my full name", 我现在的职业), and the field word may not be followed by
+"of" and something else. "What is my dog's name?", "What is my sister's job?", "What is the name
+of my bank?" and 我的宠物叫什么名字 therefore stay `unknown` instead of being answered with the
+owner's name or job. The list of qualifiers is finite; an unlisted adjective ("my legal name")
+falls back to the lexical rule and may go unanswered.
+
 Profile/self questions include bound owner memory and conventional unbound owner fields, not a friend's
 entire profile. Explicit subject questions do not borrow another person's matching field. Public fictional
 repository examples and untimed/unbound Markdown cannot establish the owner's identity. Unknown or
@@ -196,20 +204,17 @@ reported, not required, but answering one with other evidence fails.
 
 | Category | Direct answered | Unsupported answered | Reworded answered (reported) |
 | --- | ---: | ---: | ---: |
-| factual | 12/16 | 5/8 | 0/2 |
+| factual | 12/16 | 0/8 | 0/2 |
 | temporal | 8/11 | 0/3 | 0/3 |
 | preference | 3/14 | 0/4 | 0/2 |
-| project | 4/9 | 1/3 | 0/2 |
+| project | 4/9 | 0/3 | 0/2 |
 | relationship | 4/11 | 0/3 | 0/2 |
-| all | 31/61 | 6/21 | 0/11 |
+| all | 31/61 | 0/21 | 0/11 |
 
 This is a measurement of what is missing as much as of what works. The gate passes because every
 miss is listed in the script with its cause, and it fails when a listed miss starts to pass or an
 unlisted case fails. The causes today:
 
-- A field word answers with the owner's field even when the question gives it to something else:
-  "What is my dog's name?" is answered with the owner's name. These are the six unsupported
-  questions answered.
 - Outside "What are my preferences?" a preference only shapes presentation, so "What editor do I
   prefer?" is not answered.
 - A reviewed relationship is read only on the relationship and project routes, so "Who mentors

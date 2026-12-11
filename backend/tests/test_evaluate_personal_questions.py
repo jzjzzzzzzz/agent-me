@@ -91,16 +91,25 @@ def test_gate_requires_known_misses_to_stay_accurate(monkeypatch):
     assert module.main([]) == 1
 
 
-def test_gate_fails_an_unlisted_answer_to_an_unsupported_question(monkeypatch):
-    module = load_evaluator()
-    result = next(
-        item for item in module.evaluate() if item.case_id == "factual-unsupported-possessed-name"
-    )
-    # The owner's name is stated for a dog's name. Recorded, it is a known miss.
-    assert result.status == "known" and result.stated == ("name",) and result.wrong == ("name",)
-    monkeypatch.delitem(module.KNOWN_MISSES, "factual-unsupported-possessed-name")
+def test_gate_detects_a_field_word_answering_for_something_else(monkeypatch):
+    import app.retrieval as retrieval
 
-    assert module.gate_failures(module.evaluate()) == ["factual-unsupported-possessed-name"]
+    module = load_evaluator()
+    assert not any(
+        result.phrasing == "unsupported" and result.status != "unknown"
+        for result in module.evaluate()
+    )
+    monkeypatch.setattr(retrieval, "_asker_owns", lambda text, phrase: True)
+
+    # "What is my dog's name?" is answered with the owner's name again.
+    assert set(module.gate_failures(module.evaluate())) == {
+        "factual-unsupported-possessed-name",
+        "factual-unsupported-possessed-job",
+        "factual-unsupported-name-of",
+        "factual-unsupported-possessed-skills",
+        "factual-unsupported-zh-possessed-name",
+        "project-unsupported-possessed",
+    }
 
 
 def test_a_reworded_question_may_go_unanswered_but_not_be_answered_with_other_evidence(

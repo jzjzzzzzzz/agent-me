@@ -103,6 +103,57 @@ def _contains(text, phrase, *, ends_clause=False):
     return bool(re.search(r"(?<!\w)" + re.escape(phrase) + end, text))
 
 
+# Words that may stand between "my" and a field word and leave the field the asker's own:
+# "my current role", "my full name". Any other word there names what the field belongs to.
+_OWN_QUALIFIERS = (
+    "current currently present preferred favorite favourite today now main primary full "
+    "complete whole real actual exact own top key latest new old first last official "
+    "professional"
+)
+_HAN_OWN_QUALIFIERS = (
+    "什么",
+    "什麼",
+    "现在",
+    "現在",
+    "目前",
+    "当前",
+    "當前",
+    "主要",
+    "叫",
+    "哪",
+    "些",
+)
+_POSSESSOR = re.compile(r"(?<!\w)(?:my|our)(?!\w)")
+_OF_ANOTHER = re.compile(r"\s+of\s+(?!(?:me|mine|us|ours)(?!\w))\w")
+
+
+def _asker_owns(text, phrase):
+    """Whether a field phrase in a question is the asker's own, wherever it is mentioned.
+
+    "What is my dog's name?" and "What is the name of my bank?" mention a name that is
+    not the asker's, so the owner's name field must not answer them.
+    """
+    han = any("\u3400" <= char <= "\u9fff" for char in phrase)
+    pattern = re.escape(phrase) if han else r"(?<!\w)" + re.escape(phrase) + r"(?!\w)"
+    mentions = list(re.finditer(pattern, text))
+    for mention in mentions:
+        if _OF_ANOTHER.match(text, mention.end()):
+            continue
+        before = text[: mention.start()]
+        owners = [found.end() for found in _POSSESSOR.finditer(before)]
+        if "我" in before:
+            owners.append(before.rindex("我") + 1)
+        if not owners:
+            return True
+        between = before[max(owners) :]
+        for word in _HAN_OWN_QUALIFIERS:
+            between = between.replace(word, " ")
+        left = RECORD_MATCHING.terms(between) - RECORD_MATCHING.terms(_OWN_QUALIFIERS)
+        if not left - HAN_FILLERS:
+            return True
+    return not mentions
+
+
 def route_intent(request: AskRequest, *, accountable: bool = True):
     """``accountable=False`` routes the ordinary question inside an accountability question."""
     if request.intent != "auto":
@@ -148,7 +199,12 @@ def route_intent(request: AskRequest, *, accountable: bool = True):
         "projects": ("my projects", "current project", "我的项目", "正在做", "working on"),
     }
     for intent, values in phrases.items():
-        if any(_contains(text, phrase, ends_clause=phrase in _CLAUSE_PHRASES) for phrase in values):
+        if any(
+            _contains(text, phrase, ends_clause=phrase in _CLAUSE_PHRASES)
+            # "My brother's current project" does not ask for the owner's projects.
+            and (intent != "projects" or _asker_owns(text, phrase))
+            for phrase in values
+        ):
             return intent
     return "recall"
 
@@ -354,7 +410,7 @@ class PersonalRetriever:
         facets = {
             facet
             for facet, words in _FACETS.items()
-            if any(_contains(text, word) for word in words)
+            if any(_contains(text, word) and _asker_owns(text, word) for word in words)
         }
         # Aliases, field words and records pass through the same terms as the question,
         # so a folded "plan" meets a folded "Plans", and "projects" removes "project".
