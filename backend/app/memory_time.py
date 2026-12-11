@@ -9,7 +9,11 @@ def utc(value):
     date = datetime.fromisoformat(value) if isinstance(value, str) else value
     if not isinstance(date, datetime) or date.tzinfo is None or date.utcoffset() is None:
         raise ValueError("Time must be a timezone-aware datetime")
-    return date.astimezone(UTC)
+    try:
+        return date.astimezone(UTC)
+    except OverflowError:
+        # 0001-01-01T00:00+14:00 has no UTC equivalent a datetime can hold.
+        raise ValueError("Time is outside the supported range") from None
 
 
 def iso(value):
