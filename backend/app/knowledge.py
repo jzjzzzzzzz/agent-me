@@ -9,7 +9,13 @@ from itertools import groupby
 from pathlib import Path
 from threading import RLock
 
-from .text import QUESTION_STOP_WORDS, fold_inflection, normalized_tokens, token_spans
+from .text import (
+    IRREGULAR_FORMS,
+    QUESTION_STOP_WORDS,
+    fold_inflection,
+    normalized_tokens,
+    token_spans,
+)
 
 _ATX_HEADING = re.compile(r"^\s{0,3}(?P<marks>#{1,6})\s+(?P<text>.+?)(?:\s+#+)?$")
 _MIN_QUERY_COVERAGE = 0.75
@@ -95,7 +101,8 @@ class TermMatching:
     support for partial matches, and counts the headings of the sections around a
     paragraph among its terms. course/02-retrieval explains and measures both.
     ``RECORD_MATCHING`` gives owner memory records the same terms in private chat
-    recall and personal retrieval, where a partial match must use exact words.
+    recall and personal retrieval, where a partial match must use exact words and
+    listed irregular forms count as the word they inflect.
     scripts/evaluate_private_matching.py measures it.
 
     Markdown search reads ``distinctive_support`` and ``heading_context``; owner
@@ -113,6 +120,9 @@ class TermMatching:
     # Owner records: a word that only names a record's kind, such as "decide" for a
     # decision, is met by a record of that kind. See ``KIND_WORDS``.
     kind_words: bool = False
+    # Owner records: a listed irregular form counts as the word it inflects, so "run"
+    # meets "Ran a half marathon". See ``IRREGULAR_FORMS``.
+    irregular_forms: bool = False
 
     def exact_terms(self, value: str) -> set[str]:
         """Return the terms of a question, paragraph or record without folding."""
@@ -126,6 +136,8 @@ class TermMatching:
         for token in normalized_tokens(value):
             if token in self.stop_words:
                 continue
+            if self.irregular_forms:
+                token = IRREGULAR_FORMS.get(token, token)
             term = fold_inflection(token)
             if term not in self.stop_words:  # "doing" -> "do" is still a framing word
                 terms.add(term)
@@ -156,6 +168,7 @@ RECORD_MATCHING = TermMatching(
     heading_context=False,
     exact_partial_matches=True,
     kind_words=True,
+    irregular_forms=True,
 )
 
 

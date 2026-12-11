@@ -29,7 +29,7 @@ def test_private_matching_evaluation_is_repeatable_and_passes_its_gate():
     results = module.evaluate()
 
     assert results == module.evaluate()
-    assert len(results) == 39 * len(module.PATHS)
+    assert len(results) == 43 * len(module.PATHS)
     assert module.gate_failures(results) == []
     assert not any(result.before_pass and not result.current_pass for result in results)
     for path in module.PATHS:
@@ -45,7 +45,7 @@ def test_labels_name_real_records_and_explain_themselves():
 
     assert {case["category"] for case in cases} == set(module.CATEGORIES)
     assert all(case["basis"].strip() for case in cases)
-    assert sum(not case["relevant"] for case in cases) == 13
+    assert sum(not case["relevant"] for case in cases) == 15
     # First-person questions reach unbound records only under owner key prefixes.
     assert all(record["key"].startswith(_OWNER_PREFIXES) for record in records)
 
@@ -59,6 +59,28 @@ def test_gate_detects_loss_of_inflection_folding(monkeypatch):
 
     assert {"chat:inflection-plan-projects", "personal:inflection-plan-projects"} <= set(failures)
     assert not any(failure.endswith(":literal-two-week-cycles") for failure in failures)
+    assert module.main([]) == 1
+
+
+def test_gate_detects_loss_of_irregular_forms(monkeypatch):
+    import app.knowledge as knowledge
+
+    module = load_evaluator()
+    monkeypatch.setattr(knowledge, "IRREGULAR_FORMS", {})
+    failures = set(module.gate_failures(module.evaluate()))
+
+    assert {
+        f"{path}:{case}"
+        for path in module.PATHS
+        for case in (
+            "irregular-run-marathons",
+            "irregular-written-design-notes",
+            "irregular-run-half-marathon",
+        )
+    } <= failures
+    # A kind word still answers this one, and regular forms are untouched.
+    assert not any(failure.endswith(":irregular-choose-sqlite") for failure in failures)
+    assert not any(":inflection-" in failure for failure in failures)
     assert module.main([]) == 1
 
 
@@ -125,5 +147,6 @@ def test_json_and_markdown_reports_share_the_measurement(capsys):
     assert module.main(["--markdown"]) == 0
     markdown = capsys.readouterr().out
     assert "| chat recall, folding in partial matches |" in markdown
+    assert "| personal retrieval, default without irregular forms |" in markdown
     assert "| personal retrieval, default (after) |" in markdown
     assert "Gate: PASS" in markdown

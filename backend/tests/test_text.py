@@ -1,6 +1,14 @@
 import pytest
 
-from app.text import fold_inflection, match_terms, normalized_tokens, token_spans
+from app.knowledge import INFLECTION_MATCHING, RECORD_MATCHING, RecordQuery
+from app.text import (
+    IRREGULAR_FORMS,
+    QUESTION_STOP_WORDS,
+    fold_inflection,
+    match_terms,
+    normalized_tokens,
+    token_spans,
+)
 
 
 @pytest.mark.parametrize(
@@ -198,3 +206,32 @@ def test_match_terms_fold_after_unicode_normalization() -> None:
     assert match_terms("PLANNING plans, Planned") == {"plan"}
     assert match_terms("\uff30\uff4c\uff41\uff4e\uff4e\uff49\uff4e\uff47") == {"plan"}
     assert match_terms("检索 retrieval") == {"检", "索", "retrieval"}
+
+
+def test_irregular_forms_meet_the_word_they_inflect_in_owner_records_only() -> None:
+    for form, word in IRREGULAR_FORMS.items():
+        # The mapped form shares its term with the word and its regular inflections.
+        assert RECORD_MATCHING.terms(form) == RECORD_MATCHING.terms(word), form
+        assert form != word and word not in IRREGULAR_FORMS
+        assert not {form, word} & QUESTION_STOP_WORDS
+    assert RECORD_MATCHING.terms("Ran, running, runs") == {"run"}
+    assert RECORD_MATCHING.terms("went gone goes going") == {"go"}
+    assert RECORD_MATCHING.terms("children") == RECORD_MATCHING.terms("child")
+    # Forms that are often another word are not listed.
+    assert not {"found", "rose", "lay", "wound", "thought"} & set(IRREGULAR_FORMS)
+    # Public Markdown search keeps its measured behavior.
+    assert INFLECTION_MATCHING.terms("ran") != INFLECTION_MATCHING.terms("run")
+    assert fold_inflection("wrote") != fold_inflection("write")
+
+
+def test_an_irregular_form_completes_a_match_but_never_makes_a_partial_one() -> None:
+    record = "profile.exercise: Ran a half marathon in May"
+    full, _ = RecordQuery.of("Do I run marathons?", RECORD_MATCHING).overlap(
+        record, RECORD_MATCHING
+    )
+    assert full == 1.0
+    # "run" and "May" are shared, "restaurant" is not: only the exact word "May" counts.
+    partial, shared = RecordQuery.of("Did I run a restaurant in May?", RECORD_MATCHING).overlap(
+        record, RECORD_MATCHING
+    )
+    assert partial < 0.75 and shared == {"may"}

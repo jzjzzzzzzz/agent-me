@@ -176,6 +176,20 @@
       "basis": "Chose SQLite for the local workspace; 'chose' is an irregular past tense of 'choose'"
     },
     {
+      "id": "irregular-written-design-notes",
+      "category": "irregular",
+      "question": "Have I written design notes?",
+      "relevant": ["writing"],
+      "basis": "Writes design notes in Markdown; 'written' is an irregular participle of 'write'"
+    },
+    {
+      "id": "irregular-run-half-marathon",
+      "category": "irregular",
+      "question": "When did I run a half marathon?",
+      "relevant": ["running"],
+      "basis": "Ran a half marathon in May; the question uses 'run' for the record's 'ran'"
+    },
+    {
       "id": "paraphrase-jogging",
       "category": "paraphrase",
       "question": "Do I go jogging?",
@@ -286,6 +300,20 @@
       "question": "Am I swimming this weekend?",
       "relevant": [],
       "basis": "The hiking record shares only 'weekend'; no record mentions swimming"
+    },
+    {
+      "id": "unsupported-run-restaurant",
+      "category": "unsupported",
+      "question": "Did I run a restaurant in May?",
+      "relevant": [],
+      "basis": "The running record shares 'ran' and 'May' but is about a half marathon, not a restaurant"
+    },
+    {
+      "id": "unsupported-written-novel",
+      "category": "unsupported",
+      "question": "Have I written a novel?",
+      "relevant": [],
+      "basis": "The writing record is about design notes; sharing the verb 'write' is not an answer"
     }
   ]
 }

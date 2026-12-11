@@ -228,6 +228,16 @@ def test_when_question_uses_only_the_episode_it_names(agent):
     assert undated.status == "unknown" and "no declared date" in undated.answer
     assert "events.talk" in undated.answer and "2026" not in undated.answer
 
+    # An irregular form names the episode as well as a regular one does.
+    add(
+        db, "events.lisbon", "Ran the Lisbon race", kind="event", occurred_at="2024-04-05T09:00:00Z"
+    )
+    add(db, "events.keynote", "Gave the keynote", kind="event")
+    ran = ask("When did I run the Lisbon race?")
+    assert [claim.claim.field for claim in ran.claims] == ["events.lisbon.occurred_at"]
+    assert "events.keynote" in ask("When did I give the keynote?").answer
+    assert ask("When did I run the Porto race?").status == "unknown"
+
 
 def test_timeline_lists_every_episode_newest_first_and_a_period_selects_its_own(agent):
     db, _, brain = agent

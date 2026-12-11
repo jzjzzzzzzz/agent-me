@@ -153,16 +153,16 @@ to exercise known gaps, not an independent dataset or a LongMemEval score.
 
 Run `make evaluate-private-matching` or
 `.venv/bin/python scripts/evaluate_private_matching.py --markdown`. It asks private chat recall and
-personal retrieval the same [39 labeled questions](../course/fixtures/private_matching_cases.json)
+personal retrieval the same [43 labeled questions](../course/fixtures/private_matching_cases.json)
 about 11 fictional owner records. Each label names the records that answer its question and quotes
-the basis; 13 questions have no answer. A path passes a question only when every record it uses is
+the basis; 15 questions have no answer. A path passes a question only when every record it uses is
 labeled relevant, and an unsupported question only when it uses none. "Before" is the exact-word
 rule each path used until word forms were folded, run on the same records.
 
 | Path | Answered before | Answered now | Unsupported grounded now |
 | --- | ---: | ---: | ---: |
-| Private chat recall | 4/26 | 20/26 | 0/13 |
-| Personal retrieval | 6/26 | 20/26 | 0/13 |
+| Private chat recall | 4/28 | 23/28 | 0/15 |
+| Personal retrieval | 6/28 | 23/28 | 0/15 |
 
 No answer is lost on either path, and neither path grounded an unsupported question before.
 Folding the words of a partial match too would answer one more question on each path, "Do I bake
@@ -184,7 +184,18 @@ is answered on both paths. The rest of the question must still match: "What did 
 pricing?" finds nothing there. A question with nothing else in it, "What did I decide?", lists
 the decisions.
 
-Other irregular forms ("Do I run marathons?") and paraphrases ("Do I go jogging?") are reported, not
-gated: they need synonyms or semantic retrieval. The labels were written for this change; the
-sourdough question was added after the first measurement to show what the exact-word rule costs.
-The comparison calls no provider and uses no real users.
+Regular folding cannot reach an irregular form, so owner records also read a
+[list of irregular English forms](../backend/app/text.py) as the word they inflect: `ran` as `run`,
+`gave` and `given` as `give`, `wrote` and `written` as `write`, `left` as `leave`, `children` as
+`child`. "Do I run marathons?" then finds "Ran a half marathon in May", and three of the 23
+answers on each path depend on the list. Like folding, a listed form can complete a match but
+never makes a partial one: "Did I run a restaurant in May?" shares `run` and `May` with that
+record and still finds nothing. A form that is often another word is left out, such as `found`,
+`rose`, `lay` and `thought`; a listed form can still be one, so "left" in "left-handed" reads as
+`leave`. Public Markdown search does not use the list.
+
+Paraphrases ("Do I go jogging?") are reported, not gated: they need synonyms or semantic
+retrieval. The labels were written for these changes; the sourdough question was added after the
+first measurement to show what the exact-word rule costs, and two irregular questions and two
+unsupported look-alikes were added with the list. The comparison calls no provider and uses no
+real users.

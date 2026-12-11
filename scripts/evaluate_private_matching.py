@@ -37,9 +37,10 @@ CATEGORIES = (
     "paraphrase",
     "unsupported",
 )
-# Inflection folding cannot connect irregular forms or different words with the same
-# meaning, so these cases are measured and reported but never gated.
-REPORTED_ONLY = frozenset({"irregular", "paraphrase"})
+# Word forms cannot connect different words with the same meaning, so these cases are
+# measured and reported but never gated. Irregular forms are gated: owner records read a
+# list of them (``IRREGULAR_FORMS``).
+REPORTED_ONLY = frozenset({"paraphrase"})
 # Gated "path:case" outcomes the default still misses, and why. The gate also fails when
 # one of these starts to pass, so this list and the documentation stay accurate.
 _GO_HIKING = "'go' appears in no record, so 'go hiking' covers half the question"
@@ -312,6 +313,9 @@ def ablations(path: Path = FIXTURE) -> dict[str, dict[str, Any]]:
                 ),
                 "folding in partial matches": replace(
                     RECORD_MATCHING, exact_partial_matches=False
+                ),
+                "default without irregular forms": replace(
+                    RECORD_MATCHING, irregular_forms=False
                 ),
                 "default (after)": None,
             }
