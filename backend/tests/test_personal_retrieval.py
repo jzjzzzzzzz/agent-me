@@ -1486,3 +1486,49 @@ def test_a_start_question_that_names_only_the_field_means_its_current_value(agen
     # With the employer named, either role may be the start that is meant.
     assert "(valid " not in ask("When did I start my job at Harbor Labs?")
     assert "(valid " not in ask("When did I join Harbor Labs?")
+
+
+def test_what_the_fourth_review_found_stays_unanswered(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "job.title", "Product designer", entity_id=sam["id"])
+    add(db, "name", "Samuel R.", entity_id=sam["id"])
+    add(db, "identity.name", "Alex Example")
+    add(db, "profile.hobby", "爱好是下棋")
+    add(
+        db,
+        "identity.role",
+        "Engineer at Harbor Labs",
+        valid_from="2020-01-01T00:00:00Z",
+        valid_until="2024-01-01T00:00:00Z",
+    )
+    add(db, "identity.role", "Staff engineer at Harbor Labs", valid_from="2024-01-01T00:00:00Z")
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question)).answer
+
+    for question in (
+        "What is the role of Sam Example's wife?",
+        "What is the name of Sam Example's company?",
+        "What is the role of Sam and Alex's manager?",
+        "What is the name of Alex Example's dog?",
+        "What is my dog's name? Sam does name tags.",
+        "What is my dog's name? Alex did name him.",
+        "What is my boss's role? Sam did role assignments.",
+        "你好",
+        "我会吗",
+    ):
+        answer = ask(question)
+        for value in ("Product designer", "Samuel R.", "Alex Example", "engineer", "下棋"):
+            assert value not in answer.replace(question, ""), (question, answer)
+    # "my old job" and "my first job" do not mean the current one.
+    for question in ("When did I start my old job?", "When did I start my first job?"):
+        assert "(valid from 2024" not in ask(question), question
+    assert "Staff engineer at Harbor Labs (valid from 2024-01-01)" in ask(
+        "When did I start my current job?"
+    )
+    assert "Product designer" in ask("What is the role of Sam Example?")
+    assert "Product designer" in ask("What does Sam do for a living?")
