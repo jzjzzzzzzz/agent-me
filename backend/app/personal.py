@@ -245,7 +245,7 @@ def _memory_lines(matches, *, state=False):
 
 
 class _RelationshipsOnly:
-    """Personal retrieval as chat may state it: reviewed relationships, no other records.
+    """Personal retrieval as chat may state it: reviewed relationships and the owner's records.
 
     Chat reads records about the owner and the selected project only; a record about
     someone else that also matches the question must not ride along with a relationship.
@@ -256,10 +256,13 @@ class _RelationshipsOnly:
 
     def retrieve(self, request):
         found = self.retriever.retrieve(request)
+        owner = self.retriever.identity.owner()["entity_id"]
         kept = [
             item
             for item in found.evidence
-            if item.kind == "relationship" or item.purpose == "presentation"
+            if item.kind == "relationship"
+            or item.purpose == "presentation"
+            or item.entity_id in (None, owner)
         ]
         return found.model_copy(update={"evidence": kept})
 

@@ -1262,14 +1262,25 @@ def test_a_single_chinese_character_does_not_name_a_relationship(agent, question
     assert not _stated(brain.ask(AskRequest(question=question)))
 
 
-def test_a_question_for_the_other_end_respects_the_direction(agent):
+def test_a_relationship_is_stated_whichever_way_it_is_stored(agent):
     db, _, brain = agent
-    _team(db)
-    assert _stated(brain.ask(AskRequest(question="Who do I mentor?"))) == []
-    assert _stated(brain.ask(AskRequest(question="Who mentors me?"))) == [
-        "Maya Example — mentors → Alex Example"
+    identity, _ = _team(db)
+    jo = person(identity, "Jo Example", ["Jo"])
+    note = add(db, "contact.met", "Met at the meetup", entity_id=jo["id"])
+    edge = identity.relate(
+        RelationshipInput(
+            from_entity_id=jo["id"],
+            to_entity_id=identity.owner()["entity_id"],
+            predicate="met",
+            evidence_id=note["id"],
+        )
+    )
+    identity.confirm(edge["id"], 1, relationship=True)
+    # The line states the direction; which end is asked for is not guessed.
+    assert _stated(brain.ask(AskRequest(question="Who did I meet?"))) == [
+        "Jo Example — met → Alex Example"
     ]
-    assert _stated(brain.ask(AskRequest(question="Who does Maya mentor?"))) == [
+    assert _stated(brain.ask(AskRequest(question="Who mentors me?"))) == [
         "Maya Example — mentors → Alex Example"
     ]
 
@@ -1345,3 +1356,75 @@ def test_where_falls_back_to_projects_when_no_organization_is_reviewed(agent):
     assert _stated(brain.ask(AskRequest(question="Where do I work?"))) == [
         "Alex Example — works_on → Orchid Demo"
     ]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the name of Sam's dog?",
+        "What is Sam's dog's name?",
+        "What is my dog's name? Sam wants to know.",
+        "Does Sam know my dog's name?",
+        "What is the job of Sam's wife?",
+        "What is my wife's job? Sam asked.",
+        "What is my manager's name at Fictional Harbor?",
+        "What is my birth name?",
+    ],
+)
+def test_a_subject_named_elsewhere_does_not_own_the_field(agent, question):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    harbor = identity.add(EntityInput(kind="organization", name="Fictional Harbor"))
+    identity.confirm(harbor["id"], 1)
+    add(db, "identity.name", "Alex Example")
+    add(db, "job.title", "Designer", entity_id=sam["id"])
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims, answer.answer
+
+
+def test_a_length_is_not_a_validity_and_a_start_needs_one_dated_fact(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    add(db, "profile.commute", "Commute is 45 minutes by train")
+    add(db, "identity.location", "Berlin, Germany")
+    add(
+        db,
+        "identity.role",
+        "Engineer at Harbor Labs",
+        valid_from="2020-01-01T00:00:00Z",
+        valid_until="2030-01-01T00:00:00Z",
+    )
+    add(
+        db,
+        "preferences.lunch",
+        "Prefers the Harbor Labs cafeteria",
+        kind="preference",
+        valid_from="2022-01-01T00:00:00Z",
+    )
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question))
+
+    assert "45 minutes" in ask("How long is my commute?").answer
+    assert "Berlin, Germany" in ask("我住在哪里？").answer
+    # A dated preference that mentions the employer is not a second start.
+    assert "valid 2020-01-01 to" in ask("When did I start at Harbor Labs?").answer
+    assert "valid 2020-01-01 to" in ask("When did I start my job at Harbor Labs?").answer
+    add(
+        db,
+        "identity.role",
+        "Staff engineer at Harbor Labs",
+        valid_from="2030-01-01T00:00:00Z",
+    )
+    # After a promotion no wording of the start question returns the promotion date.
+    for question in (
+        "When did I start at Harbor Labs?",
+        "When did I start my job at Harbor Labs?",
+        "When did I join Harbor Labs as an engineer?",
+    ):
+        assert "(valid " not in ask(question).answer, question

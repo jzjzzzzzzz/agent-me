@@ -97,8 +97,8 @@ Private chat now distinguishes two forms of recall:
   [reviewed relationships](PERSONAL_RETRIEVAL.md#time-and-relationships), each with its evidence
   record, and are never sent to a provider. A relationship with a sensitive end or sensitive
   evidence needs the per-request sensitive opt-in, and one whose evidence changed after review is
-  not stated. The answer holds relationships only: a record about someone else that also matches
-  the question is outside what chat reads and is left out. With a project selected as the memory
+  not stated. The answer holds relationships and your own matching records: a record about someone
+  else that also matches the question is outside what chat reads and is left out. With a project selected as the memory
   scope, chat keeps to that project and does not use this route. A question that no reviewed
   relationship answers stays an ordinary chat question.
   The lookup is a second local retrieval (about 50 ms at 1,000 records and 250 ms at 5,000 on a
