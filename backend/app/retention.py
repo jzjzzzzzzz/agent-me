@@ -61,7 +61,10 @@ class RetentionManager:
             return self._settings(db)
 
     def preview(self, *, as_of=None, expected_owner_id=None):
-        at = utc(as_of) or datetime.now(UTC)
+        try:
+            at = utc(as_of) or datetime.now(UTC)
+        except ValueError as error:
+            raise MemoryInputError(str(error)) from None
         targets = []
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")

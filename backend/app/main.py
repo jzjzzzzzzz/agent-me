@@ -20,6 +20,7 @@ from .memory import (
     MemoryNotFound,
     MemoryPermissionDenied,
 )
+from .memory_time import TimeRangeError
 from .personal import router as personal_router
 from .provider import ProviderError, context_matches, generate_answer
 from .request_id import RequestIDMiddleware
@@ -100,6 +101,11 @@ async def memory_error_handler(_request: Request, error: MemoryError):
     elif isinstance(error, MemoryInputError):
         status = 422
     return JSONResponse(status_code=status, content={"detail": detail})
+
+
+@app.exception_handler(TimeRangeError)
+async def time_range_handler(_request: Request, error: TimeRangeError):
+    return JSONResponse(status_code=422, content={"detail": str(error)})
 
 
 @app.exception_handler(RequestValidationError)

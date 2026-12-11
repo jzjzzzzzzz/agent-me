@@ -142,3 +142,13 @@ def test_expired_retention_is_separate_from_context_expiry(tmp_path):
 def test_retention_policy_requires_positive_integral_days(value):
     with pytest.raises(ValidationError):
         RetentionPolicy(pending_days=value)
+
+
+def test_a_time_with_no_utc_equivalent_is_rejected_as_input():
+    import pytest
+
+    from app.memory_time import utc
+
+    for value in ("0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-14:00"):
+        with pytest.raises(ValueError, match="supported range"):
+            utc(value)

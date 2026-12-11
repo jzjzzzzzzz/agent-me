@@ -99,7 +99,10 @@ with replay-aware forgetting digests. Independent copies require their own owner
   Optional output erasure also requires its current revision. This is deletion, not rollback.
 - **Source erasure:** exact source revision; removes registry metadata, source origins and
   runs. `forget_memories=true` additionally forgets memories linked through source origins,
-  source revision history and explicitly restored descendants. Shared corroborated records
+  source revision history and explicitly restored descendants, including a restored copy
+  whose original was deleted first: deleting a memory records, by id only, which sources
+  its restored copies descend from. That record is local and is not part of a portable
+  export. Shared corroborated records
   are erased if linked to that source. Independent task/note/plan/archive copies remain.
 - **Archive erasure:** removes that immutable historical authority copy, not imported facts.
 - **History/audit clearing:** explicit separate operations; memory deletion does not erase

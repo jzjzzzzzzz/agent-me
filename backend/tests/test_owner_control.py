@@ -14,7 +14,7 @@ from app.memory import (
     MemoryPermissionDenied,
     Store,
 )
-from app.memory_models import IngestionInput, MemoryExport, SourceInput
+from app.memory_models import Entry, IngestionInput, MemoryExport, SourceInput
 from app.owner_control import OwnerControl
 from app.owner_models import WorkspacePurge
 from app.portability import PortableMemory
@@ -216,3 +216,69 @@ def test_operational_audit_rotates_at_ten_thousand_records(tmp_path):
         assert connection.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0] == 10000
         assert not connection.execute("SELECT 1 FROM audit_events WHERE id='old-5'").fetchone()
     assert AuditLog(db).events(1)[0]["operation"] == "audit.rotation"
+
+
+def test_source_erasure_finds_a_restored_copy_after_its_original_is_deleted(tmp_path):
+    db = Store(str(tmp_path))
+    learning = LearningPipeline(db)
+    source = learning.register(SourceInput(kind="document", name="Fictional diary"))
+    learning.approve(source["id"])
+    original = learning.ingest(
+        source["id"], IngestionInput(content="fact clinic: FictionalClinic\n")
+    )["items"][0]["memory_id"]
+    db.confirm(original, [], 1)
+    copy = db.restore(original, 1)
+    db.confirm(copy["id"], [original], None)
+    db.delete(original)
+
+    current = next(item for item in learning.sources() if item["id"] == source["id"])
+    result = OwnerControl(db).delete_source(source["id"], current["revision"], forget_memories=True)
+
+    assert result["forgotten_memories"] == 1
+    assert db.entries(True) == []
+    assert "FictionalClinic" not in json.dumps(db.export())
+
+
+def test_import_preview_rejects_what_apply_could_not_store(tmp_path):
+    source = Store(str(tmp_path / "source"))
+    learning = LearningPipeline(source)
+    item = learning.register(SourceInput(kind="document", name="Fictional source"))
+    learning.approve(item["id"])
+    learning.ingest(item["id"], IngestionInput(content="fact project: FictionalOrchid\n"))
+    source.save_chat("fictional question", "fictional answer")
+    snapshot = json.loads(json.dumps(source.export()))
+    target = PortableMemory(Store(str(tmp_path / "target")))
+
+    huge = json.loads(json.dumps(snapshot))
+    huge["entries"][0]["revision"] = huge["revisions"][0]["revision"] = 10**30
+    huge["origins"][0]["memory_revision"] = 10**30
+    with pytest.raises((MemoryInputError, ValidationError)):
+        target.preview(huge)
+
+    edge = json.loads(json.dumps(snapshot))
+    for turn in edge["history"]:
+        turn["created_at"] = "0001-01-01T00:00:00+14:00"
+    with pytest.raises((MemoryInputError, ValidationError)):
+        target.preview(edge)
+
+    assert target.preview(snapshot)["digest"]
+
+
+def test_source_lineage_survives_a_deleted_middle_copy_and_stays_exportable(tmp_path):
+    db = Store(str(tmp_path / "source"))
+    learning, source_id, original = source_memory(db)
+    db.confirm(original, [], 1)
+    middle = db.restore(original, 1)
+    last = db.restore(middle["id"], 1)
+    db.edit(last["id"], Entry(kind="fact", key="project", content="FictionalOrchid, edited"), 1)
+    db.delete(middle["id"])
+    db.delete(original)
+
+    # The kept copy was edited, and the workspace's own export still imports.
+    snapshot = json.loads(json.dumps(db.export()))
+    assert PortableMemory(Store(str(tmp_path / "target"))).preview(snapshot)["digest"]
+
+    current = next(item for item in learning.sources() if item["id"] == source_id)
+    result = OwnerControl(db).delete_source(source_id, current["revision"], forget_memories=True)
+    assert result["forgotten_memories"] == 1
+    assert db.entries(True) == []
