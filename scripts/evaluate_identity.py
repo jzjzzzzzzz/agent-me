@@ -98,6 +98,10 @@ def evaluate():
             len(identity.neighbours(person["id"])["relationships"]) == 1,
         )
         past = datetime.now(UTC)
+        # A coarse clock (about 15 ms on Windows) can give the edit below the same
+        # timestamp, and the history as of ``past`` would then be the edited record.
+        while datetime.now(UTC) <= past:
+            pass
         db.edit(
             item["id"],
             Entry(
