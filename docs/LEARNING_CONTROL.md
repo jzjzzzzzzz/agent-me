@@ -19,7 +19,8 @@ Current export version `8` also includes portable owner-control and audit record
 | `require_revision_labels` | [] | Require exact revision review for these memory/entity labels |
 | `require_revision_key_prefixes` | [] | Require exact revision review for matching memory keys |
 
-Prefixes compare after NFC normalization, trimming and case folding, not semantic inference.
+Prefixes compare after NFKC normalization, trimming and case folding, so a key written in
+full-width or other compatibility characters is the same key; this is not semantic inference.
 Empty source/label lists deny all respective ingestion. Configuration requires the current
 policy revision; stale updates fail without writes. Scope checks run inside the same write
 transaction as ingestion, including before returning a completed replay. A completed replay
@@ -32,7 +33,8 @@ retrying after owner policy correction reuses the stable run ID. No prefix match
 original text. This policy is an explicit boundary, not automatic PII/identity classification.
 
 All confirmations remain owner operations. A strict label/key rule additionally requires
-`expected_revision` and, when replacing conflicts, a complete `replace_revisions` map.
+`expected_revision` and, when replacing conflicts, a complete `replace_revisions` map. The rule also applies when a memory
+being replaced, or its entity, carries such a label.
 Current subject sensitivity is included even if it increased after memory creation.
 Existing default revision-optional clients retain compatibility until the owner opts into
 these stronger review rules.
@@ -40,7 +42,7 @@ these stronger review rules.
 ## Exact cross-record consolidation
 
 `ConsolidationManager.preview()` persists a no-effects plan, at most 100 groups/1000 records.
-An optional `ConsolidationFilter` narrows by exact entity ID, case/NFC-aware key prefix and
+An optional `ConsolidationFilter` narrows by exact entity ID, case/NFKC-aware key prefix and
 allowed memory kinds; `kinds=[]` selects nothing. Other groups are not silently included.
 It groups non-superseded records only when **every literal Entry field** matches: kind,
 key, content, entity, sensitivity, belief, confidence, valid interval and occurrence time.

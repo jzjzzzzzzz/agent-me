@@ -546,13 +546,23 @@ class Store:
 
             policy = learning_settings(db)["policy"]
             labels = {item["sensitivity"], entity["sensitivity"] if entity else "public"}
+            conflict_revisions = self._conflicts(db, dict(item))
+            conflicts = list(conflict_revisions)
+            # Replacing a sensitive memory is reviewed as strictly as confirming one.
+            for conflict_id in conflicts:
+                replaced = db.execute(
+                    "SELECT sensitivity,entity_id FROM entries WHERE id=?", (conflict_id,)
+                ).fetchone()
+                bound = self._entity(db, replaced["entity_id"]) if replaced else None
+                if replaced:
+                    labels.update(
+                        {replaced["sensitivity"], bound["sensitivity"] if bound else "public"}
+                    )
             strict_review = bool(labels & set(policy["require_revision_labels"])) or matches_prefix(
                 item["key"], policy["require_revision_key_prefixes"]
             )
             if strict_review and expected_revision is None:
                 raise MemoryPermissionDenied("Learning policy requires revision-bound owner review")
-            conflict_revisions = self._conflicts(db, dict(item))
-            conflicts = list(conflict_revisions)
             if strict_review and conflicts and replace_revisions is None:
                 raise MemoryPermissionDenied(
                     "Learning policy requires revision-bound replacement review"
@@ -598,9 +608,13 @@ class Store:
     def _delete(db, entry_id):
         now = datetime.now(UTC).isoformat()
         for row in db.execute("SELECT * FROM revisions WHERE id=?", (entry_id,)).fetchall():
-            db.execute(
-                "INSERT OR REPLACE INTO forgotten VALUES (?,?)", (record_digest(dict(row)), now)
-            )
+            # The digest without its time and entity qualifiers is kept too, so the same text
+            # is not learned again with a different date or binding.
+            for digest in (
+                record_digest(dict(row)),
+                memory_digest(row["kind"], row["key"], row["content"]),
+            ):
+                db.execute("INSERT OR REPLACE INTO forgotten VALUES (?,?)", (digest, now))
             if row["source"].startswith("turn:"):
                 db.execute(
                     "INSERT OR REPLACE INTO forgotten VALUES (?,?)",

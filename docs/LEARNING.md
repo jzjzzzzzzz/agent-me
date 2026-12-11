@@ -76,7 +76,7 @@ record; the CLI exits 1. Permission, stale-source and invalid request errors rem
 
 Forgetting a record removes all its snapshots and source excerpts. Digests of its current and past
 kind/key/content remain, so neither replay nor a fresh approved-source submission can automatically
-recreate it. Traces retain only IDs, counts, document hashes and timestamps. Digests/hashes are still
+recreate it, including with a different validity, event time or entity binding. Traces retain only IDs, counts, document hashes and timestamps. Digests/hashes are still
 private metadata, not encrypted or anonymous data. Deliberate manual re-addition is permitted and
 creates a pending record; independently restored/archived records and transcript text are separate.
 Previous exports and external providers are not retroactively erased. Erasing the entire stopped

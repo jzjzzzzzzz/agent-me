@@ -88,6 +88,8 @@ async def request_completion(
         async with httpx.AsyncClient(
             timeout=settings.provider_timeout_seconds,
             transport=transport,
+            # The authorized endpoint is the only target: no proxy from the environment.
+            trust_env=False,
         ) as client:
             async with client.stream(
                 "POST",
