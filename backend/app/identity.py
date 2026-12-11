@@ -288,7 +288,13 @@ class IdentityStore:
             self._write(db, "relationships", item, "created")
             return item
 
-    def neighbours(self, entity_id, *, allow_sensitive=False):
+    def graph(self, *, allow_sensitive=False):
+        """Every relationship that may be stated now, with the entities that may be named.
+
+        A relationship counts while it is confirmed, its evidence is the confirmed revision
+        it was reviewed against, both ends are confirmed, and nothing in it is sensitive
+        unless the caller opted in.
+        """
         query = TemporalQuery(allow_sensitive=allow_sensitive)
         eligible = {item["record"]["id"]: item["record"] for item in self.store.select(query)}
         entities = {
@@ -297,10 +303,7 @@ class IdentityStore:
             if item["status"] == "confirmed"
             and (allow_sensitive or item["sensitivity"] != "sensitive")
         }
-        if entity_id not in entities:
-            return {"entities": [], "relationships": []}
-        related = []
-        ids = {entity_id}
+        current = []
         for item in self.relationships():
             evidence = eligible.get(item["evidence_id"])
             if (
@@ -310,8 +313,19 @@ class IdentityStore:
                 or item["from_entity_id"] not in entities
                 or item["to_entity_id"] not in entities
                 or (item["sensitivity"] == "sensitive" and not allow_sensitive)
-                or entity_id not in (item["from_entity_id"], item["to_entity_id"])
             ):
+                continue
+            current.append(item)
+        return entities, current
+
+    def neighbours(self, entity_id, *, allow_sensitive=False):
+        entities, current = self.graph(allow_sensitive=allow_sensitive)
+        if entity_id not in entities:
+            return {"entities": [], "relationships": []}
+        related = []
+        ids = {entity_id}
+        for item in current:
+            if entity_id not in (item["from_entity_id"], item["to_entity_id"]):
                 continue
             if len(related) >= 64 or len(ids | {item["from_entity_id"], item["to_entity_id"]}) > 32:
                 break

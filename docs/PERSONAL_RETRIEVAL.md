@@ -25,12 +25,22 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
    ([measured](CHAT_MEMORY.md#word-forms-in-private-memory)). A word that only names a kind of
    record, such as "decide", is met by a record of that kind, so "What did I decide about
    storage?" finds a decision about storage that never says "decide".
+   In a Chinese question, question words (什么, 哪里, 谁, 怎么, 多少, 什么时候 and others) and
+   filler characters (我, 的, 是) are set aside, so 我的家乡在哪里 finds 家乡在杭州 and "Sam 是谁"
+   lists what is recorded about Sam. Each remaining character must then be in the record: one
+   missing character is another word, so 我喜欢喝什么酒 does not find 喜欢喝乌龙茶. A Chinese
+   question still does not find an English record.
 4. Apply subject, current/historical privacy, temporal and optional confidence limits before assembly.
 5. Detect differing accepted values of common semantic field aliases such as `identity.name` and
    `profile.name`. They become disputed, not two confident biographical assertions. This is a bounded
    field-consistency check, not general natural-language contradiction detection.
 6. Assemble whole evidence records within count/character budgets. A presentation preference cannot
    evict the only primary answer. Preferences alone never establish an unsupported factual answer.
+   A preference is the answer only to a question that asks for it: one that says "prefer",
+   "preference", "favorite", "I like/love/enjoy" (喜欢, 偏好) and whose other words the preference
+   covers ("What editor do I prefer?", "Do I like Vim?"), "What do I prefer?", which lists them,
+   or a question about the response style. "Is Vim the best editor?" and "What is Vim like?" are
+   not answered by a preference, and the owner's preference does not answer for someone else.
 7. Draft typed atomic values and re-read current authority before verification/composition.
 
 Every result includes evidence IDs/paths/revisions, belief, effective sensitivity, declared confidence,
@@ -65,6 +75,14 @@ and does not falsely label arbitrary existing provider prose as verified.
 Use `entity owner ID` or `/identity/owner` to bind a confirmed person as the local owner's identity.
 The workspace owner UUID remains the ownership identifier; the bound entity is a separately curated
 subject. Entity labels are identifiers, not certified legal names.
+
+A field word such as "name", "job", "skills", "goals" or "project" reads the owner's field only
+when the field is the asker's own. Between "my" (or 我) and the field word only a qualifier may
+stand ("my current role", "my full name", 我现在的职业), and the field word may not be followed by
+"of" and something else. "What is my dog's name?", "What is my sister's job?", "What is the name
+of my bank?" and 我的宠物叫什么名字 therefore stay `unknown` instead of being answered with the
+owner's name or job. The list of qualifiers is finite; an unlisted adjective ("my legal name")
+falls back to the lexical rule and may go unanswered.
 
 Profile/self questions include bound owner memory and conventional unbound owner fields, not a friend's
 entire profile. Explicit subject questions do not borrow another person's matching field. Public fictional
@@ -109,9 +127,45 @@ The match is lexical. A reworded question ("When did I complete the demo?" for "
 or a question in another language than the record finds nothing; ask with the record's words or
 its key, or pass `since`/`until`.
 
+A fact that declares its validity shows it in the answer: `identity.city: Lives in Berlin (valid
+from 2023-05-01)`, or `(valid 2019-01-01 to 2023-05-01)` for one that ended. "Since when", "until
+when" and "how long" are framing, so "Since when do I live in Berlin?" and "How long have I lived
+in Berlin?" find that record and its date. The answer states the declared dates; it does not
+compute a duration, and a record without declared validity shows none.
+
+"When did I start at Fictional Harbor?" and "When did I join …?" are answered the same way: a
+fact that covers the rest of the question and declares when it began is the answer, with its
+start date. The question is about the owner, so the employer is read as a word of the owner's
+record even when it is also a known organization, unless the request names another subject. A
+dated episode answers only when it says "start" itself, and a fact with no declared start is not
+offered as an answer to "when". When several dated facts fit, such as a role before and after a
+promotion, none of their start dates is known to be the one asked for, and the start reading
+answers nothing. The exception is a question that names only the field ("When did I start my
+current job?"): it means the field's current value, so the one current record answers. In the same way "how long have I …" and "since when" need a declared start,
+and "until when" needs a declared end; "How long is my commute?" asks for a length and is an
+ordinary question.
+
 Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
 triples are excluded from historical/window claims; dated ingested memories can supply historical evidence.
+
+A question reaches a relationship of its subject in three ways. A relationship question ("Who
+works on Orchid?", "What is my relationship with Maya?") lists the subject's relationships. A
+project question ("What are my projects?", "What am I working on?") lists those with a project
+at one end, so an employer, a mentor or a friend is not listed as a project. Any other question
+states a relationship when all its words are the relationship's own: its predicate, the names of
+its other end, or the kind of its other end. "Who mentors me?" and "Who is my mentor?" meet
+`mentors`, "Who are my friends?" meets `friend_of`, "Do I work?" meets `works_at` and
+`works_on`, and "What projects do I have?" meets every relationship to a project. When such a
+question says "with" ("Who do I work with?"), the relationships of others to the same target with
+the same predicate are stated too, so the answer shows who shares the project. "Where do I work?" asks for a
+place, so an organization answers before a project that meets the same word, and the project is
+stated only when no organization is. Each line states its direction;
+which end a question asks for is not guessed, because "Who did I meet?" is true of a
+relationship stored either way, so "Who do I mentor?" also shows who mentors the subject. A Chinese kind word (项目, 公司) is
+met as a whole word, never by one of its characters. Each line is a reviewed relationship; no new
+one is derived. Predicates are English identifiers, so a Chinese
+question reaches them only through a routed phrase (谁参与, 关系, 我的项目).
 
 Current relationships are owner-reviewed edges with fresh confirmed memory evidence and confirmed
 endpoints. Their triples are not inferred from nearby lexical matches. A changed/deleted supporting
@@ -183,6 +237,44 @@ namespace collisions, budgets, forged claims,
 live deletion, confidence filters, owner scoping, API/CLI behavior and absence of provider calls.
 The suite contains positive and negative cases; disabling field support, or letting a "when" question
 list every episode again, is tested to make it fail.
+
+`make evaluate-personal-questions` measures answers in the roadmap's five question categories. It
+asks the Agent [108 labeled questions](../course/fixtures/personal_question_cases.json), in English
+and Chinese, about one fictional workspace with people, projects, an organization, preferences,
+dated episodes and facts with declared validity. A case names the records and relationships the
+answer must state, any it may also state, the answer state, and text it must contain, such as a
+date. One unrelated record in the answer fails the case. A question is `direct` (it uses the
+record's words, a field word or a routed phrase), `unsupported` (nothing answers it, so the answer
+must be `unknown`) or `reworded` (only meaning connects it to the record). Reworded questions are
+reported, not required, but answering one with other evidence fails.
+
+| Category | Direct answered | Unsupported answered | Reworded answered (reported) |
+| --- | ---: | ---: | ---: |
+| factual | 18/18 | 0/13 | 2/2 |
+| temporal | 11/11 | 0/8 | 1/3 |
+| preference | 14/14 | 0/5 | 0/2 |
+| project | 9/9 | 0/3 | 1/2 |
+| relationship | 11/11 | 0/5 | 2/2 |
+| all | 63/63 | 0/34 | 6/11 |
+
+The first measurement, over 93 questions, answered 31 of the 61 direct ones and 6 of the 21
+unsupported ones. Fifteen questions from two independent reviews of these changes were added
+later; each had been answered wrongly, or lost, at some point in the work;
+the script's history records each cause as it was fixed. The gate passes when every case has its
+recorded outcome: a miss is listed in the script with its cause, and the gate fails when a listed
+miss starts to pass or an unlisted case fails. What remains:
+
+- Five of the eleven reworded questions are not answered. Matching is lexical: a synonym ("How
+  do I take my coffee?"), a Chinese question about an English record's content (我喜欢用什么编辑器
+  for "Prefers Vim for editing"), or an inference ("Is Cedar still active?" for "Paused since autumn")
+  finds nothing.
+- The five that are answered rest on short word lists, not on understanding. "For a living" and
+  the Chinese words 住在 and 状态 name the role, city and status fields, whose keys are English.
+  朋友, 导师, 同事, "colleagues" and "coworkers" stand for the predicates `friend_of`, `mentors`
+  and the people who share a `works_*` target. A word outside these lists is still unmatched.
+
+`.venv/bin/python scripts/evaluate_personal_questions.py --markdown` prints the table and the
+listed cases.
 
 `make evaluate-private-matching` asks personal retrieval and private chat recall the same 43 labeled
 questions about inflected and reworded owner records, against the exact-word rule each used before.

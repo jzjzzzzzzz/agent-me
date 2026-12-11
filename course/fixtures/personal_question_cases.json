@@ -1,0 +1,1414 @@
+{
+  "version": 1,
+  "owner": "alex",
+  "entities": [
+    {
+      "label": "alex",
+      "kind": "person",
+      "name": "Alex Example",
+      "aliases": [
+        "Alex"
+      ]
+    },
+    {
+      "label": "sam",
+      "kind": "person",
+      "name": "Sam Example",
+      "aliases": [
+        "Sam"
+      ]
+    },
+    {
+      "label": "maya",
+      "kind": "person",
+      "name": "Maya Example",
+      "aliases": [
+        "Maya"
+      ]
+    },
+    {
+      "label": "lin",
+      "kind": "person",
+      "name": "Lin Example",
+      "aliases": [
+        "小林"
+      ]
+    },
+    {
+      "label": "orchid",
+      "kind": "project",
+      "name": "Orchid Demo",
+      "aliases": [
+        "Orchid"
+      ]
+    },
+    {
+      "label": "cedar",
+      "kind": "project",
+      "name": "Fictional Cedar",
+      "aliases": [
+        "Cedar"
+      ]
+    },
+    {
+      "label": "harbor",
+      "kind": "organization",
+      "name": "Fictional Harbor",
+      "aliases": [
+        "Harbor"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "label": "name",
+      "key": "identity.name",
+      "content": "Alex Example"
+    },
+    {
+      "label": "role-now",
+      "key": "identity.role",
+      "content": "Staff engineer at Fictional Harbor",
+      "valid_from": "2024-02-01T00:00:00Z"
+    },
+    {
+      "label": "role-past",
+      "key": "identity.role",
+      "content": "Engineer at Fictional Pier",
+      "valid_from": "2020-01-01T00:00:00Z",
+      "valid_until": "2024-02-01T00:00:00Z"
+    },
+    {
+      "label": "city-now",
+      "key": "identity.city",
+      "content": "Lives in Berlin",
+      "valid_from": "2023-05-01T00:00:00Z"
+    },
+    {
+      "label": "city-past",
+      "key": "identity.city",
+      "content": "Lived in Lisbon",
+      "valid_from": "2019-01-01T00:00:00Z",
+      "valid_until": "2023-05-01T00:00:00Z"
+    },
+    {
+      "label": "languages",
+      "key": "identity.languages",
+      "content": "Speaks English and Portuguese"
+    },
+    {
+      "label": "skills",
+      "key": "identity.skills",
+      "content": "Python and data analysis"
+    },
+    {
+      "label": "hobby",
+      "key": "profile.hobby",
+      "content": "爱好是徒步和摄影"
+    },
+    {
+      "label": "hometown",
+      "key": "profile.hometown",
+      "content": "家乡在杭州"
+    },
+    {
+      "label": "goal",
+      "key": "goals.reading",
+      "content": "Read twelve books this year"
+    },
+    {
+      "label": "storage-decision",
+      "key": "decisions.storage",
+      "content": "Chose SQLite over Postgres for local storage",
+      "kind": "decision",
+      "occurred_at": "2026-01-15T10:00:00Z"
+    },
+    {
+      "label": "editor",
+      "key": "preferences.editor",
+      "content": "Prefers Vim for editing",
+      "kind": "preference"
+    },
+    {
+      "label": "coffee",
+      "key": "preferences.coffee",
+      "content": "Flat white, no sugar",
+      "kind": "preference"
+    },
+    {
+      "label": "meetings",
+      "key": "preferences.meetings",
+      "content": "No meetings before 10am",
+      "kind": "preference"
+    },
+    {
+      "label": "tea",
+      "key": "preferences.tea",
+      "content": "喜欢喝乌龙茶",
+      "kind": "preference"
+    },
+    {
+      "label": "style",
+      "key": "response.style",
+      "content": "Answer concisely",
+      "kind": "preference"
+    },
+    {
+      "label": "marathon",
+      "key": "events.marathon",
+      "content": "Ran the Lisbon half marathon",
+      "kind": "event",
+      "occurred_at": "2025-10-12T08:00:00Z"
+    },
+    {
+      "label": "talk",
+      "key": "events.talk",
+      "content": "Gave a talk on retrieval at a fictional meetup",
+      "kind": "event",
+      "occurred_at": "2026-03-03T18:00:00Z"
+    },
+    {
+      "label": "move",
+      "key": "events.move",
+      "content": "搬到了柏林",
+      "kind": "event",
+      "occurred_at": "2023-05-01T09:00:00Z"
+    },
+    {
+      "label": "sam-role",
+      "key": "team.role",
+      "content": "Leads design on the Orchid Demo",
+      "entity": "sam"
+    },
+    {
+      "label": "sam-city",
+      "key": "contact.city",
+      "content": "Lives in Lisbon",
+      "entity": "sam",
+      "belief": "disputed"
+    },
+    {
+      "label": "sam-birthday",
+      "key": "contact.birthday",
+      "content": "Birthday is 14 March",
+      "entity": "sam"
+    },
+    {
+      "label": "maya-mentoring",
+      "key": "team.mentoring",
+      "content": "Mentors Alex on systems design",
+      "entity": "maya"
+    },
+    {
+      "label": "lin-note",
+      "key": "contact.note",
+      "content": "大学同学，现在在上海做设计",
+      "entity": "lin"
+    },
+    {
+      "label": "orchid-status",
+      "key": "project.status",
+      "content": "In private beta",
+      "entity": "orchid"
+    },
+    {
+      "label": "orchid-deadline",
+      "key": "project.deadline",
+      "content": "Launches on 2027-03-01",
+      "entity": "orchid"
+    },
+    {
+      "label": "orchid-stack",
+      "key": "project.stack",
+      "content": "Uses SQLite and FastAPI",
+      "entity": "orchid"
+    },
+    {
+      "label": "orchid-role",
+      "key": "project.role",
+      "content": "Alex builds the retrieval layer",
+      "entity": "orchid"
+    },
+    {
+      "label": "cedar-role",
+      "key": "project.role",
+      "content": "Alex maintains the sync engine",
+      "entity": "cedar"
+    },
+    {
+      "label": "cedar-status",
+      "key": "project.status",
+      "content": "Paused since autumn",
+      "entity": "cedar"
+    },
+    {
+      "label": "harbor-about",
+      "key": "org.about",
+      "content": "A fictional research lab in Porto",
+      "entity": "harbor"
+    }
+  ],
+  "relationships": [
+    {
+      "label": "sam-works-on-orchid",
+      "from": "sam",
+      "predicate": "works_on",
+      "to": "orchid",
+      "evidence": "sam-role"
+    },
+    {
+      "label": "alex-works-on-orchid",
+      "from": "alex",
+      "predicate": "works_on",
+      "to": "orchid",
+      "evidence": "orchid-role"
+    },
+    {
+      "label": "alex-works-on-cedar",
+      "from": "alex",
+      "predicate": "works_on",
+      "to": "cedar",
+      "evidence": "cedar-role"
+    },
+    {
+      "label": "maya-mentors-alex",
+      "from": "maya",
+      "predicate": "mentors",
+      "to": "alex",
+      "evidence": "maya-mentoring"
+    },
+    {
+      "label": "alex-works-at-harbor",
+      "from": "alex",
+      "predicate": "works_at",
+      "to": "harbor",
+      "evidence": "role-now"
+    },
+    {
+      "label": "lin-friend-of-alex",
+      "from": "lin",
+      "predicate": "friend_of",
+      "to": "alex",
+      "evidence": "lin-note"
+    }
+  ],
+  "cases": [
+    {
+      "id": "factual-name",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What is my name?",
+      "expect": [
+        "name"
+      ],
+      "basis": "identity.name is the name field"
+    },
+    {
+      "id": "factual-city",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "Where do I live?",
+      "expect": [
+        "city-now"
+      ],
+      "basis": "the current city says 'Lives'; the Lisbon one ended in 2023"
+    },
+    {
+      "id": "factual-languages",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What languages do I speak?",
+      "expect": [
+        "languages"
+      ],
+      "basis": "Speaks English and Portuguese"
+    },
+    {
+      "id": "factual-job",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What is my job?",
+      "expect": [
+        "role-now"
+      ],
+      "basis": "'job' names the role field; the earlier role ended in 2024"
+    },
+    {
+      "id": "factual-skills",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "Which skills do I have?",
+      "expect": [
+        "skills"
+      ],
+      "basis": "identity.skills is the skills field"
+    },
+    {
+      "id": "factual-decision",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What did I decide about storage?",
+      "expect": [
+        "storage-decision"
+      ],
+      "basis": "a decision about storage; 'decide' names its kind"
+    },
+    {
+      "id": "factual-goals",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What are my goals?",
+      "expect": [
+        "goal"
+      ],
+      "basis": "goals.reading is a goal"
+    },
+    {
+      "id": "factual-person",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "Who is Sam?",
+      "expect": [
+        "sam-role",
+        "sam-birthday",
+        "sam-city"
+      ],
+      "status": "partial",
+      "allow": [
+        "sam-works-on-orchid"
+      ],
+      "basis": "every record about Sam; where Sam lives is disputed"
+    },
+    {
+      "id": "factual-person-single",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "Who is Maya?",
+      "expect": [
+        "maya-mentoring"
+      ],
+      "allow": [
+        "maya-mentors-alex"
+      ],
+      "basis": "the only record about Maya"
+    },
+    {
+      "id": "factual-person-field",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "When is Sam's birthday?",
+      "expect": [
+        "sam-birthday"
+      ],
+      "basis": "Birthday is 14 March"
+    },
+    {
+      "id": "factual-person-disputed",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "Where does Sam live?",
+      "expect": [
+        "sam-city"
+      ],
+      "status": "disputed",
+      "basis": "the only record is disputed and must be reported as such"
+    },
+    {
+      "id": "factual-organization",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What is Fictional Harbor?",
+      "expect": [
+        "harbor-about"
+      ],
+      "allow": [
+        "alex-works-at-harbor"
+      ],
+      "basis": "the only record about the organization"
+    },
+    {
+      "id": "factual-zh-hometown",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "我的家乡在哪里？",
+      "expect": [
+        "hometown"
+      ],
+      "basis": "家乡在杭州; 哪里 only asks the question"
+    },
+    {
+      "id": "factual-zh-hobby",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "我的爱好是什么？",
+      "expect": [
+        "hobby"
+      ],
+      "basis": "爱好是徒步和摄影; 什么 only asks the question"
+    },
+    {
+      "id": "factual-zh-person",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "Sam 是谁？",
+      "expect": [
+        "sam-role",
+        "sam-birthday",
+        "sam-city"
+      ],
+      "status": "partial",
+      "allow": [
+        "sam-works-on-orchid"
+      ],
+      "basis": "the same records as 'Who is Sam?'"
+    },
+    {
+      "id": "factual-zh-person-alias",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "小林是谁？",
+      "expect": [
+        "lin-note"
+      ],
+      "allow": [
+        "lin-friend-of-alex"
+      ],
+      "basis": "小林 is an alias of Lin Example"
+    },
+    {
+      "id": "factual-reworded-work",
+      "category": "factual",
+      "phrasing": "reworded",
+      "question": "What do I do for a living?",
+      "expect": [
+        "role-now"
+      ],
+      "allow": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar",
+        "alex-works-at-harbor"
+      ],
+      "basis": "the role record never says 'living'"
+    },
+    {
+      "id": "factual-reworded-zh-city",
+      "category": "factual",
+      "phrasing": "reworded",
+      "question": "我住在哪里？",
+      "expect": [
+        "city-now"
+      ],
+      "basis": "the record is in English"
+    },
+    {
+      "id": "factual-unsupported-planet",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my favourite planet?",
+      "expect": [],
+      "basis": "no record mentions a planet"
+    },
+    {
+      "id": "factual-unsupported-person",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "Who is Jordan?",
+      "expect": [],
+      "basis": "no entity or record is called Jordan"
+    },
+    {
+      "id": "factual-unsupported-other-subject",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "Where does Maya live?",
+      "expect": [],
+      "basis": "only Sam and the owner have a city; neither is Maya's"
+    },
+    {
+      "id": "factual-unsupported-possessed-name",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my dog's name?",
+      "expect": [],
+      "basis": "the name field is the owner's, not a dog's"
+    },
+    {
+      "id": "factual-unsupported-possessed-job",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my sister's job?",
+      "expect": [],
+      "basis": "the role field is the owner's, not a sister's"
+    },
+    {
+      "id": "factual-unsupported-name-of",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is the name of my bank?",
+      "expect": [],
+      "basis": "the name field is the owner's, not a bank's"
+    },
+    {
+      "id": "factual-unsupported-possessed-skills",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What are my manager's skills?",
+      "expect": [],
+      "basis": "the skills field is the owner's, not a manager's"
+    },
+    {
+      "id": "factual-unsupported-zh-possessed-name",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "我的宠物叫什么名字？",
+      "expect": [],
+      "basis": "the name field is the owner's, not a pet's"
+    },
+    {
+      "id": "temporal-event-date",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "When did I run the half marathon?",
+      "expect": [
+        "marathon"
+      ],
+      "contains": [
+        "2025-10-12"
+      ],
+      "basis": "the event declares when it occurred"
+    },
+    {
+      "id": "temporal-event-date-irregular",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "When did I give the talk?",
+      "expect": [
+        "talk"
+      ],
+      "contains": [
+        "2026-03-03"
+      ],
+      "basis": "'Gave a talk' with a declared date"
+    },
+    {
+      "id": "temporal-year-lists-episodes",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "What did I do in 2025?",
+      "expect": [
+        "marathon"
+      ],
+      "basis": "the only episode in 2025"
+    },
+    {
+      "id": "temporal-what-happened-in-year",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "What happened in 2026?",
+      "expect": [
+        "talk",
+        "storage-decision"
+      ],
+      "basis": "the two episodes in 2026"
+    },
+    {
+      "id": "temporal-fact-in-year",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "Where did I live in 2020?",
+      "expect": [
+        "city-past"
+      ],
+      "basis": "the Lisbon record is valid from 2019 to 2023"
+    },
+    {
+      "id": "temporal-role-in-year",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "What was my role in 2021?",
+      "expect": [
+        "role-past"
+      ],
+      "basis": "the Fictional Pier role is valid from 2020 to 2024"
+    },
+    {
+      "id": "temporal-zh-event-date",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "我什么时候搬到柏林的？",
+      "expect": [
+        "move"
+      ],
+      "contains": [
+        "2023-05-01"
+      ],
+      "basis": "搬到了柏林 with a declared date"
+    },
+    {
+      "id": "temporal-future-date",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "When does Orchid launch?",
+      "expect": [
+        "orchid-deadline"
+      ],
+      "basis": "Launches on 2027-03-01"
+    },
+    {
+      "id": "temporal-since-when",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "Since when do I live in Berlin?",
+      "expect": [
+        "city-now"
+      ],
+      "contains": [
+        "2023-05-01"
+      ],
+      "basis": "the Berlin record declares that it is valid from 2023-05-01"
+    },
+    {
+      "id": "temporal-how-long",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "How long have I lived in Berlin?",
+      "expect": [
+        "city-now"
+      ],
+      "contains": [
+        "2023-05-01"
+      ],
+      "basis": "the Berlin record declares that it is valid from 2023-05-01"
+    },
+    {
+      "id": "temporal-until-when",
+      "category": "temporal",
+      "phrasing": "direct",
+      "question": "Until when did I live in Lisbon?",
+      "expect": [
+        "city-past"
+      ],
+      "status": "outdated",
+      "contains": [
+        "2023-05-01"
+      ],
+      "basis": "the Lisbon record declares that it was valid until 2023-05-01"
+    },
+    {
+      "id": "temporal-reworded-move",
+      "category": "temporal",
+      "phrasing": "reworded",
+      "question": "When did I move to Berlin?",
+      "expect": [
+        "move"
+      ],
+      "allow": [
+        "city-now"
+      ],
+      "contains": [
+        "2023-05-01"
+      ],
+      "basis": "the event is recorded in Chinese; the English fact says 'Lives'"
+    },
+    {
+      "id": "temporal-reworded-start",
+      "category": "temporal",
+      "phrasing": "reworded",
+      "question": "When did I start at Fictional Harbor?",
+      "expect": [
+        "role-now"
+      ],
+      "contains": [
+        "2024-02-01"
+      ],
+      "basis": "the role record never says 'start'"
+    },
+    {
+      "id": "temporal-reworded-zh-launch",
+      "category": "temporal",
+      "phrasing": "reworded",
+      "question": "Orchid 什么时候上线？",
+      "expect": [
+        "orchid-deadline"
+      ],
+      "basis": "the record is in English"
+    },
+    {
+      "id": "temporal-unsupported-episode",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did I visit Mars?",
+      "expect": [],
+      "basis": "no such episode; other episodes' dates are not an answer"
+    },
+    {
+      "id": "temporal-unsupported-year",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "What did I do in 2010?",
+      "expect": [],
+      "basis": "no episode in 2010"
+    },
+    {
+      "id": "temporal-unsupported-other-subject",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did Sam run the half marathon?",
+      "expect": [],
+      "basis": "the marathon is the owner's episode, not Sam's"
+    },
+    {
+      "id": "preference-list",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "What are my preferences?",
+      "expect": [
+        "editor",
+        "coffee",
+        "meetings",
+        "tea",
+        "style"
+      ],
+      "basis": "every confirmed preference"
+    },
+    {
+      "id": "preference-zh-list",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "我的偏好是什么？",
+      "expect": [
+        "editor",
+        "coffee",
+        "meetings",
+        "tea",
+        "style"
+      ],
+      "basis": "every confirmed preference"
+    },
+    {
+      "id": "preference-what-do-i-prefer",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "What do I prefer?",
+      "expect": [
+        "editor",
+        "coffee",
+        "meetings",
+        "tea",
+        "style"
+      ],
+      "basis": "'prefer' names the kind and nothing else is asked"
+    },
+    {
+      "id": "preference-topic",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "What editor do I prefer?",
+      "expect": [
+        "editor"
+      ],
+      "basis": "the preference about the editor"
+    },
+    {
+      "id": "preference-topic-noun",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "What is my coffee preference?",
+      "expect": [
+        "coffee"
+      ],
+      "basis": "the preference about coffee"
+    },
+    {
+      "id": "preference-preferred",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "What is my preferred editor?",
+      "expect": [
+        "editor"
+      ],
+      "basis": "the preference about the editor"
+    },
+    {
+      "id": "preference-favorite",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "Which editor is my favorite?",
+      "expect": [
+        "editor"
+      ],
+      "basis": "'favorite' asks for a preference"
+    },
+    {
+      "id": "preference-yes-no",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "Do I prefer Vim?",
+      "expect": [
+        "editor"
+      ],
+      "basis": "Prefers Vim for editing"
+    },
+    {
+      "id": "preference-like",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "Do I like Vim?",
+      "expect": [
+        "editor"
+      ],
+      "basis": "'Do I like' asks for a preference"
+    },
+    {
+      "id": "preference-how-like",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "How do I like my coffee?",
+      "expect": [
+        "coffee"
+      ],
+      "basis": "'do I like' asks for a preference; the key names coffee"
+    },
+    {
+      "id": "preference-when",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "When do I prefer meetings?",
+      "expect": [
+        "meetings"
+      ],
+      "basis": "No meetings before 10am"
+    },
+    {
+      "id": "preference-zh-topic",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "我喜欢喝什么茶？",
+      "expect": [
+        "tea"
+      ],
+      "basis": "喜欢喝乌龙茶"
+    },
+    {
+      "id": "preference-style",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "What is my response style?",
+      "expect": [
+        "style"
+      ],
+      "basis": "response.style is the style field"
+    },
+    {
+      "id": "preference-respond",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "How should you respond to me?",
+      "expect": [
+        "style"
+      ],
+      "allow": [
+        "editor",
+        "coffee",
+        "meetings",
+        "tea"
+      ],
+      "basis": "response.style says how to respond"
+    },
+    {
+      "id": "preference-reworded-take",
+      "category": "preference",
+      "phrasing": "reworded",
+      "question": "How do I take my coffee?",
+      "expect": [
+        "coffee"
+      ],
+      "basis": "the record never says 'take'"
+    },
+    {
+      "id": "preference-reworded-zh-editor",
+      "category": "preference",
+      "phrasing": "reworded",
+      "question": "我喜欢用什么编辑器？",
+      "expect": [
+        "editor"
+      ],
+      "basis": "the record is in English"
+    },
+    {
+      "id": "preference-unsupported-topic",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "What phone do I prefer?",
+      "expect": [],
+      "basis": "no preference mentions a phone"
+    },
+    {
+      "id": "preference-unsupported-fact",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "Is Vim the best editor?",
+      "expect": [],
+      "basis": "a preference is not evidence about the world"
+    },
+    {
+      "id": "preference-unsupported-other-subject",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "What editor does Sam prefer?",
+      "expect": [],
+      "basis": "the editor preference is the owner's, not Sam's"
+    },
+    {
+      "id": "preference-unsupported-like",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "What is Berlin like?",
+      "expect": [],
+      "basis": "'like' does not ask for a preference here, and no record describes Berlin"
+    },
+    {
+      "id": "project-working-on",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "What am I working on?",
+      "expect": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar"
+      ],
+      "allow": [
+        "alex-works-at-harbor"
+      ],
+      "basis": "the owner's works_on edges"
+    },
+    {
+      "id": "project-my-projects",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "What are my projects?",
+      "expect": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar"
+      ],
+      "basis": "the owner's edges to projects; an employer, a mentor and a friend are not projects"
+    },
+    {
+      "id": "project-which-projects",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "What projects do I have?",
+      "expect": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar"
+      ],
+      "basis": "the owner's edges to projects"
+    },
+    {
+      "id": "project-zh-my-projects",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "我的项目有哪些？",
+      "expect": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar"
+      ],
+      "basis": "the owner's edges to projects"
+    },
+    {
+      "id": "project-zh-doing",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "我在做什么项目？",
+      "expect": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar"
+      ],
+      "basis": "the owner's edges to projects"
+    },
+    {
+      "id": "project-status",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "What is the status of Orchid?",
+      "expect": [
+        "orchid-status"
+      ],
+      "basis": "project.status of Orchid Demo, not of Fictional Cedar"
+    },
+    {
+      "id": "project-stack",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "What stack does Orchid use?",
+      "expect": [
+        "orchid-stack"
+      ],
+      "basis": "Uses SQLite and FastAPI"
+    },
+    {
+      "id": "project-role",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "What's my role on Orchid?",
+      "expect": [
+        "orchid-role"
+      ],
+      "basis": "project.role of Orchid Demo; the owner's job title is another field"
+    },
+    {
+      "id": "project-about",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "What is Cedar?",
+      "expect": [
+        "cedar-role",
+        "cedar-status"
+      ],
+      "allow": [
+        "alex-works-on-cedar"
+      ],
+      "basis": "every record about Fictional Cedar"
+    },
+    {
+      "id": "project-reworded-active",
+      "category": "project",
+      "phrasing": "reworded",
+      "question": "Is Cedar still active?",
+      "expect": [
+        "cedar-status"
+      ],
+      "basis": "the record says 'Paused', not 'active'"
+    },
+    {
+      "id": "project-reworded-zh-status",
+      "category": "project",
+      "phrasing": "reworded",
+      "question": "Orchid 的状态是什么？",
+      "expect": [
+        "orchid-status"
+      ],
+      "basis": "the record is in English"
+    },
+    {
+      "id": "project-unsupported-unknown",
+      "category": "project",
+      "phrasing": "unsupported",
+      "question": "What is the status of Maple?",
+      "expect": [],
+      "basis": "no project is called Maple; another project's status is not an answer"
+    },
+    {
+      "id": "project-unsupported-field",
+      "category": "project",
+      "phrasing": "unsupported",
+      "question": "What is the budget of Orchid?",
+      "expect": [],
+      "basis": "no record gives a budget"
+    },
+    {
+      "id": "project-unsupported-possessed",
+      "category": "project",
+      "phrasing": "unsupported",
+      "question": "What is my brother's current project?",
+      "expect": [],
+      "basis": "the project edges are the owner's, not a brother's"
+    },
+    {
+      "id": "relationship-who-works-on",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Who works on Orchid?",
+      "expect": [
+        "sam-works-on-orchid",
+        "alex-works-on-orchid"
+      ],
+      "basis": "both works_on edges to Orchid Demo"
+    },
+    {
+      "id": "relationship-zh-who-works-on",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "谁参与 Orchid？",
+      "expect": [
+        "sam-works-on-orchid",
+        "alex-works-on-orchid"
+      ],
+      "basis": "both works_on edges to Orchid Demo"
+    },
+    {
+      "id": "relationship-between",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "What is my relationship with Maya?",
+      "expect": [
+        "maya-mentors-alex"
+      ],
+      "basis": "the only edge between the owner and Maya"
+    },
+    {
+      "id": "relationship-zh-between",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "我和 Maya 是什么关系？",
+      "expect": [
+        "maya-mentors-alex"
+      ],
+      "basis": "the only edge between the owner and Maya"
+    },
+    {
+      "id": "relationship-predicate-verb",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Who mentors me?",
+      "expect": [
+        "maya-mentors-alex"
+      ],
+      "basis": "the question uses the predicate 'mentors'"
+    },
+    {
+      "id": "relationship-predicate-noun",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Who is my mentor?",
+      "expect": [
+        "maya-mentors-alex"
+      ],
+      "basis": "'mentor' is the predicate 'mentors'"
+    },
+    {
+      "id": "relationship-predicate-plural",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Who are my friends?",
+      "expect": [
+        "lin-friend-of-alex"
+      ],
+      "basis": "'friends' is the predicate 'friend_of'"
+    },
+    {
+      "id": "relationship-where-work",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Where do I work?",
+      "expect": [
+        "alex-works-at-harbor"
+      ],
+      "allow": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar"
+      ],
+      "basis": "'work' is the predicate of works_at and works_on"
+    },
+    {
+      "id": "relationship-who-works-at",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Who works at Fictional Harbor?",
+      "expect": [
+        "alex-works-at-harbor"
+      ],
+      "basis": "the works_at edge to the organization"
+    },
+    {
+      "id": "relationship-work-with",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Who do I work with?",
+      "expect": [
+        "sam-works-on-orchid"
+      ],
+      "allow": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar",
+        "alex-works-at-harbor"
+      ],
+      "basis": "Sam works on a project the owner works on"
+    },
+    {
+      "id": "relationship-other-work-with",
+      "category": "relationship",
+      "phrasing": "direct",
+      "question": "Who does Sam work with?",
+      "expect": [
+        "alex-works-on-orchid"
+      ],
+      "allow": [
+        "sam-works-on-orchid"
+      ],
+      "basis": "the owner works on the project Sam works on"
+    },
+    {
+      "id": "relationship-reworded-zh-friends",
+      "category": "relationship",
+      "phrasing": "reworded",
+      "question": "谁是我的朋友？",
+      "expect": [
+        "lin-friend-of-alex"
+      ],
+      "basis": "the predicate is English"
+    },
+    {
+      "id": "relationship-reworded-colleagues",
+      "category": "relationship",
+      "phrasing": "reworded",
+      "question": "Who are my colleagues?",
+      "expect": [
+        "sam-works-on-orchid"
+      ],
+      "allow": [
+        "alex-works-on-orchid",
+        "alex-works-on-cedar",
+        "alex-works-at-harbor"
+      ],
+      "basis": "no edge says 'colleague'"
+    },
+    {
+      "id": "relationship-unsupported-predicate",
+      "category": "relationship",
+      "phrasing": "unsupported",
+      "question": "Who reports to me?",
+      "expect": [],
+      "basis": "no edge says 'reports'"
+    },
+    {
+      "id": "relationship-unsupported-other-subject",
+      "category": "relationship",
+      "phrasing": "unsupported",
+      "question": "Who mentors Sam?",
+      "expect": [],
+      "basis": "the mentoring edge is the owner's, not Sam's"
+    },
+    {
+      "id": "relationship-unsupported-entity",
+      "category": "relationship",
+      "phrasing": "unsupported",
+      "question": "Who works on Maple?",
+      "expect": [],
+      "basis": "no project is called Maple"
+    },
+    {
+      "id": "factual-unsupported-subject-elsewhere",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my dog's name? Sam wants to know.",
+      "expect": [],
+      "basis": "Sam is named but does not possess the name; the dog has no record"
+    },
+    {
+      "id": "factual-unsupported-possessed-by-subject",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is Sam's dog's name?",
+      "expect": [],
+      "basis": "the name asked for is the dog's, not Sam's"
+    },
+    {
+      "id": "factual-unsupported-of-subjects",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is the role of Sam's wife?",
+      "expect": [],
+      "basis": "the role asked for is not Sam's"
+    },
+    {
+      "id": "factual-unsupported-possessed-at-entity",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my manager's name at Fictional Harbor?",
+      "expect": [],
+      "basis": "neither the owner's name nor the organization's label is the manager's name"
+    },
+    {
+      "id": "factual-unsupported-birth-name",
+      "category": "factual",
+      "phrasing": "unsupported",
+      "question": "What is my birth name?",
+      "expect": [],
+      "basis": "a birth name may differ from the recorded name"
+    },
+    {
+      "id": "temporal-unsupported-start-nothing",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did I start?",
+      "expect": [],
+      "basis": "nothing is named, so no episode or validity is asked for"
+    },
+    {
+      "id": "temporal-unsupported-start-unrecorded",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did I start at Fictional Maple?",
+      "expect": [],
+      "basis": "no record mentions Maple; other start dates are not an answer"
+    },
+    {
+      "id": "temporal-unsupported-until-open",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "Until when do I live in Berlin?",
+      "expect": [],
+      "basis": "the current city declares no end"
+    },
+    {
+      "id": "temporal-unsupported-since-undated",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "Since when do I prefer Vim?",
+      "expect": [],
+      "basis": "the preference declares no start"
+    },
+    {
+      "id": "temporal-unsupported-start-other-subject",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did Sam start at Fictional Harbor?",
+      "expect": [],
+      "basis": "the role and its start are the owner's, not Sam's"
+    },
+    {
+      "id": "preference-unsupported-like-person",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "Do I like Sam?",
+      "expect": [],
+      "basis": "no preference is about Sam, and Sam's own records are not the owner's liking"
+    },
+    {
+      "id": "relationship-unsupported-zh-single-char",
+      "category": "relationship",
+      "phrasing": "unsupported",
+      "question": "我在吗",
+      "expect": [],
+      "basis": "a single character of 在做 does not name a project relationship"
+    },
+    {
+      "id": "relationship-unsupported-zh-person-char",
+      "category": "relationship",
+      "phrasing": "unsupported",
+      "question": "我是人吗？",
+      "expect": [],
+      "basis": "人 alone does not name a relationship to a person"
+    },
+    {
+      "id": "factual-legal-name",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What is my legal name?",
+      "expect": [
+        "name"
+      ],
+      "basis": "a modifier before the field word leaves the field the owner's"
+    },
+    {
+      "id": "factual-day-job",
+      "category": "factual",
+      "phrasing": "direct",
+      "question": "What is my day job?",
+      "expect": [
+        "role-now"
+      ],
+      "basis": "a modifier before the field word leaves the field the owner's"
+    }
+  ]
+}

@@ -459,3 +459,28 @@ def test_chat_recall_meets_kind_words_with_records_of_that_kind(tmp_path):
     assert keys("What did I decide about camping gear?") == []
     exact = replace(RECORD_MATCHING, kind_words=False)
     assert keys("What did I decide about storage?", matching=exact) == []
+
+
+def test_chat_recall_sets_chinese_question_words_aside(tmp_path):
+    db = Store(str(tmp_path / "workspace"))
+    confirm(db, "profile.hometown", "家乡在杭州", kind="fact")
+    confirm(db, "profile.hobby", "爱好是徒步和摄影", kind="fact")
+    confirm(db, "preferences.tea", "喜欢喝乌龙茶")
+
+    def recalled(question, **options):
+        return sorted(
+            match.document.title
+            for match in db.chat_recall(question, **options).matches
+            if match.score > 0
+        )
+
+    assert recalled("我的家乡在哪里？") == ["profile.hometown"]
+    assert recalled("我的爱好是什么？") == ["profile.hobby"]
+    assert recalled("我喜欢喝什么茶？") == ["preferences.tea"]
+    assert recalled("请问我有没有什么爱好？") == ["profile.hobby"]
+    # The rest of the question is still required, and a question word is no anchor.
+    assert recalled("我的母校在哪里？") == []
+    assert recalled("我喜欢喝什么酒？") == []
+    assert recalled("什么？") == []
+    literal = replace(RECORD_MATCHING, han_question_words=False)
+    assert recalled("我的家乡在哪里？", matching=literal) == []

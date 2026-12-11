@@ -781,3 +781,754 @@ def test_kind_words_are_a_matching_policy_the_exact_baseline_leaves_off():
     assert record_kind("fact", "Events.launch") == "event"
     assert record_kind("fact", "profile.decisions") == "fact"
     assert record_kind("preference", "decisions.style") == "preference"
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is my dog's name?",
+        "What is my sister's job?",
+        "What is my manager’s role?",
+        "What is the name of my bank?",
+        "What is my company name?",
+        "What are my manager's skills?",
+        "What are my team's goals?",
+        "What is my brother's current project?",
+        "What are my sister's projects?",
+        "我的宠物叫什么名字？",
+        "我妈妈的名字是什么？",
+        "我朋友的职业是什么？",
+    ],
+)
+def test_a_field_word_that_belongs_to_something_else_does_not_read_the_owner_field(agent, question):
+    db, _, brain = agent
+    add(db, "identity.name", "Alex Example")
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.skills", "Python and data analysis")
+    add(db, "goals.reading", "Read twelve books")
+    add(db, "projects.current", "Orchid Demo")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("What is my name?", "Alex Example"),
+        ("What is my full name?", "Alex Example"),
+        ("Do you remember my name?", "Alex Example"),
+        ("Does my manager know my name?", "Alex Example"),
+        ("What is my current role?", "Staff engineer"),
+        ("What is my job title?", "Staff engineer"),
+        ("What is my role on the team?", "Staff engineer"),
+        ("Which programming skills do I have?", "Python and data analysis"),
+        ("What are my main goals for this year?", "Read twelve books"),
+        ("What is the name of my current project?", "Orchid Demo"),
+        ("My current project", "Orchid Demo"),
+        ("我的名字是什么", "Alex Example"),
+        ("我叫什么名字？", "Alex Example"),
+        ("我现在的职业是什么？", "Staff engineer"),
+        ("我的项目是什么？", "Orchid Demo"),
+    ],
+)
+def test_a_qualified_field_word_still_reads_the_owner_field(agent, question, value):
+    db, _, brain = agent
+    add(db, "identity.name", "Alex Example")
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.skills", "Python and data analysis")
+    add(db, "goals.reading", "Read twelve books")
+    add(db, "projects.current", "Orchid Demo")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known" and value in answer.answer
+    assert all(claim.verdict == "verified" for claim in answer.claims)
+
+
+def _preferences(db):
+    add(db, "preferences.editor", "Prefers Vim for editing", kind="preference")
+    add(db, "preferences.coffee", "Flat white, no sugar", kind="preference")
+    add(db, "response.style", "Answer concisely", kind="preference")
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("What editor do I prefer?", "Prefers Vim for editing"),
+        ("What is my preferred editor?", "Prefers Vim for editing"),
+        ("Which editor is my favourite?", "Prefers Vim for editing"),
+        ("Do I like Vim?", "Prefers Vim for editing"),
+        ("How do I like my coffee?", "Flat white, no sugar"),
+        ("What is my coffee preference?", "Flat white, no sugar"),
+        ("What is my response style?", "Answer concisely"),
+        ("What is my style?", "Answer concisely"),
+    ],
+)
+def test_a_question_that_asks_for_a_preference_is_answered_with_it(agent, question, value):
+    db, _, brain = agent
+    _preferences(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known"
+    assert [claim.claim.value for claim in answer.claims] == [value]
+    assert all(claim.verdict == "verified" for claim in answer.claims)
+
+
+def test_asking_what_i_prefer_lists_every_preference(agent):
+    db, _, brain = agent
+    _preferences(db)
+    answer = brain.ask(AskRequest(question="What do I prefer?"))
+    assert answer.status == "known" and len(answer.claims) == 3
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Is Vim the best editor?",
+        "Tell me about Vim",
+        "What is Vim like?",
+        "What phone do I prefer?",
+        "What date format does the report use?",
+    ],
+)
+def test_a_preference_is_not_evidence_for_another_question(agent, question):
+    db, _, brain = agent
+    _preferences(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims
+    assert all(item.purpose == "presentation" for item in answer.evidence)
+
+
+def test_the_owner_preference_does_not_answer_for_someone_else(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    _preferences(db)
+    assert brain.ask(AskRequest(question="What editor does Sam prefer?")).status == "unknown"
+    add(db, "preferences.editor", "Prefers Emacs", kind="preference", entity_id=sam["id"])
+    answer = brain.ask(AskRequest(question="What editor does Sam prefer?"))
+    assert [claim.claim.value for claim in answer.claims] == ["Prefers Emacs"]
+
+
+def test_an_uncertain_preference_is_reported_with_its_state(agent):
+    db, _, brain = agent
+    add(db, "preferences.tea", "Oolong", kind="preference", belief="inferred")
+    answer = brain.ask(AskRequest(question="What tea do I prefer?"))
+    assert answer.status == "inferred" and "[inferred]" in answer.answer
+
+
+def _team(db):
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    maya = person(identity, "Maya Example", ["Maya"])
+    made = {}
+    for kind, name, alias in (
+        ("project", "Orchid Demo", "Orchid"),
+        ("organization", "Fictional Harbor", "Harbor"),
+    ):
+        item = identity.add(EntityInput(kind=kind, name=name, aliases=[alias]))
+        identity.confirm(item["id"], 1)
+        made[alias] = item
+    notes = {}
+
+    def relate(source, predicate, target, note):
+        notes[note] = add(db, f"team.note{len(notes)}", note, entity_id=source["id"])
+        edge = identity.relate(
+            RelationshipInput(
+                from_entity_id=source["id"],
+                to_entity_id=target["id"],
+                predicate=predicate,
+                evidence_id=notes[note]["id"],
+            )
+        )
+        identity.confirm(edge["id"], 1, relationship=True)
+        return edge
+
+    relate(alex, "works_on", made["Orchid"], "Builds the retrieval layer")
+    relate(sam, "works_on", made["Orchid"], "Leads design")
+    relate(alex, "works_at", made["Harbor"], "Staff engineer")
+    relate(maya, "mentors", alex, "Mentors on systems design")
+    return identity, notes
+
+
+def _stated(answer):
+    return sorted(
+        claim.claim.value for claim in answer.claims if claim.claim.kind == "relationship"
+    )
+
+
+@pytest.mark.parametrize(
+    "question,expected",
+    [
+        ("Who mentors me?", ["Maya Example — mentors → Alex Example"]),
+        ("Who is my mentor?", ["Maya Example — mentors → Alex Example"]),
+        ("Who works at Fictional Harbor?", ["Alex Example — works_at → Fictional Harbor"]),
+        ("Which organization do I work at?", ["Alex Example — works_at → Fictional Harbor"]),
+        ("What projects do I have?", ["Alex Example — works_on → Orchid Demo"]),
+        ("What are my projects?", ["Alex Example — works_on → Orchid Demo"]),
+        # "Where" asks for a place: the organization answers before the project.
+        ("Where do I work?", ["Alex Example — works_at → Fictional Harbor"]),
+        (
+            "Do I work?",
+            [
+                "Alex Example — works_at → Fictional Harbor",
+                "Alex Example — works_on → Orchid Demo",
+            ],
+        ),
+        (
+            "Who does Sam work with?",
+            ["Alex Example — works_on → Orchid Demo", "Sam Example — works_on → Orchid Demo"],
+        ),
+        (
+            "Who do I work with?",
+            [
+                "Alex Example — works_at → Fictional Harbor",
+                "Alex Example — works_on → Orchid Demo",
+                "Sam Example — works_on → Orchid Demo",
+            ],
+        ),
+    ],
+)
+def test_a_question_reaches_a_relationship_by_its_predicate_or_the_kind_of_its_other_end(
+    agent, question, expected
+):
+    db, _, brain = agent
+    _team(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known" and _stated(answer) == expected
+    assert all(claim.verdict == "verified" for claim in answer.claims)
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Who reports to me?", "Who mentors Sam?", "Who funds Orchid?", "Who do I mentor on Mars?"],
+)
+def test_a_relationship_the_question_does_not_name_is_not_stated(agent, question):
+    db, _, brain = agent
+    _team(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert not _stated(answer)
+
+
+def test_a_relationship_reached_by_its_predicate_keeps_its_evidence_and_privacy_rules(agent):
+    db, _, brain = agent
+    _, notes = _team(db)
+    assert _stated(brain.ask(AskRequest(question="Who mentors me?")))
+    # A historical question has no current relationship to state.
+    past = brain.ask(AskRequest(question="Who mentors me?", as_of="2020-01-01T00:00:00Z"))
+    assert not _stated(past)
+    note = notes["Mentors on systems design"]
+    db.edit(note["id"], Entry(key=note["key"], content="No longer mentoring"), 2)
+    assert not _stated(brain.ask(AskRequest(question="Who mentors me?")))
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("我的家乡在哪里？", "家乡在杭州"),
+        ("我的爱好是什么？", "爱好是徒步和摄影"),
+        ("请问我的家乡是哪儿？", "家乡在杭州"),
+        ("Sam 是谁？", "Leads design"),
+        ("小林是谁？", "大学同学"),
+        ("Sam 的生日是什么时候？", "Birthday is 14 March"),
+    ],
+)
+def test_chinese_question_words_are_not_required_of_a_record(agent, question, value):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    lin = person(identity, "Lin Example", ["小林"])
+    add(db, "profile.hometown", "家乡在杭州")
+    add(db, "profile.hobby", "爱好是徒步和摄影")
+    add(db, "team.role", "Leads design", entity_id=sam["id"])
+    add(db, "contact.birthday", "Birthday is 14 March 生日", entity_id=sam["id"])
+    add(db, "contact.note", "大学同学", entity_id=lin["id"])
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known" and value in answer.answer
+
+
+@pytest.mark.parametrize("question", ["我的母校在哪里？", "我的宠物是什么？", "Jordan 是谁？"])
+def test_a_chinese_question_about_something_unrecorded_stays_unknown(agent, question):
+    db, _, brain = agent
+    add(db, "profile.hometown", "家乡在杭州")
+    add(db, "profile.hobby", "爱好是徒步和摄影")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims
+
+
+def test_an_answer_shows_the_declared_validity_of_a_fact(agent):
+    db, _, brain = agent
+    add(db, "identity.city", "Lives in Berlin", valid_from="2023-05-01T00:00:00Z")
+    add(
+        db,
+        "identity.city",
+        "Lived in Lisbon",
+        valid_from="2019-01-01T00:00:00Z",
+        valid_until="2023-05-01T00:00:00Z",
+    )
+    add(db, "identity.languages", "Speaks English")
+    for question in ("Since when do I live in Berlin?", "How long have I lived in Berlin?"):
+        answer = brain.ask(AskRequest(question=question))
+        assert answer.status == "known"
+        assert "identity.city: Lives in Berlin (valid from 2023-05-01) [memory/" in answer.answer
+        assert "Lisbon" not in answer.answer
+    ended = brain.ask(AskRequest(question="Until when did I live in Lisbon?"))
+    assert ended.status == "outdated"
+    assert "[outdated]: Lived in Lisbon (valid 2019-01-01 to 2023-05-01)" in ended.answer
+    then = brain.ask(AskRequest(question="Where did I live in 2020?"))
+    assert "Lived in Lisbon (valid 2019-01-01 to 2023-05-01)" in then.answer
+    # A record that declares no validity cannot say how long, and nothing is invented.
+    assert brain.ask(AskRequest(question="How long have I spoken English?")).status == "unknown"
+    plain = brain.ask(AskRequest(question="Do I speak English?"))
+    assert plain.status == "known" and "valid" not in plain.answer
+    chinese = brain.ask(AskRequest(question="Since when do I live in Berlin?", locale="zh"))
+    assert "（自 2023-05-01 起有效）" in chinese.answer
+    assert brain.ask(AskRequest(question="How long have I lived in Paris?")).status == "unknown"
+
+
+def test_a_phrase_that_names_a_field_is_not_looked_for_in_other_records(agent):
+    db, _, brain = agent
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.city", "Lives in Berlin")
+    answer = brain.ask(AskRequest(question="What do I do for a living?"))
+    assert [claim.claim.value for claim in answer.claims] == ["Staff engineer"]
+    # The word still finds its record in a question that is about it.
+    assert "Lives in Berlin" in brain.ask(AskRequest(question="Where am I living?")).answer
+    assert brain.ask(AskRequest(question="What does my sister do for a living?")).status == (
+        "unknown"
+    )
+
+
+def test_chinese_field_words_reach_fields_with_english_keys(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    orchid = identity.add(EntityInput(kind="project", name="Orchid Demo", aliases=["Orchid"]))
+    identity.confirm(orchid["id"], 1)
+    add(db, "identity.city", "Lives in Berlin")
+    add(db, "identity.city", "Lives in Porto", entity_id=sam["id"])
+    add(db, "project.status", "In private beta", entity_id=orchid["id"])
+
+    def values(question):
+        return [claim.claim.value for claim in brain.ask(AskRequest(question=question)).claims]
+
+    assert values("我住在哪里？") == ["Lives in Berlin"]
+    assert values("Sam 住在哪里？") == ["Lives in Porto"]
+    assert values("Orchid 的状态是什么？") == ["In private beta"]
+    # Someone else's city or status is not the owner's, and nothing is recorded for them.
+    assert values("我妈妈住在哪里？") == []
+    assert values("Maple 的状态是什么？") == []
+    assert values("我的状态是什么？") == []
+
+
+def test_words_that_name_a_relationship_stand_for_its_predicate(agent):
+    db, _, brain = agent
+    identity, _ = _team(db)
+    lin = person(identity, "Lin Example", ["小林"])
+    note = add(db, "contact.note", "大学同学", entity_id=lin["id"])
+    edge = identity.relate(
+        RelationshipInput(
+            from_entity_id=lin["id"],
+            to_entity_id=identity.owner()["entity_id"],
+            predicate="friend_of",
+            evidence_id=note["id"],
+        )
+    )
+    identity.confirm(edge["id"], 1, relationship=True)
+
+    assert _stated(brain.ask(AskRequest(question="谁是我的朋友？"))) == [
+        "Lin Example — friend_of → Alex Example"
+    ]
+    assert _stated(brain.ask(AskRequest(question="谁是我的导师？"))) == [
+        "Maya Example — mentors → Alex Example"
+    ]
+    colleagues = _stated(brain.ask(AskRequest(question="Who are my colleagues?")))
+    assert "Sam Example — works_on → Orchid Demo" in colleagues
+    assert not any("mentors" in line or "friend_of" in line for line in colleagues)
+    assert "Sam Example — works_on → Orchid Demo" in _stated(
+        brain.ask(AskRequest(question="我的同事是谁？"))
+    )
+    # A word with no reviewed relationship behind it states nothing.
+    assert _stated(brain.ask(AskRequest(question="谁是我的敌人？"))) == []
+    assert _stated(brain.ask(AskRequest(question="Who are Maya's colleagues?"))) == []
+
+
+def test_a_fact_that_declares_its_start_answers_when_did_i_start(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    harbor = identity.add(EntityInput(kind="organization", name="Fictional Harbor"))
+    identity.confirm(harbor["id"], 1)
+    add(
+        db,
+        "identity.role",
+        "Staff engineer at Fictional Harbor",
+        valid_from="2024-02-01T00:00:00Z",
+    )
+    add(db, "identity.club", "Member of the Fictional Rowing club")
+    add(
+        db,
+        "events.class",
+        "Started the pottery class",
+        kind="event",
+        occurred_at="2025-03-04T09:00:00Z",
+    )
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question))
+
+    for question in (
+        "When did I start at Fictional Harbor?",
+        "When did I join Fictional Harbor?",
+    ):
+        answer = ask(question)
+        assert answer.status == "known", question
+        assert "Staff engineer at Fictional Harbor (valid from 2024-02-01)" in answer.answer
+        assert "pottery" not in answer.answer
+    # A dated episode still answers for itself.
+    assert "2025-03-04" in ask("When did I start the pottery class?").answer
+    # A fact with no declared start has no "when", and nothing recorded stays unknown.
+    assert ask("When did I join the Fictional Rowing club?").status == "unknown"
+    assert ask("When did I start at Fictional Maple?").status == "unknown"
+    # Another person's start is not the owner's.
+    assert sam and "2024-02-01" not in ask("When did Sam start at Fictional Harbor?").answer
+
+
+def _reviewed_workspace(db):
+    identity, notes = _team(db)
+    sam = next(item for item in identity.entities() if item["name"] == "Sam Example")
+    return identity, sam, notes
+
+
+def test_a_start_question_is_not_answered_with_another_date(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    person(identity, "Sam Example", ["Sam"])
+    add(db, "identity.role", "Staff engineer at Harbor Labs", valid_from="2024-02-01T00:00:00Z")
+    add(
+        db,
+        "events.marathon",
+        "Ran the Harbor half marathon",
+        kind="event",
+        occurred_at="2025-10-12T09:00:00Z",
+    )
+
+    def ask(question, **options):
+        return brain.ask(AskRequest(question=question, **options))
+
+    started = ask("When did I start at Harbor Labs?")
+    assert "valid from 2024-02-01" in started.answer and "2025-10-12" not in started.answer
+    # An episode that does not say "start" is not when anything started.
+    assert "2025-10-12" not in ask("When did I start at Harbor?").answer
+    assert ask("When did I start?").status == "unknown"
+    # An explicit subject is not replaced by the owner.
+    assert "2024-02-01" not in ask("When did I start at Harbor Labs?", entity_alias="Sam").answer
+    unknown = ask("When did I start at Harbor Labs?", entity_alias="Nobody Known")
+    assert "2024-02-01" not in unknown.answer
+    # After a promotion two dated roles fit, and neither start is known to be the joining.
+    add(
+        db,
+        "identity.role",
+        "Engineer at Harbor Labs",
+        valid_from="2020-01-01T00:00:00Z",
+        valid_until="2024-02-01T00:00:00Z",
+    )
+    joined = ask("When did I join Harbor Labs?")
+    assert "valid from 2024-02-01" not in joined.answer
+    # "Until when" needs a declared end, which the current role does not have.
+    until = ask("Until when was I an engineer at Harbor Labs?")
+    assert "Staff engineer at Harbor Labs (valid from" not in until.answer
+
+
+def test_the_askers_liking_is_not_answered_with_another_persons_preference(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "preferences.editor", "Prefers Emacs", kind="preference", entity_id=sam["id"])
+    answer = brain.ask(AskRequest(question="Do I like Sam?"))
+    assert not any(claim.claim.value == "Prefers Emacs" for claim in answer.claims)
+    assert "Prefers Emacs" in brain.ask(AskRequest(question="What editor does Sam prefer?")).answer
+
+
+@pytest.mark.parametrize("question", ["我在吗", "我是人吗？", "我在"])
+def test_a_single_chinese_character_names_nothing(agent, question):
+    db, _, brain = agent
+    _team(db)
+    add(db, "profile.hometown", "家乡在杭州")
+    add(db, "contact.note", "是个好人")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims
+
+
+def test_a_relationship_is_stated_whichever_way_it_is_stored(agent):
+    db, _, brain = agent
+    identity, _ = _team(db)
+    jo = person(identity, "Jo Example", ["Jo"])
+    note = add(db, "contact.met", "Met at the meetup", entity_id=jo["id"])
+    edge = identity.relate(
+        RelationshipInput(
+            from_entity_id=jo["id"],
+            to_entity_id=identity.owner()["entity_id"],
+            predicate="met",
+            evidence_id=note["id"],
+        )
+    )
+    identity.confirm(edge["id"], 1, relationship=True)
+    # The line states the direction; which end is asked for is not guessed.
+    assert _stated(brain.ask(AskRequest(question="Who did I meet?"))) == [
+        "Jo Example — met → Alex Example"
+    ]
+    assert _stated(brain.ask(AskRequest(question="Who mentors me?"))) == [
+        "Maya Example — mentors → Alex Example"
+    ]
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("What is my friend Sam's job?", "Designer"),
+        ("In my opinion, what is Sam's job?", "Designer"),
+        ("What is my day job?", "Staff engineer"),
+        ("What is my legal name?", "Alex Example"),
+        ("What are my career goals?", "Ship the twin"),
+        ("What are my long-term goals?", "Ship the twin"),
+    ],
+)
+def test_a_modifier_or_a_named_subject_does_not_disown_a_field(agent, question, value):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "job.title", "Designer", entity_id=sam["id"])
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.name", "Alex Example")
+    add(db, "goals.main", "Ship the twin")
+    assert value in brain.ask(AskRequest(question=question)).answer
+    assert brain.ask(AskRequest(question="What is my dog's name?")).status == "unknown"
+
+
+def test_field_words_do_not_change_what_kind_of_field_a_key_is(agent):
+    db, _, brain = agent
+    add(db, "project.status", "Building the retrieval layer")
+    add(db, "identity.city", "Berlin")
+    add(db, "identity.location", "Berlin, Germany")
+    projects = brain.ask(AskRequest(question="What are my projects?"))
+    assert projects.status == "known" and "Building the retrieval layer" in projects.answer
+    city = brain.ask(AskRequest(question="我住在哪里？"))
+    assert city.status == "known" and "identity.city: Berlin" in city.answer
+
+
+def test_a_preference_question_that_names_nobody_is_about_the_owner(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "preferences.editor", "Prefers Vim", kind="preference")
+    add(db, "preferences.editor", "Prefers Emacs", kind="preference", entity_id=sam["id"])
+
+    def values(question):
+        return [claim.claim.value for claim in brain.ask(AskRequest(question=question)).claims]
+
+    assert values("Which editor is preferred?") == ["Prefers Vim"]
+    assert values("What editor do I prefer?") == ["Prefers Vim"]
+    assert values("What editor does Sam prefer?") == ["Prefers Emacs"]
+
+
+def test_where_falls_back_to_projects_when_no_organization_is_reviewed(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    orchid = identity.add(EntityInput(kind="project", name="Orchid Demo"))
+    identity.confirm(orchid["id"], 1)
+    note = add(db, "project.role", "Builds the retrieval layer", entity_id=alex["id"])
+    edge = identity.relate(
+        RelationshipInput(
+            from_entity_id=alex["id"],
+            to_entity_id=orchid["id"],
+            predicate="works_on",
+            evidence_id=note["id"],
+        )
+    )
+    identity.confirm(edge["id"], 1, relationship=True)
+    assert _stated(brain.ask(AskRequest(question="Where do I work?"))) == [
+        "Alex Example — works_on → Orchid Demo"
+    ]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the name of Sam's dog?",
+        "What is Sam's dog's name?",
+        "What is my dog's name? Sam wants to know.",
+        "Does Sam know my dog's name?",
+        "What is the job of Sam's wife?",
+        "What is my wife's job? Sam asked.",
+        "What is my manager's name at Fictional Harbor?",
+        "What is my birth name?",
+    ],
+)
+def test_a_subject_named_elsewhere_does_not_own_the_field(agent, question):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    harbor = identity.add(EntityInput(kind="organization", name="Fictional Harbor"))
+    identity.confirm(harbor["id"], 1)
+    add(db, "identity.name", "Alex Example")
+    add(db, "job.title", "Designer", entity_id=sam["id"])
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims, answer.answer
+
+
+def test_a_length_is_not_a_validity_and_a_start_needs_one_dated_fact(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    add(db, "profile.commute", "Commute is 45 minutes by train")
+    add(db, "identity.location", "Berlin, Germany")
+    add(
+        db,
+        "identity.role",
+        "Engineer at Harbor Labs",
+        valid_from="2020-01-01T00:00:00Z",
+        valid_until="2030-01-01T00:00:00Z",
+    )
+    add(
+        db,
+        "preferences.lunch",
+        "Prefers the Harbor Labs cafeteria",
+        kind="preference",
+        valid_from="2022-01-01T00:00:00Z",
+    )
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question))
+
+    assert "45 minutes" in ask("How long is my commute?").answer
+    assert "Berlin, Germany" in ask("我住在哪里？").answer
+    # A dated preference that mentions the employer is not a second start.
+    assert "valid 2020-01-01 to" in ask("When did I start at Harbor Labs?").answer
+    assert "valid 2020-01-01 to" in ask("When did I start my job at Harbor Labs?").answer
+    add(
+        db,
+        "identity.role",
+        "Staff engineer at Harbor Labs",
+        valid_from="2030-01-01T00:00:00Z",
+    )
+    # After a promotion no wording of the start question returns the promotion date.
+    for question in (
+        "When did I start at Harbor Labs?",
+        "When did I start my job at Harbor Labs?",
+        "When did I join Harbor Labs as an engineer?",
+    ):
+        assert "(valid " not in ask(question).answer, question
+
+
+def test_answers_the_third_review_found_lost_are_kept(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "job.title", "Product designer", entity_id=sam["id"])
+    add(db, "job.title", "Staff engineer", entity_id=alex["id"])
+    add(db, "profile.car", "有一辆红色的车")
+    add(db, "events.trip", "去了上海", kind="event", occurred_at="2025-04-01T09:00:00Z")
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question)).answer
+
+    # A named subject possesses the field in more than one word order.
+    for question in (
+        "What is the role of Sam?",
+        "What does my friend Sam do for a living?",
+        "My question: what role does Sam have?",
+    ):
+        assert "Product designer" in ask(question), question
+        assert "Staff engineer" not in ask(question), question
+    assert "Staff engineer" in ask("What is Alex's role?")
+    assert "Product designer" not in ask("What is the role of Sam's wife?")
+    # One Chinese character can be the whole topic.
+    assert "红色的车" in ask("我的车")
+    assert "去了上海" in ask("我去了哪里")
+
+
+def test_a_start_question_that_names_only_the_field_means_its_current_value(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    add(
+        db,
+        "identity.role",
+        "Intern at Harbor Labs",
+        valid_from="2018-01-01T00:00:00Z",
+        valid_until="2020-01-01T00:00:00Z",
+    )
+    add(db, "identity.role", "Engineer at Harbor Labs", valid_from="2020-01-01T00:00:00Z")
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question)).answer
+
+    for question in ("When did I start my current job?", "When did I begin my role?"):
+        answer = ask(question)
+        assert "Engineer at Harbor Labs (valid from 2020-01-01)" in answer, question
+        assert "Intern" not in answer
+    # With the employer named, either role may be the start that is meant.
+    assert "(valid " not in ask("When did I start my job at Harbor Labs?")
+    assert "(valid " not in ask("When did I join Harbor Labs?")
+
+
+def test_what_the_fourth_review_found_stays_unanswered(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "job.title", "Product designer", entity_id=sam["id"])
+    add(db, "name", "Samuel R.", entity_id=sam["id"])
+    add(db, "identity.name", "Alex Example")
+    add(db, "profile.hobby", "爱好是下棋")
+    add(
+        db,
+        "identity.role",
+        "Engineer at Harbor Labs",
+        valid_from="2020-01-01T00:00:00Z",
+        valid_until="2024-01-01T00:00:00Z",
+    )
+    add(db, "identity.role", "Staff engineer at Harbor Labs", valid_from="2024-01-01T00:00:00Z")
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question)).answer
+
+    for question in (
+        "What is the role of Sam Example's wife?",
+        "What is the name of Sam Example's company?",
+        "What is the role of Sam and Alex's manager?",
+        "What is the name of Alex Example's dog?",
+        "What is my dog's name? Sam does name tags.",
+        "What is my dog's name? Alex did name him.",
+        "What is my boss's role? Sam did role assignments.",
+        "你好",
+        "我会吗",
+    ):
+        answer = ask(question)
+        for value in ("Product designer", "Samuel R.", "Alex Example", "engineer", "下棋"):
+            assert value not in answer.replace(question, ""), (question, answer)
+    # "my old job" and "my first job" do not mean the current one.
+    for question in ("When did I start my old job?", "When did I start my first job?"):
+        assert "(valid from 2024" not in ask(question), question
+    assert "Staff engineer at Harbor Labs (valid from 2024-01-01)" in ask(
+        "When did I start my current job?"
+    )
+    assert "Product designer" in ask("What is the role of Sam Example?")
+    assert "Product designer" in ask("What does Sam do for a living?")

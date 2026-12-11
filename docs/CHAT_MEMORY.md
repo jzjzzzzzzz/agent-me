@@ -92,6 +92,17 @@ Private chat now distinguishes two forms of recall:
   from dated events and decisions, each with its declared date, in the same scope and with the
   same provider rule as the questions above. A time question that no record is about stays an
   ordinary chat question, so Markdown search or an authorized provider can still answer it.
+- **Questions about relationships:** "Who mentors me?", "What are my projects?" and "What is my
+  relationship with Maya?" are answered locally from
+  [reviewed relationships](PERSONAL_RETRIEVAL.md#time-and-relationships), each with its evidence
+  record, and are never sent to a provider. A relationship with a sensitive end or sensitive
+  evidence needs the per-request sensitive opt-in, and one whose evidence changed after review is
+  not stated. The answer holds relationships and your own matching records: a record about someone
+  else that also matches the question is outside what chat reads and is left out. With a project selected as the memory
+  scope, chat keeps to that project and does not use this route. A question that no reviewed
+  relationship answers stays an ordinary chat question.
+  The lookup is a second local retrieval (about 50 ms at 1,000 records and 250 ms at 5,000 on a
+  laptop), and it is skipped when the workspace has no reviewed relationship.
 - **Other questions:** punctuation and the words that frame a question, such as `what`,
   `do you know` and `am I`, are removed before lexical coverage is scored. Personal retrieval and
   public Markdown search remove the same words. Regular English inflections are folded, so
@@ -207,12 +218,18 @@ grounded, or one of these known misses starts to pass:
 - "Do I bake sourdough bread at weekends?": only `sourdough` and `bread` match exactly.
 
 An English word that only names a record's kind is met by a record of that kind: `decide` and
-`choose` by a decision, `prefer` by a preference, `happen` by an event, and by a fact stored under
+`choose` by a decision, `prefer` and `favorite` by a preference (and `like`, `love` or `enjoy`
+after "I", as in "Do I like Vim?"), `happen` by an event, and by a fact stored under
 `decisions.`, `preferences.` or `events.`. "What did I decide about storage?" then finds
 `decisions.storage: Chose SQLite ...`, which never says "decide", and "Why did I choose SQLite?"
 is answered on both paths. The rest of the question must still match: "What did I decide about
 pricing?" finds nothing there. A question with nothing else in it, "What did I decide?", lists
 the decisions.
+
+In a Chinese question, question words (什么, 哪里, 谁, 怎么, 多少) and filler characters are set
+aside on both paths, and every remaining character must be in the record: 我的家乡在哪里 finds
+`profile.hometown: 家乡在杭州`, while 我喜欢喝什么酒 does not find a record about tea. A question left with only
+one common function character (在, 有, 人, 好, 会 and similar), such as 我在吗 or 你好, names no topic and finds nothing; 我的车 still finds a record about 车.
 
 Regular folding cannot reach an irregular form, so owner records also read a
 [list of irregular English forms](../backend/app/text.py) as the word they inflect: `ran` as `run`,

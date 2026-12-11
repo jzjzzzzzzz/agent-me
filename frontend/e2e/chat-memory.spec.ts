@@ -63,3 +63,26 @@ test("owner can create a pending memory from an exact historical quote", async (
     { kind: "preference", key: "project.update_style", status: "pending", content: "visual project updates" },
   ]);
 });
+
+test("private chat states a reviewed relationship locally", async ({ page, ownerApi }) => {
+  const entity = async (data: Record<string, unknown>) => {
+    const pending = await post(ownerApi, "/identity/entities", data);
+    return post(ownerApi, `/identity/entities/${pending.id}/confirm`, { expected_revision: pending.revision });
+  };
+  const alex = await entity({ kind: "person", name: "Alex Example" });
+  const maya = await entity({ kind: "person", name: "Maya Example" });
+  await post(ownerApi, "/identity/owner", { entity_id: alex.id });
+  const note = await post(ownerApi, "/entries", { key: "team.mentor", content: "Mentors on systems design", entity_id: maya.id });
+  await post(ownerApi, `/entries/${note.id}/confirm`, { expected_revision: note.revision });
+  const edge = await post(ownerApi, "/identity/relationships", { from_entity_id: maya.id, to_entity_id: alex.id, predicate: "mentors", evidence_id: note.id });
+  await post(ownerApi, `/identity/relationships/${edge.id}/confirm`, { expected_revision: edge.revision });
+
+  await unlock(page);
+  await page.getByRole("button", { name: "Close review workbench", exact: true }).click();
+  const workspace = page.getByRole("region", { name: "Private workspace", exact: true });
+  await workspace.getByLabel("Private question", { exact: true }).fill("Who mentors me?");
+  await workspace.getByRole("button", { name: "Send", exact: true }).click();
+  const answer = workspace.locator(".private-history article").last();
+  await expect(answer).toContainText("Maya Example — mentors → Alex Example");
+  await expect(answer).toContainText("relationship/");
+});

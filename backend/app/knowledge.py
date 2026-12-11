@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterator
 from collections.abc import Set as AbstractSet
@@ -10,11 +11,13 @@ from pathlib import Path
 from threading import RLock
 
 from .text import (
+    HAN_FILLERS,
     IRREGULAR_FORMS,
     QUESTION_STOP_WORDS,
     fold_inflection,
     normalized_tokens,
     token_spans,
+    without_han_question_words,
 )
 
 _ATX_HEADING = re.compile(r"^\s{0,3}(?P<marks>#{1,6})\s+(?P<text>.+?)(?:\s+#+)?$")
@@ -123,6 +126,9 @@ class TermMatching:
     # Owner records: a listed irregular form counts as the word it inflects, so "run"
     # meets "Ran a half marathon". See ``IRREGULAR_FORMS``.
     irregular_forms: bool = False
+    # Owner records: Chinese question words (什么, 哪里, 谁) and filler characters (我, 的,
+    # 是) frame a question and are not required of a record.
+    han_question_words: bool = False
 
     def exact_terms(self, value: str) -> set[str]:
         """Return the terms of a question, paragraph or record without folding."""
@@ -169,6 +175,7 @@ RECORD_MATCHING = TermMatching(
     exact_partial_matches=True,
     kind_words=True,
     irregular_forms=True,
+    han_question_words=True,
 )
 
 
@@ -179,9 +186,22 @@ KIND_WORDS = {
         "decide decides decided deciding decision decisions "
         "choose chooses chose chosen choosing choice choices"
     ),
-    "preference": "prefer prefers preferred preference preferences",
+    "preference": (
+        "prefer prefers preferred preference preferences favorite favorites favourite favourites"
+    ),
     "event": "event events happen happens happened",
 }
+
+
+# "Do I like Vim?" asks for a preference; "What is Berlin like?" does not. These words name
+# the preference kind only after a first-person subject.
+_LIKING_WORDS = "like love enjoy"
+# The terms of a question that names nothing a record could contain.
+_NO_TOPIC = frozenset({"\x00"})
+_HAN_FUNCTION = frozenset(
+    "在有人好会要对不和一上下大小是的也都就还很个这那能可来说看想把被让给与或但而"
+)
+_LIKING = re.compile(r"(?<!\w)(?:i|we)\s+(?:\w+\s+)?(?:like|love|enjoy)(?!\w)")
 
 
 def record_kind(kind: str, key: str) -> str:
@@ -196,25 +216,52 @@ class RecordQuery:
 
     exact: frozenset[str]
     folded: frozenset[str]
+    # The question says "I like", "I love" or "I enjoy", which asks for a preference.
+    liking: bool = False
 
     @classmethod
     def of(cls, question: str, matching: TermMatching) -> RecordQuery:
-        return cls(frozenset(matching.exact_terms(question)), frozenset(matching.terms(question)))
+        liking = bool(_LIKING.search(unicodedata.normalize("NFKC", question).casefold()))
+        if matching.han_question_words:
+            question = without_han_question_words(question)
+        query = cls(
+            frozenset(matching.exact_terms(question)),
+            frozenset(matching.terms(question)),
+            liking,
+        )
+        if not matching.han_question_words:
+            return query
+        query = query.minus(HAN_FILLERS)
+        if len(query.folded) == 1 and query.folded <= _HAN_FUNCTION:
+            # 在, 有 or 人 left alone of 我在吗 is part of many words and names no topic;
+            # 车 left of 我的车 does.
+            # The question still asked for something, so it keeps a term no record has
+            # rather than becoming an empty question, which lists what is known.
+            return cls(_NO_TOPIC, _NO_TOPIC, liking)
+        return query
 
     def minus(self, terms: AbstractSet[str]) -> RecordQuery:
         """Drop the same terms from both forms, such as filler characters."""
-        return RecordQuery(self.exact - terms, self.folded - terms)
+        return RecordQuery(self.exact - terms, self.folded - terms, self.liking)
 
     def without(self, value: str, matching: TermMatching) -> RecordQuery:
         """Drop the terms of an alias or field word, compared in the same form."""
         return RecordQuery(
-            self.exact - matching.exact_terms(value), self.folded - matching.terms(value)
+            self.exact - matching.exact_terms(value),
+            self.folded - matching.terms(value),
+            self.liking,
         )
 
     def for_kind(self, kind: str, matching: TermMatching) -> RecordQuery:
         """The question as put to one kind of record: words that only name that kind are met."""
         words = KIND_WORDS.get(kind) if matching.kind_words else None
+        if words and kind == "preference" and self.liking:
+            words += " " + _LIKING_WORDS
         return self.without(words, matching) if words else self
+
+    def names(self, kind: str, matching: TermMatching) -> bool:
+        """Whether the question uses a word for this kind: "prefer", or "like" after "I"."""
+        return self.for_kind(kind, matching).folded != self.folded
 
     def asks_only_for(self, kind: str, matching: TermMatching) -> bool:
         """Whether nothing is left once the kind is named: "What did I decide?"."""
@@ -227,6 +274,12 @@ class RecordQuery:
             return 1.0, folded
         if matching.exact_partial_matches:
             exact = self.exact & matching.exact_terms(record)
+            if matching.han_question_words and any(
+                len(term) == 1 and "\u3400" <= term <= "\u9fff" for term in self.exact - exact
+            ):
+                # Each Chinese character is a term, so one that is missing is another
+                # word: 喜欢喝什么酒 does not ask about 喜欢喝乌龙茶.
+                return 0.0, exact
             return len(exact) / max(len(self.exact), 1), exact
         return len(folded) / max(len(self.folded), 1), folded
 
