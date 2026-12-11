@@ -16,11 +16,20 @@ from .memory import Store
 from .memory_models import TemporalQuery
 from .memory_time import overlaps, utc
 from .retrieval_models import AskRequest, PersonalEvidence, RetrievalResult
+from .text import HAN_FILLERS
 
 MAX_UNLINKED = 20
 
 # Qualifiers that select a field's current value rather than name what to look for.
 _FIELD_QUALIFIERS = "current preferred favorite today"
+# Words that ask for dated records themselves. What is left of a timeline question names
+# the episode: "When did I launch the beta?" asks about "launch beta".
+_TIMELINE_WORDS = "timeline history happen happens happened 时间线 历史 何时 什么时候 发生 做"
+# Words that ask to be shown the list. They count only when nothing else is asked, so
+# "Give me my full timeline" lists every episode and "When did I give the talk?" names one.
+_LISTING_WORDS = "show list display see view give all full whole entire complete everything"
+_LISTING_HAN = frozenset("列出查看全部所有")
+_YEAR = re.compile(r"\b(?:in|during|year)\s+((?:19|20)\d{2})\b|(?<!\d)((?:19|20)\d{2})年")
 
 
 def conflicting_intervals(group):
@@ -122,7 +131,20 @@ def route_intent(request: AskRequest, *, accountable: bool = True):
             "谁负责",
             "认识",
         ),
-        "timeline": ("timeline", "history", "when did", "时间线", "历史", "何时", "什么时候"),
+        "timeline": (
+            "timeline",
+            "history",
+            "when did",
+            "when was",
+            "when were",
+            "what happened",
+            "时间线",
+            "历史",
+            "何时",
+            "什么时候",
+            "发生了什么",
+            "做了什么",
+        ),
         "projects": ("my projects", "current project", "我的项目", "正在做", "working on"),
     }
     for intent, values in phrases.items():
@@ -272,24 +294,29 @@ class PersonalRetriever:
                 self, request, intent, lambda inner: self._retrieve(inner, accountable=False)
             )
         temporal_blocked = False
+        # The words that named a period select the window; a record need not repeat them.
+        period = ""
         if not any((request.as_of, request.known_at, request.since, request.until)):
             text = canonical_alias(request.question)
-            year_matches = re.findall(
-                r"\b(?:in|during|year)\s+((?:19|20)\d{2})\b|(?<!\d)((?:19|20)\d{2})年", text
+            named = list(_YEAR.finditer(text))
+            years = [match[1] or match[2] for match in named]
+            relative = next(
+                (word for word in ("last year", "去年", "yesterday", "昨天") if word in text), None
             )
-            years = [left or right for left, right in year_matches]
             now = datetime.now(UTC)
             if len(set(years)) > 1:
                 temporal_blocked = True
-            elif years or "last year" in text or "去年" in text:
+            elif years or relative in {"last year", "去年"}:
                 year = int(years[0]) if years else now.year - 1
+                period = " ".join(match[0] for match in named) if years else relative
                 request = request.model_copy(
                     update={
                         "since": datetime(year, 1, 1, tzinfo=UTC),
                         "until": datetime(year + 1, 1, 1, tzinfo=UTC),
                     }
                 )
-            elif "yesterday" in text or "昨天" in text:
+            elif relative:
+                period = relative
                 start = (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
                 request = request.model_copy(
                     update={"since": start, "until": start + timedelta(days=1)}
@@ -336,7 +363,24 @@ class PersonalRetriever:
         for item_id in subjects:
             for alias in [entities[item_id]["name"], *entities[item_id]["aliases"]]:
                 query = query.without(alias, self.matching)
+        if period:
+            # "在" is the "in" of "在 2025年"; English "in" is already a framing word.
+            query = query.without(period + " 在", self.matching)
         tokens = query.folded
+        if (
+            request.intent == "auto"
+            and intent == "recall"
+            and not tokens
+            and (request.since or request.until)
+        ):
+            # Only a period is asked about: "What did I do in 2025?" lists its episodes.
+            intent = "timeline"
+        if intent == "timeline":
+            query = query.without(_TIMELINE_WORDS, self.matching).minus(HAN_FILLERS)
+        # "What is my timeline?" lists every episode; "When did I launch the beta?" names one.
+        listing = intent == "timeline" and not (
+            query.without(_LISTING_WORDS, self.matching).minus(_LISTING_HAN).folded
+        )
         residual = set(tokens)
         for facet in facets:
             for word in _FACETS[facet]:
@@ -419,8 +463,12 @@ class PersonalRetriever:
                         )
                     )
                 )
-                or (intent == "timeline" and item["category"] == "episodic")
-                or (item["entity_id"] in subjects and not tokens)
+                or (
+                    intent == "timeline"
+                    and item["category"] == "episodic"
+                    and (listing or coverage >= 0.75)
+                )
+                or (item["entity_id"] in subjects and not tokens and intent != "timeline")
             )
             purpose = (
                 "answer"
@@ -489,6 +537,14 @@ class PersonalRetriever:
                         reasons=["intent"],
                     )
                 )
+        if asks_when and any(item.kind == "episode_time" for item in candidates):
+            # A dated episode answers "when"; an undated record on the same words is context.
+            candidates = [
+                item.model_copy(update={"purpose": "context"})
+                if item.kind == "memory_value" and item.purpose == "answer"
+                else item
+                for item in candidates
+            ]
         # Resolve relationship backing in O(1), rather than scanning every memory per edge.
         selected_by_id = (
             {row["record"]["id"]: row["record"] for row in selected}
@@ -626,11 +682,13 @@ class PersonalRetriever:
             for item in candidates
         ]
         trace.append(dict(stage="conflicts", outcome="completed", count=len(disputed)))
+        # Among equally relevant episodes the most recent comes first and is kept first.
         candidates.sort(
             key=lambda item: (
                 item.purpose != "answer",
                 item.belief != "known",
                 -item.score,
+                -(utc(item.occurred_at).timestamp() if item.occurred_at else float("-inf")),
                 item.path,
             )
         )

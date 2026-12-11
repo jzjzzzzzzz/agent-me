@@ -10,6 +10,7 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
    timeline/relationships. Callers can specify the intent instead of relying on bounded heuristics.
    "Who am I" asks for the profile only where no word follows it in its clause, so "Who am I?" and
    "OK, who am I?" answer with the owner's profile, while "Who am I mentoring?" is a recall question.
+   "When did", "When was", "What happened" and "timeline" or "history" ask for the timeline.
    Questions about the records themselves, such as "Where did that come from?" or "What are you
    uncertain about?", take one of five [accountability](ACCOUNTABILITY.md) routes instead.
 2. Resolve an explicit ID/alias or a detected confirmed entity mention. Ambiguous aliases require
@@ -88,8 +89,25 @@ recognizes English `in/during/year YYYY`, Chinese `YYYY年`, `last year`/`去年
 calendar windows. Multiple different implicit years require explicit bounds; complex expressions should
 use the typed controls instead of relying on a guess.
 
-Declared `occurred_at`, not learning time, answers "when" questions. An undated episode may be returned
-as context, but it cannot fabricate the event date. Distinct episodes/windows are not mistaken for a
+The words that select a period are not also required of a record. "Where did I work in 2023?" looks
+for "work" among the records valid in 2023, and a question that names only a period, such as "What did
+I do in 2025?" or "What happened last year?", lists that period's events and decisions.
+
+Declared `occurred_at`, not learning time, answers "when" questions. A "when" question names its
+episode: with the framing words and any period set aside, an event or decision is used only when it
+covers the rest of the question by the lexical rule in step 3. "When did I launch the beta?" is
+answered with the date of the beta launch and the record's text. "When did I buy a bicycle?" is
+`unknown` when no such episode is recorded; it is never answered with the dates of other episodes.
+An undated episode may be returned as context, and the answer then says that the matching record has
+no declared date; it cannot fabricate one. When a dated episode answers, an undated record on the same
+words is context. A timeline question that names nothing, such as "What is my timeline?", "Show my
+full history" or "What happened?", lists every episode in scope, newest first, each with its date.
+
+The match is lexical. A reworded question ("When did I complete the demo?" for "Finished the demo"),
+an irregular form ("run" for "Ran") or a question in another language than the record finds nothing;
+ask with the record's words or its key, or pass `since`/`until`.
+
+Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
 triples are excluded from historical/window claims; dated ingested memories can supply historical evidence.
 
@@ -154,12 +172,15 @@ included in version-8 private export, not in public profile or public Q&A.
 make evaluate-retrieval
 ```
 
-Expected: `RETRIEVAL_EVAL 16/16 passed`. Cases include bilingual/synonym support beyond lexical overlap,
+Expected: `RETRIEVAL_EVAL 20/20 passed`. Cases include bilingual/synonym support beyond lexical overlap,
 profile and preference fidelity, unsupported questions, temporal/current projects, absent learning history,
-known/unknown episode time, sensitive opt-in, relationship retrieval/deletion, ambiguity, semantic-field
-conflicts and injection-as-data. Tests additionally cover namespace collisions, budgets, forged claims,
+known/unknown episode time, a "when" question that names one of several episodes, one that names an
+unrecorded episode, period-only and period-qualified questions, sensitive opt-in, relationship
+retrieval/deletion, ambiguity, semantic-field conflicts and injection-as-data. Tests additionally cover
+namespace collisions, budgets, forged claims,
 live deletion, confidence filters, owner scoping, API/CLI behavior and absence of provider calls.
-The suite contains positive and negative cases; disabling field support is tested to make it fail.
+The suite contains positive and negative cases; disabling field support, or letting a "when" question
+list every episode again, is tested to make it fail.
 
 `make evaluate-private-matching` asks personal retrieval and private chat recall the same 39 labeled
 questions about inflected and reworded owner records, against the exact-word rule each used before.

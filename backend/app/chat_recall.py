@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .knowledge import RECORD_MATCHING, Document, Match, RecordQuery, TermMatching, record_kind
+from .text import HAN_FILLERS
 
 
 @dataclass(frozen=True)
@@ -153,7 +154,6 @@ _DEFAULTS = frozenset(
         "conversation.preference",
     }
 )
-_HAN_FILL = frozenset("的了吗嗎呢吧是我你他她它们們啊呀")
 _HAN_RUNS = re.compile(r"[\u3400-\u9fff]+")
 _MIN_COVERAGE = 0.75
 
@@ -188,7 +188,7 @@ def _han_pairs(text):
         run[index : index + 2]
         for run in _HAN_RUNS.findall(text)
         for index in range(len(run) - 1)
-        if all(char not in _HAN_FILL for char in run[index : index + 2])
+        if all(char not in HAN_FILLERS for char in run[index : index + 2])
     }
 
 
@@ -257,7 +257,7 @@ def rank_chat(
             field.name,
         )
     text = canonical_key(question)
-    query = RecordQuery.of(text, matching).minus(_HAN_FILL)
+    query = RecordQuery.of(text, matching).minus(HAN_FILLERS)
     pairs = _han_pairs(text)
     preferences = []
     facts = []
