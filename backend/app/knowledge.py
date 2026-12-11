@@ -198,6 +198,7 @@ KIND_WORDS = {
 _LIKING_WORDS = "like love enjoy"
 # The terms of a question that names nothing a record could contain.
 _NO_TOPIC = frozenset({"\x00"})
+_HAN_FUNCTION = frozenset("在有人")
 _LIKING = re.compile(r"(?<!\w)(?:i|we)\s+(?:\w+\s+)?(?:like|love|enjoy)(?!\w)")
 
 
@@ -229,8 +230,9 @@ class RecordQuery:
         if not matching.han_question_words:
             return query
         query = query.minus(HAN_FILLERS)
-        if len(query.folded) == 1 and all("\u3400" <= term <= "\u9fff" for term in query.folded):
-            # One Chinese character left of 我在吗 is part of many words and names no topic.
+        if len(query.folded) == 1 and query.folded <= _HAN_FUNCTION:
+            # 在, 有 or 人 left alone of 我在吗 is part of many words and names no topic;
+            # 车 left of 我的车 does.
             # The question still asked for something, so it keeps a term no record has
             # rather than becoming an empty question, which lists what is known.
             return cls(_NO_TOPIC, _NO_TOPIC, liking)

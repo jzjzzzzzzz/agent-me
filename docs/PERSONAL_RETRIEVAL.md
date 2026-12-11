@@ -140,7 +140,8 @@ record even when it is also a known organization, unless the request names anoth
 dated episode answers only when it says "start" itself, and a fact with no declared start is not
 offered as an answer to "when". When several dated facts fit, such as a role before and after a
 promotion, none of their start dates is known to be the one asked for, and the start reading
-answers nothing. In the same way "how long have I …" and "since when" need a declared start,
+answers nothing. The exception is a question that names only the field ("When did I start my
+current job?"): it means the field's current value, so the one current record answers. In the same way "how long have I …" and "since when" need a declared start,
 and "until when" needs a declared end; "How long is my commute?" asks for a length and is an
 ordinary question.
 

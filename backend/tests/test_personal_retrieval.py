@@ -1431,3 +1431,58 @@ def test_a_length_is_not_a_validity_and_a_start_needs_one_dated_fact(agent):
         "When did I join Harbor Labs as an engineer?",
     ):
         assert "(valid " not in ask(question).answer, question
+
+
+def test_answers_the_third_review_found_lost_are_kept(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "job.title", "Product designer", entity_id=sam["id"])
+    add(db, "job.title", "Staff engineer", entity_id=alex["id"])
+    add(db, "profile.car", "有一辆红色的车")
+    add(db, "events.trip", "去了上海", kind="event", occurred_at="2025-04-01T09:00:00Z")
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question)).answer
+
+    # A named subject possesses the field in more than one word order.
+    for question in (
+        "What is the role of Sam?",
+        "What does my friend Sam do for a living?",
+        "My question: what role does Sam have?",
+    ):
+        assert "Product designer" in ask(question), question
+        assert "Staff engineer" not in ask(question), question
+    assert "Staff engineer" in ask("What is Alex's role?")
+    assert "Product designer" not in ask("What is the role of Sam's wife?")
+    # One Chinese character can be the whole topic.
+    assert "红色的车" in ask("我的车")
+    assert "去了上海" in ask("我去了哪里")
+
+
+def test_a_start_question_that_names_only_the_field_means_its_current_value(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    add(
+        db,
+        "identity.role",
+        "Intern at Harbor Labs",
+        valid_from="2018-01-01T00:00:00Z",
+        valid_until="2020-01-01T00:00:00Z",
+    )
+    add(db, "identity.role", "Engineer at Harbor Labs", valid_from="2020-01-01T00:00:00Z")
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question)).answer
+
+    for question in ("When did I start my current job?", "When did I begin my role?"):
+        answer = ask(question)
+        assert "Engineer at Harbor Labs (valid from 2020-01-01)" in answer, question
+        assert "Intern" not in answer
+    # With the employer named, either role may be the start that is meant.
+    assert "(valid " not in ask("When did I start my job at Harbor Labs?")
+    assert "(valid " not in ask("When did I join Harbor Labs?")
