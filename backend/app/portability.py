@@ -97,7 +97,11 @@ def histories(current, history):
         raise MemoryInputError("Snapshot latest revisions must exactly match current records")
 
 
-_MAX_INTEGER = 2**63 - 2  # SQLite stores 64-bit integers, and a revision is incremented.
+_MAX_INTEGER = 2**62  # SQLite stores 64-bit integers; revisions are incremented later.
+# The times the workspace converts to UTC; a task's `due_at` is stored as written.
+_UTC_TIMES = frozenset(
+    {"created_at", "updated_at", "forgotten_at", "valid_from", "valid_until", "occurred_at"}
+)
 
 
 def _storable(value, key=""):
@@ -111,7 +115,7 @@ def _storable(value, key=""):
     elif isinstance(value, int) and not isinstance(value, bool):
         if abs(value) > _MAX_INTEGER:
             raise MemoryInputError("Snapshot numbers must fit a 64-bit integer")
-    elif isinstance(value, str) and key.endswith(("_at", "_from", "_until")):
+    elif isinstance(value, str) and key in _UTC_TIMES:
         try:
             at = datetime.fromisoformat(value)
         except ValueError:

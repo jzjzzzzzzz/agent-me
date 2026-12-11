@@ -112,7 +112,8 @@ class OwnerControl:
     def _source_targets(db, source_id, *, descendants=False):
         targets = {
             row[0]
-            for row in db.execute("SELECT memory_id FROM origins WHERE source_id=?", (source_id,))
+            for table in ("origins", "source_lineage")
+            for row in db.execute(f"SELECT memory_id FROM {table} WHERE source_id=?", (source_id,))
         }
         targets.update(
             row[0]
@@ -153,6 +154,7 @@ class OwnerControl:
             for item_id in targets:
                 self.store._delete(db, item_id)
         db.execute("DELETE FROM origins WHERE source_id=?", (source_id,))
+        db.execute("DELETE FROM source_lineage WHERE source_id=?", (source_id,))
         db.execute(
             "DELETE FROM ingestion_runs WHERE json_extract(run_json,'$.source_id')=?",
             (source_id,),
@@ -188,6 +190,7 @@ class OwnerControl:
             for table in (*DATA_TABLES, "audit_events", "memory_digests"):
                 counts[table] = db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                 db.execute(f"DELETE FROM {table}")
+            db.execute("DELETE FROM source_lineage")
             db.execute("DELETE FROM workspace")
             new_owner = uuid4().hex
             db.executemany(

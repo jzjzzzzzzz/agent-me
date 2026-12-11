@@ -14,7 +14,7 @@ from app.memory import (
     MemoryPermissionDenied,
     Store,
 )
-from app.memory_models import IngestionInput, MemoryExport, SourceInput
+from app.memory_models import Entry, IngestionInput, MemoryExport, SourceInput
 from app.owner_control import OwnerControl
 from app.owner_models import WorkspacePurge
 from app.portability import PortableMemory
@@ -262,3 +262,23 @@ def test_import_preview_rejects_what_apply_could_not_store(tmp_path):
         target.preview(edge)
 
     assert target.preview(snapshot)["digest"]
+
+
+def test_source_lineage_survives_a_deleted_middle_copy_and_stays_exportable(tmp_path):
+    db = Store(str(tmp_path / "source"))
+    learning, source_id, original = source_memory(db)
+    db.confirm(original, [], 1)
+    middle = db.restore(original, 1)
+    last = db.restore(middle["id"], 1)
+    db.edit(last["id"], Entry(kind="fact", key="project", content="FictionalOrchid, edited"), 1)
+    db.delete(middle["id"])
+    db.delete(original)
+
+    # The kept copy was edited, and the workspace's own export still imports.
+    snapshot = json.loads(json.dumps(db.export()))
+    assert PortableMemory(Store(str(tmp_path / "target"))).preview(snapshot)["digest"]
+
+    current = next(item for item in learning.sources() if item["id"] == source_id)
+    result = OwnerControl(db).delete_source(source_id, current["revision"], forget_memories=True)
+    assert result["forgotten_memories"] == 1
+    assert db.entries(True) == []
