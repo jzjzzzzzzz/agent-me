@@ -281,3 +281,41 @@ async def test_a_chat_question_no_relationship_answers_stays_an_ordinary_questio
         reply = await post(question)
         assert "personal" not in reply, question
     assert "Lives in Berlin" in (await post("Where do I live?"))["answer"]
+
+
+async def test_chat_relationship_answers_carry_no_other_records(chat, no_provider):
+    from app.identity import IdentityStore
+    from app.memory_models import EntityInput, RelationshipInput
+
+    db, post = chat
+    identity = IdentityStore(db)
+
+    def entity(kind, name, **options):
+        item = identity.add(EntityInput(kind=kind, name=name, **options))
+        identity.confirm(item["id"], 1)
+        return item
+
+    alex = entity("person", "Alex Example")
+    identity.bind_owner(alex["id"])
+    sam = entity("person", "Sam Example", aliases=["Sam"])
+    orchid = entity("project", "Orchid Demo", aliases=["Orchid"])
+    cedar = entity("project", "Cedar Notes", aliases=["Cedar"])
+    role = add(db, "team.role", "Sam works on Orchid design", entity_id=sam["id"])
+    add(db, "work.notes", "Sam asked to work fewer hours", entity_id=sam["id"])
+    edge = identity.relate(
+        RelationshipInput(
+            from_entity_id=sam["id"],
+            to_entity_id=orchid["id"],
+            predicate="works_on",
+            evidence_id=role["id"],
+        )
+    )
+    identity.confirm(edge["id"], 1, relationship=True)
+
+    reply = await post("Does Sam work on Orchid?", allow_provider=True)
+    assert "Sam Example — works_on → Orchid Demo" in reply["answer"]
+    # Records about someone else are outside what chat reads, even when they match.
+    assert "fewer hours" not in str(reply) and "Orchid design" not in str(reply)
+    # A chat scoped to another project keeps to that project.
+    scoped = await post("Who works on Orchid?", project_id=cedar["id"])
+    assert "personal" not in scoped and "works_on" not in str(scoped)

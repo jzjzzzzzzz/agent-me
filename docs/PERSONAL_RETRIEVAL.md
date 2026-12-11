@@ -136,8 +136,12 @@ compute a duration, and a record without declared validity shows none.
 "When did I start at Fictional Harbor?" and "When did I join …?" are answered the same way: a
 fact that covers the rest of the question and declares when it began is the answer, with its
 start date. The question is about the owner, so the employer is read as a word of the owner's
-record even when it is also a known organization. A dated episode still answers for itself, and
-a fact with no declared start is not offered as an answer to "when".
+record even when it is also a known organization, unless the request names another subject. A
+dated episode answers only when it says "start" itself, and a fact with no declared start is not
+offered as an answer to "when". When several dated facts fit, such as a role before and after a
+promotion, none of their start dates is known to be the one asked for, and the start reading
+answers nothing. In the same way "how long" and "since when" need a declared start, and "until
+when" needs a declared end.
 
 Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
@@ -152,8 +156,10 @@ its other end, or the kind of its other end. "Who mentors me?" and "Who is my me
 `mentors`, "Who are my friends?" meets `friend_of`, "Where do I work?" meets `works_at` and
 `works_on`, and "What projects do I have?" meets every relationship to a project. When such a
 question says "with" ("Who do I work with?"), the relationships of others to the same target with
-the same predicate are stated too, so the answer shows who shares the project. Each line is a
-reviewed relationship; no new one is derived. Predicates are English identifiers, so a Chinese
+the same predicate are stated too, so the answer shows who shares the project. "Who do I mentor?" asks for the
+other end, so it is not answered by who mentors the subject. A Chinese kind word (项目, 公司) is
+met as a whole word, never by one of its characters. Each line is a reviewed relationship; no new
+one is derived. Predicates are English identifiers, so a Chinese
 question reaches them only through a routed phrase (谁参与, 关系, 我的项目).
 
 Current relationships are owner-reviewed edges with fresh confirmed memory evidence and confirmed
