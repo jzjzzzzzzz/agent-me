@@ -97,3 +97,67 @@ def test_the_provider_request_ignores_a_proxy_from_the_environment(monkeypatch):
         )
 
     assert seen == {"trust_env": False}
+
+
+def test_retention_and_live_records_are_not_treated_as_forgotten_text(tmp_path):
+    db = Store(str(tmp_path))
+    learning = LearningPipeline(db)
+    source = approved_source(learning)
+    text = "fact role: Fictional engineer"
+    old = learning.ingest(
+        source,
+        IngestionInput(
+            content=text, valid_from="2020-01-01T00:00:00Z", valid_until="2024-01-01T00:00:00Z"
+        ),
+    )["items"][0]["memory_id"]
+    live = learning.ingest(source, IngestionInput(content=text, valid_from="2025-01-01T00:00:00Z"))
+    db.confirm(old, [], 1)
+    db.confirm(live["items"][0]["memory_id"], [], 1)
+
+    # Removing a record without the owner forgetting its text, as retention does.
+    with db.connect() as connection:
+        db._delete(connection, old)
+    later = learning.ingest(
+        approved_source(learning, "Fictional other"),
+        IngestionInput(content=text, valid_from="2027-01-01T00:00:00Z"),
+    )
+    assert [item["outcome"] for item in later["items"]] == ["created"]
+
+    # The owner forgetting the newest one leaves the live record known when restated.
+    db.delete(later["items"][0]["memory_id"])
+    restated = learning.ingest(
+        approved_source(learning, "Fictional third"),
+        IngestionInput(content=text, valid_from="2025-01-01T00:00:00Z"),
+    )
+    assert [item["outcome"] for item in restated["items"]] == ["known"]
+
+
+def test_an_unnamed_conflict_is_still_reported_before_strict_review(tmp_path):
+    from app.memory import MemoryConflict
+
+    db = Store(str(tmp_path))
+    learning = LearningPipeline(db)
+    LearningPolicyManager(db).configure(LearningPolicy(require_revision_labels=["sensitive"]), 1)
+    old = db.add(Entry(key="health.note", content="Fictional value", sensitivity="sensitive"))
+    db.confirm(old["id"], [], 1)
+    new = learning.ingest(
+        approved_source(learning), IngestionInput(content="fact health.note: Fictional other")
+    )["items"][0]["memory_id"]
+
+    with pytest.raises(MemoryConflict) as raised:
+        db.confirm(new, [], 1)
+    assert list(raised.value.conflicts) == [old["id"]]
+    with pytest.raises(MemoryPermissionDenied):
+        db.confirm(new, [old["id"]], 1)
+    assert db.confirm(new, [old["id"]], 1, raised.value.conflicts)["status"] == "confirmed"
+
+
+def test_relabelling_a_sensitive_memory_by_edit_does_not_skip_strict_review(tmp_path):
+    db = Store(str(tmp_path))
+    LearningPolicyManager(db).configure(LearningPolicy(require_revision_labels=["sensitive"]), 1)
+    old = db.add(Entry(key="health.note", content="Fictional value", sensitivity="sensitive"))
+    db.confirm(old["id"], [], 1)
+    db.edit(old["id"], Entry(key="health.note", content="Fictional other", sensitivity="public"))
+
+    with pytest.raises(MemoryPermissionDenied):
+        db.confirm(old["id"], [])

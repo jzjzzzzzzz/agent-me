@@ -152,7 +152,7 @@ class OwnerControl:
         targets = self._source_targets(db, source_id, descendants=forget_memories)
         if forget_memories:
             for item_id in targets:
-                self.store._delete(db, item_id)
+                self.store._delete(db, item_id, forget_text=True)
         db.execute("DELETE FROM origins WHERE source_id=?", (source_id,))
         db.execute("DELETE FROM source_lineage WHERE source_id=?", (source_id,))
         db.execute(

@@ -34,7 +34,8 @@ original text. This policy is an explicit boundary, not automatic PII/identity c
 
 All confirmations remain owner operations. A strict label/key rule additionally requires
 `expected_revision` and, when replacing conflicts, a complete `replace_revisions` map. The rule also applies when a memory
-being replaced, or its entity, carries such a label.
+being replaced, or this record's own last confirmed value, carries such a label; a client that
+has not named the conflicts yet still receives them as a 409 first.
 Current subject sensitivity is included even if it increased after memory creation.
 Existing default revision-optional clients retain compatibility until the owner opts into
 these stronger review rules.

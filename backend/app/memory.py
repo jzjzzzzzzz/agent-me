@@ -546,27 +546,47 @@ class Store:
 
             policy = learning_settings(db)["policy"]
             labels = {item["sensitivity"], entity["sensitivity"] if entity else "public"}
-            conflict_revisions = self._conflicts(db, dict(item))
-            conflicts = list(conflict_revisions)
-            # Replacing a sensitive memory is reviewed as strictly as confirming one.
-            for conflict_id in conflicts:
-                replaced = db.execute(
-                    "SELECT sensitivity,entity_id FROM entries WHERE id=?", (conflict_id,)
-                ).fetchone()
-                bound = self._entity(db, replaced["entity_id"]) if replaced else None
-                if replaced:
-                    labels.update(
-                        {replaced["sensitivity"], bound["sensitivity"] if bound else "public"}
-                    )
-            strict_review = bool(labels & set(policy["require_revision_labels"])) or matches_prefix(
+            strict = set(policy["require_revision_labels"])
+            strict_review = bool(labels & strict) or matches_prefix(
                 item["key"], policy["require_revision_key_prefixes"]
             )
+            conflict_revisions = self._conflicts(db, dict(item))
+            conflicts = list(conflict_revisions)
+            # What this confirmation replaces is reviewed as strictly as what it confirms:
+            # the conflicting memories, and this record's own last confirmed value, which an
+            # edit may have relabelled.
+            replaced = {
+                row[0]
+                for row in db.execute(
+                    "SELECT sensitivity FROM entries WHERE id IN "
+                    f"({','.join('?' for _ in conflicts)})",
+                    conflicts,
+                )
+            } | {
+                row[0]
+                for row in db.execute(
+                    "SELECT sensitivity FROM revisions WHERE id=? AND status='confirmed' "
+                    "ORDER BY revision DESC LIMIT 1",
+                    (entry_id,),
+                )
+            }
+            strict_replacement = not strict_review and bool(replaced & strict)
             if strict_review and expected_revision is None:
                 raise MemoryPermissionDenied("Learning policy requires revision-bound owner review")
             if strict_review and conflicts and replace_revisions is None:
                 raise MemoryPermissionDenied(
                     "Learning policy requires revision-bound replacement review"
                 )
+            if strict_replacement and set(conflicts) == set(replace_ids):
+                # A client that has not seen the conflicts yet still gets them, below.
+                if expected_revision is None:
+                    raise MemoryPermissionDenied(
+                        "Learning policy requires revision-bound owner review"
+                    )
+                if conflicts and replace_revisions is None:
+                    raise MemoryPermissionDenied(
+                        "Learning policy requires revision-bound replacement review"
+                    )
             if set(conflicts) != set(replace_ids):
                 raise MemoryConflict(
                     "Confirm replacement of conflicting memories", conflicts=conflict_revisions
@@ -601,19 +621,28 @@ class Store:
                     raise MemoryNotFound("Memory not found")
                 if item["revision"] != expected_revision:
                     raise MemoryConflict("Memory changed; refresh before deleting")
-            self._delete(db, entry_id)
+            self._delete(db, entry_id, forget_text=True)
         return {"deleted": True}
 
     @staticmethod
-    def _delete(db, entry_id):
+    def _delete(db, entry_id, *, forget_text=False):
+        """Remove a memory. `forget_text` is the owner forgetting what it says.
+
+        Retention and entity deletion remove a record without the owner having forgotten
+        its text, so they keep only the exact digest.
+        """
         now = datetime.now(UTC).isoformat()
         for row in db.execute("SELECT * FROM revisions WHERE id=?", (entry_id,)).fetchall():
-            # The digest without its time and entity qualifiers is kept too, so the same text
-            # is not learned again with a different date or binding.
-            for digest in (
-                record_digest(dict(row)),
-                memory_digest(row["kind"], row["key"], row["content"]),
-            ):
+            digests = [record_digest(dict(row))]
+            if forget_text:
+                # Without its dates, so the same text about the same subject is not learned
+                # again for another period.
+                digests.append(
+                    memory_digest(
+                        row["kind"], row["key"], row["content"], entity_id=row["entity_id"]
+                    )
+                )
+            for digest in digests:
                 db.execute("INSERT OR REPLACE INTO forgotten VALUES (?,?)", (digest, now))
             if row["source"].startswith("turn:"):
                 db.execute(
