@@ -133,6 +133,12 @@ when" and "how long" are framing, so "Since when do I live in Berlin?" and "How 
 in Berlin?" find that record and its date. The answer states the declared dates; it does not
 compute a duration, and a record without declared validity shows none.
 
+"When did I start at Fictional Harbor?" and "When did I join …?" are answered the same way: a
+fact that covers the rest of the question and declares when it began is the answer, with its
+start date. The question is about the owner, so the employer is read as a word of the owner's
+record even when it is also a known organization. A dated episode still answers for itself, and
+a fact with no declared start is not offered as an answer to "when".
+
 Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
 triples are excluded from historical/window claims; dated ingested memories can supply historical evidence.
@@ -234,21 +240,20 @@ reported, not required, but answering one with other evidence fails.
 | Category | Direct answered | Unsupported answered | Reworded answered (reported) |
 | --- | ---: | ---: | ---: |
 | factual | 16/16 | 0/8 | 2/2 |
-| temporal | 11/11 | 0/3 | 0/3 |
+| temporal | 11/11 | 0/3 | 1/3 |
 | preference | 14/14 | 0/4 | 0/2 |
 | project | 9/9 | 0/3 | 1/2 |
 | relationship | 11/11 | 0/3 | 2/2 |
-| all | 61/61 | 0/21 | 5/11 |
+| all | 61/61 | 0/21 | 6/11 |
 
 The first measurement answered 31 of the 61 direct questions and 6 of the 21 unsupported ones;
 the script's history records each cause as it was fixed. The gate passes when every case has its
 recorded outcome: a miss is listed in the script with its cause, and the gate fails when a listed
 miss starts to pass or an unlisted case fails. What remains:
 
-- Six of the eleven reworded questions are not answered. Matching is lexical: a synonym ("How
+- Five of the eleven reworded questions are not answered. Matching is lexical: a synonym ("How
   do I take my coffee?"), a Chinese question about an English record's content (我喜欢用什么编辑器
-  for "Prefers Vim for editing"), "When did I start at Fictional Harbor?" for a role that only
-  declares its validity, or an inference ("Is Cedar still active?" for "Paused since autumn")
+  for "Prefers Vim for editing"), or an inference ("Is Cedar still active?" for "Paused since autumn")
   finds nothing.
 - The five that are answered rest on short word lists, not on understanding. "For a living" and
   the Chinese words 住在 and 状态 name the role, city and status fields, whose keys are English.

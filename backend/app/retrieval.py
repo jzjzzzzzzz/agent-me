@@ -44,6 +44,10 @@ _HAN_PREFERENCE_WORDS = ("喜欢", "喜歡", "偏好", "偏爱", "偏愛", "最�
 # the answer shows the record's declared validity.
 _VALIDITY_QUESTION = re.compile(r"(?<!\w)(?:since when|until when|how long)(?!\w)")
 _VALIDITY_WORDS = "since until long"
+# "When did I start at Harbor?" asks when a fact began to hold, which its validity declares.
+_START_QUESTION = re.compile(r"(?<!\w)when did\b.*?\b(?:start|begin|join)(?!\w)")
+_OWNER_START = re.compile(r"(?<!\w)when did i\b.*?\b(?:start|begin|join)(?!\w)")
+_START_WORDS = "start begin join"
 _YEAR = re.compile(r"\b(?:in|during|year)\s+((?:19|20)\d{2})\b|(?<!\d)((?:19|20)\d{2})年")
 
 
@@ -417,6 +421,15 @@ class PersonalRetriever:
             ),
         ]
         owner = self.identity.owner()["entity_id"]
+        # "When did I start at Harbor?" asks about the owner; Harbor is a word of the owner's
+        # record, not whose record it is.
+        if (
+            request.entity_id is None
+            and not ambiguity
+            and owner in entities
+            and _OWNER_START.search(canonical_alias(request.question))
+        ):
+            subjects = [owner]
         blocked_owner = scoped and not subjects and owner is not None and owner not in entities
         if (
             temporal_blocked
@@ -454,6 +467,9 @@ class PersonalRetriever:
         if _VALIDITY_QUESTION.search(text):
             # "Since when do I live in Berlin?" asks for the validity of "live in Berlin".
             query = query.without(_VALIDITY_WORDS, self.matching)
+        asks_start = bool(_START_QUESTION.search(text))
+        if asks_start:
+            query = query.without(_START_WORDS, self.matching)
         if period:
             # "在" is the "in" of "在 2025年"; English "in" is already a framing word.
             query = query.without(period + " 在", self.matching)
@@ -576,6 +592,8 @@ class PersonalRetriever:
                     and (listing or coverage >= 0.75)
                 )
                 or (item["entity_id"] in subjects and not tokens and intent != "timeline")
+                # A fact that declares when it began answers "When did I start ...?".
+                or (asks_start and bool(item["valid_from"]) and coverage >= 0.75)
             )
             purpose = (
                 "answer"
@@ -584,6 +602,14 @@ class PersonalRetriever:
                 if item["kind"] == "preference" and selected_item["effective_belief"] == "known"
                 else None
             )
+            if (
+                asks_start
+                and purpose == "answer"
+                and not item["valid_from"]
+                and item["category"] != "episodic"
+            ):
+                # Without a declared start the record cannot say when it began.
+                purpose = None
             if purpose is None:
                 continue
             if item["kind"] == "preference" and intent != "preferences":
