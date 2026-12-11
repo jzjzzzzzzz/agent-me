@@ -215,17 +215,26 @@ def _subject_owns(text, phrase, names):
     """
     qualifiers = "|".join(_OWN_QUALIFIERS.split())
     han = any("\u3400" <= char <= "\u9fff" for char in phrase)
+    field = re.escape(phrase) + ("" if han else r"(?!\w)")
     for name in names:
-        pattern = (
+        subject = r"(?<!\w)" + re.escape(canonical_alias(name))
+        patterns = (
+            # "Sam's current job", "Sam 的状态", "what does Sam do for a living"
+            subject + r"(?:['’]s)?\s*的?\s*(?:(?:" + qualifiers + r"|do|does|did)\s+)*" + field,
+            # "the role of Sam", but not "the role of Sam's wife"
             r"(?<!\w)"
+            + field
+            + r"\s+of\s+"
             + re.escape(canonical_alias(name))
-            + r"(?:['’]s)?\s*的?\s*(?:(?:"
-            + qualifiers
-            + r")\s+)*"
-            + re.escape(phrase)
-            + ("" if han else r"(?!\w)")
+            + r"(?!['’]s)(?!\w)",
+            # "what role does Sam have"
+            r"(?<!\w)"
+            + field
+            + r"\s+(?:do|does|did)\s+"
+            + re.escape(canonical_alias(name))
+            + r"(?!['’]s)(?!\w)",
         )
-        if re.search(pattern, text):
+        if any(re.search(pattern, text) for pattern in patterns):
             return True
     return False
 
@@ -496,7 +505,6 @@ class PersonalRetriever:
         named_subjects = [
             alias
             for item_id in subjects
-            if item_id != owner
             for alias in [entities[item_id]["name"], *entities[item_id]["aliases"]]
         ]
         facets = {
@@ -572,6 +580,10 @@ class PersonalRetriever:
             for facet in facets:
                 for word in _FACETS[facet]:
                     start_query = start_query.without(word, self.matching)
+            if facets:
+                start_query = start_query.without(
+                    _OWN_QUALIFIERS + " his her their its", self.matching
+                )
         started = []
         asks_when = intent == "timeline" and (
             bool(re.search(r"\bwhen\b", text)) or "何时" in text or "什么时候" in text
@@ -740,7 +752,12 @@ class PersonalRetriever:
             )
             score = min(1.0, max(coverage, 0.9 if field_match else 0.85 if intentional else 0.1))
             if starts and purpose == "answer":
-                started.append(f"memory/{item['id']}@{item['revision']}")
+                started.append(
+                    (
+                        f"memory/{item['id']}@{item['revision']}",
+                        selected_item["effective_belief"] == "known",
+                    )
+                )
             candidates.append(
                 evidence(
                     kind="memory_value",
@@ -784,7 +801,12 @@ class PersonalRetriever:
         if len(started) > 1:
             # Several dated facts fit, such as a role before and after a promotion, so none
             # of their start dates is known to be the one asked for.
-            candidates = [item for item in candidates if item.path not in started]
+            # "When did I start my role?" names only the field, so its current value is
+            # meant; with the employer named, the earliest role there may be the answer.
+            current = [path for path, known in started if known]
+            kept = set(current) if len(current) == 1 and not start_query.folded else set()
+            dropped = {path for path, _ in started} - kept
+            candidates = [item for item in candidates if item.path not in dropped]
         if asks_when and any(item.kind == "episode_time" for item in candidates):
             # A dated episode answers "when"; an undated record on the same words is context.
             candidates = [

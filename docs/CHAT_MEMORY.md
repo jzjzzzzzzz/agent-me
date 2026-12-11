@@ -228,8 +228,8 @@ the decisions.
 
 In a Chinese question, question words (什么, 哪里, 谁, 怎么, 多少) and filler characters are set
 aside on both paths, and every remaining character must be in the record: 我的家乡在哪里 finds
-`profile.hometown: 家乡在杭州`, while 我喜欢喝什么酒 does not find a record about tea. A question left with a single
-character, such as 我在吗, names no topic and finds nothing.
+`profile.hometown: 家乡在杭州`, while 我喜欢喝什么酒 does not find a record about tea. A question left with only
+在, 有 or 人, such as 我在吗, names no topic and finds nothing; 我的车 still finds a record about 车.
 
 Regular folding cannot reach an irregular form, so owner records also read a
 [list of irregular English forms](../backend/app/text.py) as the word they inflect: `ran` as `run`,
