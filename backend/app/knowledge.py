@@ -195,13 +195,16 @@ KIND_WORDS = {
 
 # "Do I like Vim?" asks for a preference; "What is Berlin like?" does not. These words name
 # the preference kind only after a first-person subject.
-_LIKING_WORDS = "like love enjoy"
+_LIKING_WORDS = "like love enjoy take"
 # The terms of a question that names nothing a record could contain.
 _NO_TOPIC = frozenset({"\x00"})
 _HAN_FUNCTION = frozenset(
     "在有人好会要对不和一上下大小是的也都就还很个这那能可来说看想把被让给与或但而"
 )
-_LIKING = re.compile(r"(?<!\w)(?:i|we)\s+(?:\w+\s+)?(?:like|love|enjoy)(?!\w)")
+# "How do I take my coffee?" asks how it is liked, as "I like" does.
+_LIKING = re.compile(
+    r"(?<!\w)(?:i|we)\s+(?:(?:\w+\s+)?(?:like|love|enjoy)|take\s+(?:my|our))(?!\w)"
+)
 
 
 def record_kind(kind: str, key: str) -> str:

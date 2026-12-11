@@ -1409,6 +1409,66 @@
         "role-now"
       ],
       "basis": "a modifier before the field word leaves the field the owner's"
+    },
+    {
+      "id": "preference-unsupported-take-topic",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "How do I take my medication?",
+      "expect": [],
+      "basis": "no preference mentions medication"
+    },
+    {
+      "id": "preference-unsupported-take-place",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "Where do I take my dog?",
+      "expect": [],
+      "basis": "taking something somewhere is not how it is liked, and no record mentions a dog"
+    },
+    {
+      "id": "project-unsupported-active-unknown",
+      "category": "project",
+      "phrasing": "unsupported",
+      "question": "Is Maple still active?",
+      "expect": [],
+      "basis": "no project is called Maple; another project's status is not an answer"
+    },
+    {
+      "id": "project-unsupported-active-person",
+      "category": "project",
+      "phrasing": "unsupported",
+      "question": "Is Sam still active?",
+      "expect": [],
+      "basis": "Sam has no status record; a project's status is not Sam's"
+    },
+    {
+      "id": "project-unsupported-active-owner",
+      "category": "project",
+      "phrasing": "unsupported",
+      "question": "Am I still active?",
+      "expect": [],
+      "basis": "the owner has no status record"
+    },
+    {
+      "id": "project-status-running",
+      "category": "project",
+      "phrasing": "direct",
+      "question": "Is Orchid still running?",
+      "expect": [
+        "orchid-status"
+      ],
+      "basis": "asks for the recorded status of the named project"
+    },
+    {
+      "id": "preference-take-coffee-we",
+      "category": "preference",
+      "phrasing": "direct",
+      "question": "How do I take my flat white?",
+      "expect": [
+        "coffee"
+      ],
+      "basis": "'take my' asks how it is liked; the preference says flat white"
     }
   ]
 }
