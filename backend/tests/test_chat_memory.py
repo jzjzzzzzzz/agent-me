@@ -423,3 +423,20 @@ def test_chat_recall_folds_inflections_but_partial_matches_need_exact_words(tmp_
     assert recalled("Do I plan two-week holidays?") == []
     exact_words = replace(RECORD_MATCHING, fold_inflections=False)
     assert recalled("How do I plan projects?", matching=exact_words) == []
+
+
+def test_chat_recall_meets_kind_words_with_records_of_that_kind(tmp_path):
+    db = Store(str(tmp_path / "workspace"))
+    confirm(db, "decisions.storage", "Chose SQLite because local comes first", kind="decision")
+    confirm(db, "decisions.hosting", "Self-host on one small server", kind="decision")
+    confirm(db, "profile.storage", "Keeps camping gear in the garage", kind="fact")
+
+    def keys(question, **options):
+        return sorted(match.document.title for match in db.chat_recall(question, **options).matches)
+
+    assert keys("What did I decide about storage?") == ["decisions.storage"]
+    assert keys("What did I decide about pricing?") == []
+    assert keys("What did I decide?") == ["decisions.hosting", "decisions.storage"]
+    assert keys("What did I decide about camping gear?") == []
+    exact = replace(RECORD_MATCHING, kind_words=False)
+    assert keys("What did I decide about storage?", matching=exact) == []

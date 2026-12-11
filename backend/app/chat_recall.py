@@ -7,7 +7,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
-from .knowledge import RECORD_MATCHING, Document, Match, RecordQuery, TermMatching
+from .knowledge import RECORD_MATCHING, Document, Match, RecordQuery, TermMatching, record_kind
 
 
 @dataclass(frozen=True)
@@ -264,7 +264,12 @@ def rank_chat(
     for row in rows:
         item = row["record"]
         excerpt = f"{item['key']}: {item['content']}"
-        score = _matched_overlap(query, pairs, excerpt, matching)
+        kind = record_kind(item["kind"], item["key"])
+        score = (
+            1.0
+            if query.asks_only_for(kind, matching)
+            else _matched_overlap(query.for_kind(kind, matching), pairs, excerpt, matching)
+        )
         preference = item["kind"] == "preference"
         if score:
             (preferences if preference else facts).append(_match(row, score, "lexical"))

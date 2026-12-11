@@ -110,6 +110,9 @@ class TermMatching:
     # question's exact words, so folding can complete a match but never makes a partial
     # one. "Do I plan two-week holidays?" then misses "Plans projects in two-week cycles".
     exact_partial_matches: bool = False
+    # Owner records: a word that only names a record's kind, such as "decide" for a
+    # decision, is met by a record of that kind. See ``KIND_WORDS``.
+    kind_words: bool = False
 
     def exact_terms(self, value: str) -> set[str]:
         """Return the terms of a question, paragraph or record without folding."""
@@ -152,7 +155,26 @@ RECORD_MATCHING = TermMatching(
     distinctive_support=False,
     heading_context=False,
     exact_partial_matches=True,
+    kind_words=True,
 )
+
+
+# Words that ask for a kind of record instead of describing its content. "What did I decide
+# about storage?" asks for a decision about storage, and a decision rarely says "decide".
+KIND_WORDS = {
+    "decision": (
+        "decide decides decided deciding decision decisions "
+        "choose chooses chose chosen choosing choice choices"
+    ),
+    "preference": "prefer prefers preferred preference preferences",
+    "event": "event events happen happens happened",
+}
+
+
+def record_kind(kind: str, key: str) -> str:
+    """A record's kind, or the kind its conventional key prefix names."""
+    head = key.casefold().split(".", 1)[0].removesuffix("s")
+    return head if kind == "fact" and head in KIND_WORDS else kind
 
 
 @dataclass(frozen=True)
@@ -175,6 +197,15 @@ class RecordQuery:
         return RecordQuery(
             self.exact - matching.exact_terms(value), self.folded - matching.terms(value)
         )
+
+    def for_kind(self, kind: str, matching: TermMatching) -> RecordQuery:
+        """The question as put to one kind of record: words that only name that kind are met."""
+        words = KIND_WORDS.get(kind) if matching.kind_words else None
+        return self.without(words, matching) if words else self
+
+    def asks_only_for(self, kind: str, matching: TermMatching) -> bool:
+        """Whether nothing is left once the kind is named: "What did I decide?"."""
+        return bool(self.folded) and not self.for_kind(kind, matching).folded
 
     def overlap(self, record: str, matching: TermMatching) -> tuple[float, frozenset[str]]:
         """Return the share of the question a record covers, and the terms they share."""

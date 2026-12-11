@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 from . import accountability
 from .identity import IdentityStore, canonical_alias
-from .knowledge import RECORD_MATCHING, KnowledgeBase, RecordQuery, TermMatching
+from .knowledge import RECORD_MATCHING, KnowledgeBase, RecordQuery, TermMatching, record_kind
 from .memory import Store
 from .memory_models import TemporalQuery
 from .memory_time import overlaps, utc
@@ -376,6 +376,14 @@ class PersonalRetriever:
                 ):
                     continue
                 selected_item = {**selected_item, "effective_belief": item["belief"]}
+            record_text = item["key"] + " " + item["content"]
+            kind = record_kind(item["kind"], item["key"])
+            # A word that only names the record's kind ("decide") is met by that kind.
+            coverage = (
+                1.0
+                if query.asks_only_for(kind, self.matching)
+                else query.for_kind(kind, self.matching).overlap(record_text, self.matching)[0]
+            )
             owner_unbound = item["entity_id"] is None and (
                 self.unbound_is_owner
                 or item["key"].casefold().startswith(_OWNER_PREFIXES)
@@ -389,11 +397,7 @@ class PersonalRetriever:
                     if (
                         item["entity_id"] is None
                         and subjects in ([], [owner])
-                        and (
-                            intent == "profile"
-                            or query.overlap(item["key"] + " " + item["content"], self.matching)[0]
-                            >= 0.75
-                        )
+                        and (intent == "profile" or coverage >= 0.75)
                     ):
                         unlinked.add(item["key"])
                     continue
@@ -401,7 +405,6 @@ class PersonalRetriever:
                 if subjects and subjects != [owner] and item["kind"] != "preference":
                     continue
             facet = field_facet(item["key"])
-            coverage, _ = query.overlap(item["key"] + " " + item["content"], self.matching)
             field_match = facet in facets and (scoped or not residual)
             intentional = (
                 (intent == "profile" and (owner_unbound or item["entity_id"] in subjects))
