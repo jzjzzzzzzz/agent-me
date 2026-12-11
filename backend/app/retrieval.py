@@ -103,7 +103,19 @@ _FACETS = {
     "project": ("project", "projects", "项目", "在做", "working on"),
     # Chinese words for a field whose key is English.
     "city": ("住在", "住哪", "居住", "城市"),
-    "status": ("状态", "狀態", "进展", "進展"),
+    # "Is Cedar still active?" asks for the recorded status, whatever it says.
+    "status": (
+        "状态",
+        "狀態",
+        "进展",
+        "進展",
+        "still active",
+        "still running",
+        "still ongoing",
+        "still going",
+        "still paused",
+        "still on hold",
+    ),
 }
 _KEYS = {
     "name": {"identity.name", "profile.name", "name", "display.name"},

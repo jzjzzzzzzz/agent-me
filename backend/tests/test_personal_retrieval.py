@@ -1532,3 +1532,29 @@ def test_what_the_fourth_review_found_stays_unanswered(agent):
     )
     assert "Product designer" in ask("What is the role of Sam Example?")
     assert "Product designer" in ask("What does Sam do for a living?")
+
+
+def test_idioms_for_a_preference_and_a_status_are_read_as_such(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    cedar = identity.add(EntityInput(kind="project", name="Fictional Cedar", aliases=["Cedar"]))
+    cedar = identity.confirm(cedar["id"], 1)
+    add(db, "preferences.coffee", "Flat white, no sugar", kind="preference")
+    add(db, "project.status", "Paused since autumn", entity_id=cedar["id"])
+    add(db, "events.walk", "Took the dog to the fictional park")
+
+    def ask(question):
+        return brain.ask(AskRequest(question=question))
+
+    assert "Flat white, no sugar" in ask("How do I take my coffee?").answer
+    assert "Paused since autumn" in ask("Is Cedar still active?").answer
+    for question in (
+        "How do I take my medication?",
+        "Where do I take my dog?",
+        "Is Maple still active?",
+        "Am I still active?",
+    ):
+        answer = ask(question)
+        assert "Flat white" not in answer.answer and "Paused" not in answer.answer, question
