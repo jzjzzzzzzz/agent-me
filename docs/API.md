@@ -199,7 +199,7 @@ Clients should branch on `code`, not on the human-readable `detail` text:
 | Normalized question exceeds `MAX_QUESTION_CHARS` | `/api/v1/chat`, `/api/v1/collaborate` | `question_too_large` |
 | Aggregate history content exceeds `MAX_HISTORY_CHARS` | `/api/v1/chat` | `history_too_large` |
 
-Malformed request schemas, unknown fields, invalid roles, and blank strings continue to use FastAPI's standard HTTP `422` validation response rather than these size-limit codes.
+Malformed request schemas, unknown fields, invalid roles, and blank strings return HTTP `422` with FastAPI's `detail` list of `loc`, `msg` and `type` rather than these size-limit codes. The submitted value is not echoed, at most 20 errors are listed (`errors_truncated` says when more exist), and a private route answers `404` (disabled) or `401` (no valid token) before any validation error.
 
 
 ## Provider failures

@@ -32,6 +32,11 @@ def _answer_content(response_body: bytes, max_answer_chars: int) -> str:
         raise ProviderError("provider_response_invalid") from error
     if not isinstance(content, str) or not content.strip():
         raise ProviderError("provider_response_invalid")
+    try:
+        content.encode("utf-8")
+    except UnicodeEncodeError:
+        # An unpaired surrogate cannot be stored or returned.
+        raise ProviderError("provider_response_invalid") from None
     if len(content) > max_answer_chars:
         raise ProviderError("provider_response_too_large")
     return content
@@ -111,7 +116,8 @@ async def request_completion(
             else "provider_request_failed"
         )
         raise ProviderError(code) from None
-    except httpx.RequestError:
+    except (httpx.RequestError, httpx.InvalidURL, UnicodeError):
+        # Including an endpoint that is not a URL and a key that cannot be sent as a header.
         raise ProviderError("provider_unavailable") from None
 
     return _answer_content(response_body, settings.max_answer_chars)
