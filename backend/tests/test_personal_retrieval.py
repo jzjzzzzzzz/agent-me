@@ -1093,3 +1093,57 @@ def test_a_phrase_that_names_a_field_is_not_looked_for_in_other_records(agent):
     assert brain.ask(AskRequest(question="What does my sister do for a living?")).status == (
         "unknown"
     )
+
+
+def test_chinese_field_words_reach_fields_with_english_keys(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    orchid = identity.add(EntityInput(kind="project", name="Orchid Demo", aliases=["Orchid"]))
+    identity.confirm(orchid["id"], 1)
+    add(db, "identity.city", "Lives in Berlin")
+    add(db, "identity.city", "Lives in Porto", entity_id=sam["id"])
+    add(db, "project.status", "In private beta", entity_id=orchid["id"])
+
+    def values(question):
+        return [claim.claim.value for claim in brain.ask(AskRequest(question=question)).claims]
+
+    assert values("我住在哪里？") == ["Lives in Berlin"]
+    assert values("Sam 住在哪里？") == ["Lives in Porto"]
+    assert values("Orchid 的状态是什么？") == ["In private beta"]
+    # Someone else's city or status is not the owner's, and nothing is recorded for them.
+    assert values("我妈妈住在哪里？") == []
+    assert values("Maple 的状态是什么？") == []
+    assert values("我的状态是什么？") == []
+
+
+def test_words_that_name_a_relationship_stand_for_its_predicate(agent):
+    db, _, brain = agent
+    identity, _ = _team(db)
+    lin = person(identity, "Lin Example", ["小林"])
+    note = add(db, "contact.note", "大学同学", entity_id=lin["id"])
+    edge = identity.relate(
+        RelationshipInput(
+            from_entity_id=lin["id"],
+            to_entity_id=identity.owner()["entity_id"],
+            predicate="friend_of",
+            evidence_id=note["id"],
+        )
+    )
+    identity.confirm(edge["id"], 1, relationship=True)
+
+    assert _stated(brain.ask(AskRequest(question="谁是我的朋友？"))) == [
+        "Lin Example — friend_of → Alex Example"
+    ]
+    assert _stated(brain.ask(AskRequest(question="谁是我的导师？"))) == [
+        "Maya Example — mentors → Alex Example"
+    ]
+    colleagues = _stated(brain.ask(AskRequest(question="Who are my colleagues?")))
+    assert "Sam Example — works_on → Orchid Demo" in colleagues
+    assert not any("mentors" in line or "friend_of" in line for line in colleagues)
+    assert "Sam Example — works_on → Orchid Demo" in _stated(
+        brain.ask(AskRequest(question="我的同事是谁？"))
+    )
+    # A word with no reviewed relationship behind it states nothing.
+    assert _stated(brain.ask(AskRequest(question="谁是我的敌人？"))) == []
+    assert _stated(brain.ask(AskRequest(question="Who are Maya's colleagues?"))) == []
