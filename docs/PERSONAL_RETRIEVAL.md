@@ -140,8 +140,9 @@ record even when it is also a known organization, unless the request names anoth
 dated episode answers only when it says "start" itself, and a fact with no declared start is not
 offered as an answer to "when". When several dated facts fit, such as a role before and after a
 promotion, none of their start dates is known to be the one asked for, and the start reading
-answers nothing. In the same way "how long" and "since when" need a declared start, and "until
-when" needs a declared end.
+answers nothing. In the same way "how long have I …" and "since when" need a declared start,
+and "until when" needs a declared end; "How long is my commute?" asks for a length and is an
+ordinary question.
 
 Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
@@ -158,8 +159,9 @@ its other end, or the kind of its other end. "Who mentors me?" and "Who is my me
 question says "with" ("Who do I work with?"), the relationships of others to the same target with
 the same predicate are stated too, so the answer shows who shares the project. "Where do I work?" asks for a
 place, so an organization answers before a project that meets the same word, and the project is
-stated only when no organization is. "Who do I mentor?" asks for the
-other end, so it is not answered by who mentors the subject. A Chinese kind word (项目, 公司) is
+stated only when no organization is. Each line states its direction;
+which end a question asks for is not guessed, because "Who did I meet?" is true of a
+relationship stored either way, so "Who do I mentor?" also shows who mentors the subject. A Chinese kind word (项目, 公司) is
 met as a whole word, never by one of its characters. Each line is a reviewed relationship; no new
 one is derived. Predicates are English identifiers, so a Chinese
 question reaches them only through a routed phrase (谁参与, 关系, 我的项目).

@@ -314,6 +314,21 @@ async def test_chat_relationship_answers_carry_no_other_records(chat, no_provide
 
     reply = await post("Does Sam work on Orchid?", allow_provider=True)
     assert "Sam Example — works_on → Orchid Demo" in reply["answer"]
+    # The owner's own matching record stays; chat reads those.
+    add(db, "projects.side", "Building a fictional garden planner")
+    own = add(db, "project.role", "Builds the retrieval layer", entity_id=alex["id"])
+    mine = identity.relate(
+        RelationshipInput(
+            from_entity_id=alex["id"],
+            to_entity_id=orchid["id"],
+            predicate="works_on",
+            evidence_id=own["id"],
+        )
+    )
+    identity.confirm(mine["id"], 1, relationship=True)
+    projects = await post("What are my projects?", allow_provider=True)
+    assert "garden planner" in projects["answer"]
+    assert "Alex Example — works_on → Orchid Demo" in projects["answer"]
     # Records about someone else are outside what chat reads, even when they match.
     assert "fewer hours" not in str(reply) and "Orchid design" not in str(reply)
     # A chat scoped to another project keeps to that project.

@@ -36,8 +36,6 @@ _HAN_KIND_WORDS = {
     "event": ("活动", "活動"),
     "idea": ("想法",),
 }
-# "Who do I mentor?" asks for the other end of a relationship the subject is the source of.
-_ASKS_OBJECTS = re.compile(r"(?<!\w)who(?:m)? (?:do|does|did)(?!\w)")
 
 # Qualifiers that select a field's current value rather than name what to look for.
 _FIELD_QUALIFIERS = "current preferred favorite today"
@@ -54,6 +52,9 @@ _HAN_PREFERENCE_WORDS = ("喜欢", "喜歡", "偏好", "偏爱", "偏愛", "最�
 # the answer shows the record's declared validity.
 _VALIDITY_QUESTION = re.compile(r"(?<!\w)(?:since when|until when|how long)(?!\w)")
 _VALIDITY_WORDS = "since until long"
+# Of those, the ones a record can answer only with the date it declares. "How long is my
+# commute?" asks for a length, not for a validity.
+_VALIDITY_DATE = re.compile(r"(?<!\w)(?:since when|until when|how long (?:have|has|had))(?!\w)")
 # "When did I start at Harbor?" asks when a fact began to hold, which its validity declares.
 _START_QUESTION = re.compile(r"(?<!\w)when did\b.*?\b(?:start|begin|join)(?!\w)")
 _OWNER_START = re.compile(r"(?<!\w)when did i\b.*?\b(?:start|begin|join)(?!\w)")
@@ -113,7 +114,7 @@ _KEYS = {
 # Keys a field word of the question points to without changing what kind of field the key
 # is: `project.status` stays a project field.
 _WORD_KEYS = {
-    "city": {"identity.city", "profile.city", "city"},
+    "city": {"identity.city", "profile.city", "city", "identity.location", "profile.location"},
     "status": {"project.status", "projects.status", "status"},
 }
 # Words that name a relationship without saying its predicate. Each stands for the words
@@ -158,8 +159,7 @@ def _contains(text, phrase, *, ends_clause=False):
 _OWN_QUALIFIERS = (
     "current currently present preferred favorite favourite today now main primary full "
     "complete whole real actual exact own top key latest new old first last official "
-    "professional legal given birth day career personal overall general usual default "
-    "long short term"
+    "professional legal day career personal overall general usual long short term"
 )
 _HAN_OWN_QUALIFIERS = (
     "什么",
@@ -195,6 +195,9 @@ def _asker_owns(text, phrase):
         if "我" in before:
             owners.append(before.rindex("我") + 1)
         if not owners:
+            # "Sam's dog's name" is the dog's; "Sam's name" is settled by `_subject_owns`.
+            if before.rstrip().endswith(("'s", "’s")):
+                continue
             return True
         between = before[max(owners) :]
         for word in _HAN_OWN_QUALIFIERS:
@@ -203,6 +206,28 @@ def _asker_owns(text, phrase):
         if not left - HAN_FILLERS:
             return True
     return not mentions
+
+
+def _subject_owns(text, phrase, names):
+    """Whether a named subject possesses the field phrase itself: "Sam's job", "Sam 的状态".
+
+    A subject named elsewhere in the question does not: "What is my dog's name? Sam asked."
+    """
+    qualifiers = "|".join(_OWN_QUALIFIERS.split())
+    han = any("\u3400" <= char <= "\u9fff" for char in phrase)
+    for name in names:
+        pattern = (
+            r"(?<!\w)"
+            + re.escape(canonical_alias(name))
+            + r"(?:['’]s)?\s*的?\s*(?:(?:"
+            + qualifiers
+            + r")\s+)*"
+            + re.escape(phrase)
+            + ("" if han else r"(?!\w)")
+        )
+        if re.search(pattern, text):
+            return True
+    return False
 
 
 def route_intent(request: AskRequest, *, accountable: bool = True):
@@ -468,13 +493,19 @@ class PersonalRetriever:
                 else "unavailable_identity",
             )
         text = canonical_alias(request.question)
+        named_subjects = [
+            alias
+            for item_id in subjects
+            if item_id != owner
+            for alias in [entities[item_id]["name"], *entities[item_id]["aliases"]]
+        ]
         facets = {
             facet
             for facet, words in _FACETS.items()
             if any(
                 _contains(text, word)
                 # "What is my friend Sam's job?" names whose field it is.
-                and (_asker_owns(text, word) or (bool(subjects) and subjects != [owner]))
+                and (_asker_owns(text, word) or _subject_owns(text, word, named_subjects))
                 for word in words
             )
         }
@@ -489,7 +520,7 @@ class PersonalRetriever:
             # "Since when do I live in Berlin?" asks for the validity of "live in Berlin".
             query = query.without(_VALIDITY_WORDS, self.matching)
         asks_start = bool(_START_QUESTION.search(text))
-        asks_validity = _VALIDITY_QUESTION.search(text)
+        asks_validity = _VALIDITY_DATE.search(text)
         if period:
             # "在" is the "in" of "在 2025年"; English "in" is already a framing word.
             query = query.without(period + " 在", self.matching)
@@ -535,6 +566,12 @@ class PersonalRetriever:
         start_query = query.without(_START_WORDS, self.matching) if asks_start else None
         if start_query is not None and not start_query.folded:
             start_query = None
+        if start_query is not None:
+            # "When did I start my job at Harbor?": the field word selects the field and
+            # is not asked of the record's text.
+            for facet in facets:
+                for word in _FACETS[facet]:
+                    start_query = start_query.without(word, self.matching)
         started = []
         asks_when = intent == "timeline" and (
             bool(re.search(r"\bwhen\b", text)) or "何时" in text or "什么时候" in text
@@ -610,8 +647,13 @@ class PersonalRetriever:
                 start_query is not None
                 and item["category"] != "episodic"
                 and bool(item["valid_from"])
-                and start_query.for_kind(kind, self.matching).overlap(record_text, self.matching)[0]
-                >= 0.75
+                and (
+                    start_query.for_kind(kind, self.matching).overlap(record_text, self.matching)[0]
+                    >= 0.75
+                    if start_query.folded
+                    else field_match
+                )
+                and (field_match or not facets)
             )
             intentional = (
                 (intent == "profile" and (owner_unbound or item["entity_id"] in subjects))
@@ -645,11 +687,11 @@ class PersonalRetriever:
             if (
                 purpose == "answer"
                 and item["category"] != "episodic"
-                and not field_match
                 and (
                     (asks_start and not starts)
                     or (
                         asks_validity
+                        and not field_match
                         and not item["valid_until" if "until" in asks_validity[0] else "valid_from"]
                     )
                 )
@@ -697,11 +739,8 @@ class PersonalRetriever:
                 + (["preference"] if purpose == "presentation" else [])
             )
             score = min(1.0, max(coverage, 0.9 if field_match else 0.85 if intentional else 0.1))
-            if starts:
-                # Whether the record would answer without the start reading.
-                started.append(
-                    (f"memory/{item['id']}@{item['revision']}", field_match or coverage >= 0.75)
-                )
+            if starts and purpose == "answer":
+                started.append(f"memory/{item['id']}@{item['revision']}")
             candidates.append(
                 evidence(
                     kind="memory_value",
@@ -745,8 +784,7 @@ class PersonalRetriever:
         if len(started) > 1:
             # Several dated facts fit, such as a role before and after a promotion, so none
             # of their start dates is known to be the one asked for.
-            dropped = {path for path, otherwise in started if not otherwise}
-            candidates = [item for item in candidates if item.path not in dropped]
+            candidates = [item for item in candidates if item.path not in started]
         if asks_when and any(item.kind == "episode_time" for item in candidates):
             # A dated episode answers "when"; an undated record on the same words is context.
             candidates = [
@@ -771,7 +809,6 @@ class PersonalRetriever:
             kind: {char for word in words if word in text for char in word}
             for kind, words in _HAN_KIND_WORDS.items()
         }
-        asks_objects = bool(_ASKS_OBJECTS.search(text))
         edges = {}
         for item_id in subjects if related else ():
             incident = [
@@ -791,12 +828,9 @@ class PersonalRetriever:
                 described = predicate | terms(_ENTITY_KIND_WORDS.get(other["kind"], ""))
                 for name in [other["name"], *other["aliases"]]:
                     described |= terms(name)
-                named = (
-                    bool(tokens)
-                    and tokens - han_kinds.get(other["kind"], set()) <= described
-                    # "Who do I mentor?" is not answered by who mentors me.
-                    and not (asks_objects and not outgoing and tokens & predicate)
-                )
+                # The line states the direction; which end a question asks for is not
+                # guessed, because "Who did I meet?" is true of an edge stored either way.
+                named = bool(tokens) and tokens - han_kinds.get(other["kind"], set()) <= described
                 if not (
                     intent == "relationships"
                     or named
