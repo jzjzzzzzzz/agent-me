@@ -92,6 +92,14 @@ Private chat now distinguishes two forms of recall:
   from dated events and decisions, each with its declared date, in the same scope and with the
   same provider rule as the questions above. A time question that no record is about stays an
   ordinary chat question, so Markdown search or an authorized provider can still answer it.
+- **Questions about relationships:** "Who mentors me?", "What are my projects?" and "What is my
+  relationship with Maya?" are answered locally from
+  [reviewed relationships](PERSONAL_RETRIEVAL.md#time-and-relationships), each with its evidence
+  record, and are never sent to a provider. A relationship with a sensitive end or sensitive
+  evidence needs the per-request sensitive opt-in, and one whose evidence changed after review is
+  not stated. A question that no reviewed relationship answers stays an ordinary chat question.
+  The lookup is a second local retrieval (about 50 ms at 1,000 records and 250 ms at 5,000 on a
+  laptop), and it is skipped when the workspace has no reviewed relationship.
 - **Other questions:** punctuation and the words that frame a question, such as `what`,
   `do you know` and `am I`, are removed before lexical coverage is scored. Personal retrieval and
   public Markdown search remove the same words. Regular English inflections are folded, so

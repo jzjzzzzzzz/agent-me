@@ -212,3 +212,72 @@ async def test_private_chat_lists_every_matching_memory_record_with_its_date(cha
     without = await post("Do I own a boat?", use_memory=False)
     assert without["answer"].endswith("in the configured knowledge files.")
     assert "confirmed memories" not in without["answer"]
+
+
+async def test_private_chat_states_reviewed_relationships_locally(chat, no_provider):
+    from app.identity import IdentityStore
+    from app.memory_models import EntityInput, RelationshipInput
+
+    db, post = chat
+    identity = IdentityStore(db)
+
+    def entity(kind, name, **options):
+        item = identity.add(EntityInput(kind=kind, name=name, **options))
+        identity.confirm(item["id"], 1)
+        return item
+
+    alex = entity("person", "Alex Example")
+    identity.bind_owner(alex["id"])
+    maya = entity("person", "Maya Example", aliases=["Maya"])
+    orchid = entity("project", "Orchid Demo", aliases=["Orchid"])
+    clinic = entity("organization", "Fictional Clinic", sensitivity="sensitive")
+
+    def relate(source, predicate, target, key, note):
+        evidence = add(db, key, note, entity_id=source["id"])
+        edge = identity.relate(
+            RelationshipInput(
+                from_entity_id=source["id"],
+                to_entity_id=target["id"],
+                predicate=predicate,
+                evidence_id=evidence["id"],
+            )
+        )
+        identity.confirm(edge["id"], 1, relationship=True)
+        return evidence
+
+    relate(alex, "works_on", orchid, "project.role", "Builds the retrieval layer")
+    mentoring = relate(maya, "mentors", alex, "team.mentor", "Mentors on systems design")
+    relate(alex, "attends", clinic, "health.visits", "Monthly visits")
+
+    mentor = await post("Who mentors me?", allow_provider=True)
+    assert mentor["mode"] == "extractive"
+    assert mentor["personal"] == {"intent": "recall", "status": "known"}
+    assert "Maya Example — mentors → Alex Example" in mentor["answer"]
+    assert mentor["sources"] and "Orchid" not in mentor["answer"]
+    projects = await post("What are my projects?", allow_provider=True)
+    assert "Alex Example — works_on → Orchid Demo" in projects["answer"]
+    assert "mentors" not in projects["answer"]
+    between = await post("What is my relationship with Maya?", allow_provider=True)
+    assert "Maya Example — mentors → Alex Example" in between["answer"]
+    # A sensitive end needs the per-request opt-in.
+    assert "Clinic" not in str(await post("What do I attend?"))
+    opted = await post("What do I attend?", allow_sensitive=True)
+    assert "Alex Example — attends → Fictional Clinic" in opted["answer"]
+    # Evidence that changed after review no longer supports the relationship.
+    db.edit(mentoring["id"], Entry(key="team.mentor", content="No longer mentoring"), 2)
+    assert "mentors →" not in str(await post("Who mentors me?"))
+
+
+async def test_a_chat_question_no_relationship_answers_stays_an_ordinary_question(
+    chat, monkeypatch
+):
+    from app.personal_agent import PersonalAgent
+
+    db, post = chat
+    # With no reviewed relationship, chat does not run a second retrieval at all.
+    monkeypatch.setattr(PersonalAgent, "ask", lambda *_: pytest.fail("not needed"))
+    add(db, "identity.city", "Lives in Berlin")
+    for question in ("Who mentors me?", "What are my projects?", "Where do I live?"):
+        reply = await post(question)
+        assert "personal" not in reply, question
+    assert "Lives in Berlin" in (await post("Where do I live?"))["answer"]

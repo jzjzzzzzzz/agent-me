@@ -244,6 +244,10 @@ def _memory_lines(matches, *, state=False):
     return lines
 
 
+def _has_relationships(db):
+    return any(item["status"] == "confirmed" for item in IdentityStore(db).relationships())
+
+
 def _local_answer(matches, *, use_memory):
     """The best excerpt; every matching memory record when a record is the best match."""
     if matches and isinstance(matches[0], ChatMemoryMatch):
@@ -835,7 +839,11 @@ async def chat(
         ask = AskRequest(question=payload.question, allow_sensitive=payload.allow_sensitive)
         intent = None if field_for_question(payload.question) else route_intent(ask)
         described = None
-        if intent in ACCOUNTABILITY | {"profile", "timeline"}:
+        relational = {"relationships", "projects", "recall"}
+        if intent in relational and not await run_in_threadpool(_has_relationships, db):
+            # Nothing reviewed could answer it, so chat does not pay for a second retrieval.
+            intent = None
+        if intent in ACCOUNTABILITY | {"profile", "timeline"} | relational:
             # Chat reads every record that names no subject as the owner's.
             retriever = personal_retriever(db, config, unbound_is_owner=True)
             described = await run_in_threadpool(
@@ -847,6 +855,13 @@ async def chat(
             and not any(item.purpose != "presentation" for item in described.evidence)
         ):
             # No record is about this time question; ordinary chat may still answer it.
+            described = None
+        if (
+            described is not None
+            and intent in relational
+            and not any(claim.claim.kind == "relationship" for claim in described.claims)
+        ):
+            # No reviewed relationship answers this question; ordinary chat handles it.
             described = None
         if described is not None:
             _, capture = await run_in_threadpool(
