@@ -9,12 +9,15 @@ import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
 
+from . import accountability
 from .identity import IdentityStore, canonical_alias
 from .knowledge import RECORD_MATCHING, KnowledgeBase, RecordQuery, TermMatching
 from .memory import Store
 from .memory_models import TemporalQuery
 from .memory_time import overlaps, utc
 from .retrieval_models import AskRequest, PersonalEvidence, RetrievalResult
+
+MAX_UNLINKED = 20
 
 # Qualifiers that select a field's current value rather than name what to look for.
 _FIELD_QUALIFIERS = "current preferred favorite today"
@@ -91,9 +94,12 @@ def _contains(text, phrase, *, ends_clause=False):
     return bool(re.search(r"(?<!\w)" + re.escape(phrase) + end, text))
 
 
-def route_intent(request: AskRequest):
+def route_intent(request: AskRequest, *, accountable: bool = True):
+    """``accountable=False`` routes the ordinary question inside an accountability question."""
     if request.intent != "auto":
         return request.intent
+    if accountable and (found := accountability.route(request.question)) is not None:
+        return found[0]
     text = canonical_alias(request.question)
     phrases = {
         "profile": ("what do you know about me", "who am i", "我的档案", "了解我", "知道我的什么"),
@@ -175,13 +181,18 @@ class PersonalRetriever:
         *,
         documents: dict[str, KnowledgeBase] | None = None,
         matching: TermMatching = RECORD_MATCHING,
+        unbound_is_owner: bool = False,
     ):
         """``matching`` compares questions with memory records, aliases and field words;
         document search keeps its own policy.
+
+        ``unbound_is_owner`` reads every record that names no subject as the owner's, which
+        is private chat's read scope. By default only conventional owner fields are.
         """
         self.store = store
         self.identity = IdentityStore(store)
         self.matching = matching
+        self.unbound_is_owner = unbound_is_owner
         self.documents = documents or {}
         if any(name not in {"public", "private"} for name in self.documents):
             raise ValueError("Document namespaces must be public or private")
@@ -254,8 +265,12 @@ class PersonalRetriever:
         )
         return result
 
-    def _retrieve(self, request: AskRequest):
-        intent = route_intent(request)
+    def _retrieve(self, request: AskRequest, *, accountable: bool = True):
+        intent = route_intent(request, accountable=accountable)
+        if intent in accountability.ACCOUNTABILITY:
+            return accountability.retrieve(
+                self, request, intent, lambda inner: self._retrieve(inner, accountable=False)
+            )
         temporal_blocked = False
         if not any((request.as_of, request.known_at, request.since, request.until)):
             text = canonical_alias(request.question)
@@ -338,7 +353,7 @@ class PersonalRetriever:
         asks_when = intent == "timeline" and (
             bool(re.search(r"\bwhen\b", text)) or "何时" in text or "什么时候" in text
         )
-        candidates = []
+        candidates, unlinked = [], set()
         for selected_item in selected:
             item = selected_item["record"]
             if request.since or request.until:
@@ -362,12 +377,25 @@ class PersonalRetriever:
                     continue
                 selected_item = {**selected_item, "effective_belief": item["belief"]}
             owner_unbound = item["entity_id"] is None and (
-                item["key"].casefold().startswith(_OWNER_PREFIXES)
+                self.unbound_is_owner
+                or item["key"].casefold().startswith(_OWNER_PREFIXES)
                 or field_facet(item["key"])
                 in {"name", "skills", "role", "style", "goals", "project"}
             )
             if scoped and item["entity_id"] not in subjects:
                 if not owner_unbound or item["entity_id"] is not None:
+                    # A matching record that names no subject is not assumed to be about
+                    # the owner; it is reported instead, so the abstention explains itself.
+                    if (
+                        item["entity_id"] is None
+                        and subjects in ([], [owner])
+                        and (
+                            intent == "profile"
+                            or query.overlap(item["key"] + " " + item["content"], self.matching)[0]
+                            >= 0.75
+                        )
+                    ):
+                        unlinked.add(item["key"])
                     continue
                 # Global owner facts must not answer a question about somebody else.
                 if subjects and subjects != [owner] and item["kind"] != "preference":
@@ -639,4 +667,5 @@ class PersonalRetriever:
             entities=subjects,
             context_chars=used,
             trace=trace,
+            unlinked=sorted(unlinked)[:MAX_UNLINKED],
         )

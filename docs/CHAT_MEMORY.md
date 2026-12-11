@@ -74,6 +74,12 @@ Private chat now distinguishes two forms of recall:
   the question. Closed-field answers do not fall through to an operator Markdown note, public
   example, or external model when the field is missing. If distinct active fact values exist under
   equivalent keys, the chat reports disagreement rather than choosing the newer value.
+- **Questions about the records themselves:** "What do you know about me?", "Where did that come
+  from?", "When did it change?", "What are you uncertain about?", "Why did you answer this way?" and
+  "Can I correct or delete it?" are answered locally by the [accountability](ACCOUNTABILITY.md)
+  routes, from confirmed records only. They never reach a provider, even when provider delivery
+  is checked, and are skipped when **Use confirmed long-term memories** is off. They read the
+  default scope above (unbound and owner-linked records), not the selected project's.
 - **Other questions:** punctuation and the words that frame a question, such as `what`,
   `do you know` and `am I`, are removed before lexical coverage is scored. Personal retrieval and
   public Markdown search remove the same words. Regular English inflections are folded, so

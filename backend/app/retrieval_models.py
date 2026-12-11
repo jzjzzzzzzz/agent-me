@@ -7,7 +7,19 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from .memory_models import Belief, Sensitivity, valid_unicode
 
 Intent = Literal[
-    "auto", "recall", "profile", "preferences", "projects", "timeline", "relationships"
+    "auto",
+    "recall",
+    "profile",
+    "preferences",
+    "projects",
+    "timeline",
+    "relationships",
+    # Questions about the twin's own records; see accountability.py.
+    "provenance",
+    "changes",
+    "uncertainty",
+    "explanation",
+    "control",
 ]
 EvidenceKind = Literal[
     "memory_value", "episode_time", "document_excerpt", "entity_label", "relationship"
@@ -86,6 +98,9 @@ class RetrievalResult(BaseModel):
     context_chars: int = Field(ge=0)
     trace: list[RetrievalStage]
     blocker: Literal["ambiguous_identity", "unavailable_identity", "ambiguous_time"] | None = None
+    # Keys of matching records left out of a question about the owner because they are
+    # neither linked to the owner nor stored under a conventional owner field.
+    unlinked: list[str] = Field(default_factory=list)
 
 
 class AtomicClaim(BaseModel):
@@ -131,3 +146,4 @@ class PersonalAnswer(BaseModel):
     context_chars: int
     presentation: Literal["plain", "bullets", "concise"]
     trace: list[RetrievalStage]
+    unlinked: list[str] = Field(default_factory=list)

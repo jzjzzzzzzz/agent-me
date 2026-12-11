@@ -10,6 +10,8 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
    timeline/relationships. Callers can specify the intent instead of relying on bounded heuristics.
    "Who am I" asks for the profile only where no word follows it in its clause, so "Who am I?" and
    "OK, who am I?" answer with the owner's profile, while "Who am I mentoring?" is a recall question.
+   Questions about the records themselves, such as "Where did that come from?" or "What are you
+   uncertain about?", take one of five [accountability](ACCOUNTABILITY.md) routes instead.
 2. Resolve an explicit ID/alias or a detected confirmed entity mention. Ambiguous aliases require
    clarification, not a guessed merge. Owner identity binding is explicit.
 3. Combine lexical matches, controlled field synonyms, aliases, current reviewed relationships,
@@ -64,6 +66,12 @@ entire profile. Explicit subject questions do not borrow another person's matchi
 repository examples and untimed/unbound Markdown cannot establish the owner's identity. Unknown or
 hidden subjects remain unknown; sensitive aliases/records require owner opt-in.
 
+A confirmed record that names no subject and uses another key, such as `employer`, is not assumed to
+describe the owner. When such a record matches a question about the owner, the answer stays
+`unknown` and says so: `unlinked` lists the keys that were left out, without their values, and the
+text explains how to link them. Link the record to the owner's identity, or store it under a
+conventional owner field (`identity.`, `profile.`, `goals.`, `projects.`, `decisions.`, `events.`).
+
 Answer states are `known`, `partial`, `unknown`, `disputed`, `inferred`, `outdated`, and `ambiguous`.
 Expired evidence can explain lack of a current answer, but an old version of a field becomes context-only
 when an eligible current value already answers it. This prevents expired project information from
@@ -117,7 +125,7 @@ New operations (IDs come from the existing identity/memory list operations):
 | `retrieve QUESTION` | Inspect hybrid evidence selection without composing an answer |
 | `verify FILE` | Revalidate bounded JSON VerifyRequest against live authority |
 
-`ask`/`retrieve` support intent, subject ID/alias, `as_of`, `known_at`, `since`, `until`, sensitive opt-in,
+`ask`/`retrieve` support intent (including the five [accountability](ACCOUNTABILITY.md) intents), subject ID/alias, `as_of`, `known_at`, `since`, `until`, sensitive opt-in,
 minimum confidence, record/context budgets, locale, document opt-out, and an explicit public knowledge root.
 Use `--help` on the operation for exact flags. Verification files are limited to 256 KiB. Unknown answers
 are valid successful queries, not CLI errors. No ask operation silently persists a new belief or action.

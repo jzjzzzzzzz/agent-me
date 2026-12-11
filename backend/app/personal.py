@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
+from .accountability import ACCOUNTABILITY
 from .agency import Agency
 from .agency_models import (
     ActionEvent,
@@ -25,7 +26,7 @@ from .agency_models import (
 from .agent_runtime import AgentIntent, AgentOutcome, AgentRuntime, KnowledgeIntent
 from .audit import AuditLog
 from .chat_memory import ChatCapture, TurnCapture, propose
-from .chat_recall import ChatMemoryMatch
+from .chat_recall import ChatMemoryMatch, field_for_question
 from .config import Settings, get_settings
 from .consolidation import ConsolidationManager
 from .disclosure import DisclosureManager, target_id
@@ -100,7 +101,7 @@ from .personal_agent import ClaimVerifier, PersonalAgent
 from .portability import MAX_IMPORT_BYTES, PortableMemory
 from .provider import context_matches, extractive_answer, generate_answer
 from .retention import RetentionManager
-from .retrieval import PersonalRetriever
+from .retrieval import PersonalRetriever, route_intent
 from .retrieval_models import (
     AskRequest,
     PersonalAnswer,
@@ -199,7 +200,7 @@ class OwnerBinding(BaseModel):
     expected_entity_revision: int | None = Field(default=None, ge=1, strict=True)
 
 
-def personal_retriever(db: Store, config: Settings):
+def personal_retriever(db: Store, config: Settings, *, unbound_is_owner: bool = False):
     options = dict(
         max_document_bytes=config.max_document_bytes,
         max_documents=config.max_knowledge_documents,
@@ -211,6 +212,7 @@ def personal_retriever(db: Store, config: Settings):
             "public": KnowledgeBase(config.knowledge_dir, **options),
             "private": KnowledgeBase(str(db.root / "knowledge"), **options),
         },
+        unbound_is_owner=unbound_is_owner,
     )
 
 
@@ -776,6 +778,42 @@ async def chat(
             proposal=proposal,
         )
         return {"answer": answer, "mode": "memory-review", "sources": [], "capture": capture}
+
+    if payload.use_memory:
+        # Questions about the twin's own records are answered locally from those records,
+        # with their sources and history; they are never delegated to a provider.
+        # A closed field such as "What is my name?" keeps its own exact lookup below.
+        ask = AskRequest(question=payload.question, allow_sensitive=payload.allow_sensitive)
+        if field_for_question(payload.question) is None and route_intent(ask) in ACCOUNTABILITY | {
+            "profile"
+        }:
+            # Chat reads every record that names no subject as the owner's.
+            retriever = personal_retriever(db, config, unbound_is_owner=True)
+            described = await run_in_threadpool(
+                PersonalAgent(retriever).ask, bounded_request(ask, config)
+            )
+            _, capture = await run_in_threadpool(
+                db.save_chat,
+                payload.question,
+                described.answer,
+                expected_owner_id=workspace_owner,
+                project_id=payload.project_id,
+                allow_sensitive=payload.allow_sensitive,
+                proposal=proposal,
+            )
+            response = {
+                "answer": described.answer,
+                "mode": "extractive",
+                "sources": [
+                    {"path": item.path, "excerpt": f"{item.field}: {item.value}"}
+                    for item in described.evidence
+                    if item.purpose != "presentation"
+                ],
+                "accountability": {"intent": described.intent, "status": described.status},
+            }
+            if capture is not None:
+                response["capture"] = capture
+            return response
 
     recall = await run_in_threadpool(
         db.chat_recall,

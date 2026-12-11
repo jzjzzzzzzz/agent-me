@@ -219,3 +219,7 @@ The long-term test is not whether it can imitate a person convincingly. It is wh
 - Can I correct or delete it?
 
 and receive clear, inspectable answers.
+
+The private workspace now answers each of these questions from confirmed records, in `ask` and in
+private chat, and a repeatable evaluation asks them on every change. See
+[accountability questions](docs/ACCOUNTABILITY.md) for what each answer contains and its limits.

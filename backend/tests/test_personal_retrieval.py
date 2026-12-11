@@ -523,3 +523,42 @@ def test_who_am_i_followed_by_a_verb_answers_with_the_matching_record_only(agent
     assert sorted(path for path, _, _ in memory_answers(retriever, "Who am I?")) == sorted(
         [f"memory/{mentoring['id']}", f"memory/{hiking['id']}"]
     )
+
+
+def test_owner_question_reports_matching_records_that_are_not_linked_to_the_owner(agent):
+    db, retriever, brain = agent
+    add(db, "employer", "I work at Northwind Labs")
+    add(db, "home_city", "I live in Lisbon")
+    add(db, "private.clinic", "I work with Harbor Clinic", sensitivity="sensitive")
+    pending = db.add(Entry(key="side_job", content="I work at a bakery"))
+
+    work = brain.ask(AskRequest(question="Where do I work?"))
+    # The record is still not assumed to describe the owner.
+    assert work.status == "unknown" and work.claims == [] and work.evidence == []
+    assert work.unlinked == ["employer"]
+    assert "1 matching confirmed record(s) are not linked to you" in work.answer
+    assert "Northwind" not in work.model_dump_json() and pending["key"] not in work.answer
+    assert retriever.retrieve(AskRequest(question="Where do I work?")).unlinked == ["employer"]
+    allowed = brain.ask(AskRequest(question="Where do I work?", allow_sensitive=True))
+    assert allowed.unlinked == ["employer", "private.clinic"]
+
+    profile = brain.ask(AskRequest(question="What do you know about me?"))
+    assert profile.unlinked == ["employer", "home_city"]
+    chinese = brain.ask(AskRequest(question="Where do I live?", locale="zh"))
+    assert "没有使用：home_city" in chinese.answer
+
+    # An unrelated owner question, and a question about someone else, get no such note.
+    assert brain.ask(AskRequest(question="What is my shoe size?")).unlinked == []
+    identity = IdentityStore(db)
+    maya = person(identity, "Maya Example")
+    assert brain.ask(AskRequest(question="Where does Maya Example work?")).unlinked == []
+
+    # Linking the record, or a conventional owner field, answers the question.
+    identity.bind_owner(person(identity, "Alex Example")["id"])
+    owner = identity.owner()["entity_id"]
+    record = next(item for item in db.entries() if item["key"] == "employer")
+    db.edit(record["id"], Entry(key="employer", content=record["content"], entity_id=owner), 2)
+    db.confirm(record["id"], [], 3)
+    linked = brain.ask(AskRequest(question="Where do I work?"))
+    assert linked.status == "known" and linked.unlinked == []
+    assert "Northwind Labs" in linked.answer and maya["id"] != owner

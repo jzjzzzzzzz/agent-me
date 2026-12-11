@@ -2,8 +2,11 @@
 
 from uuid import uuid4
 
+from . import accountability
 from .retrieval import PersonalRetriever, context_record, field_facet
 from .retrieval_models import AskRequest, AtomicClaim, PersonalAnswer, VerifiedClaim
+
+_SHOWN_UNLINKED = 5
 
 
 def _claim(item):
@@ -124,7 +127,14 @@ class PersonalAgent:
             )
         paths = {item.id: item.path for item in sources}
         lines = []
-        for item in accepted:
+        # A blocked subject or time range keeps the ordinary request for clarification.
+        described = retrieved.intent in accountability.ACCOUNTABILITY and authority.blocker is None
+        if described:
+            # Records are described by their source, history, state or controls.
+            status, prefix, lines = accountability.compose(
+                self.retriever, request, authority, accepted, zh
+            )
+        for item in [] if described else accepted:
             claim = item.claim
             label = (
                 "来源原文"
@@ -135,8 +145,28 @@ class PersonalAgent:
             )
             state = f" [{claim.belief}]" if item.verdict == "uncertain" else ""
             lines.append(f"{label}{state}: {claim.value} [{paths[claim.evidence_id]}]")
+        if authority.unlinked:
+            shown = ", ".join(authority.unlinked[:_SHOWN_UNLINKED])
+            more = len(authority.unlinked) - _SHOWN_UNLINKED
+            if more > 0:
+                shown += f" (+{more})"
+            lines.append(
+                f"另有 {len(authority.unlinked)} 条相符的已确认记录未关联到你，"
+                f"因此没有使用：{shown}。"
+                "请把它们关联到你的主人身份，或改用 identity.、profile.、goals.、projects.、"
+                "decisions.、events. 开头的字段。"
+                if zh
+                else f"{len(authority.unlinked)} matching confirmed record(s) are not linked to "
+                f"you, so they were not used: {shown}. Link them to your owner identity, or use "
+                "a key that starts with identity., profile., goals., projects., decisions. or "
+                "events."
+            )
         answer = prefix + (
-            "\n" + "\n".join(("- " if style == "bullets" else "") + line for line in lines)
+            "\n"
+            + "\n".join(
+                ("- " if style == "bullets" and not line.startswith(" ") else "") + line
+                for line in lines
+            )
             if lines
             else ""
         )
@@ -160,4 +190,5 @@ class PersonalAgent:
             context_chars=chars,
             presentation=style,
             trace=trace,
+            unlinked=authority.unlinked,
         )
