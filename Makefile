@@ -1,4 +1,4 @@
-.PHONY: setup dev test e2e lint audit format docs evaluate evaluate-memory evaluate-learning evaluate-semantic evaluate-identity evaluate-retrieval evaluate-accountability evaluate-public-retrieval evaluate-chat-recall evaluate-private-matching evaluate-agency evaluate-owner-control evaluate-longitudinal knowledge-check build lock lock-check version-check
+.PHONY: setup dev test e2e lint audit format docs evaluate evaluate-memory evaluate-learning evaluate-semantic evaluate-identity evaluate-retrieval evaluate-accountability evaluate-public-retrieval evaluate-chat-recall evaluate-private-matching evaluate-personal-questions evaluate-agency evaluate-owner-control evaluate-longitudinal knowledge-check build lock lock-check version-check
 
 UV_PROJECT_ENVIRONMENT ?= $(CURDIR)/.venv
 
@@ -51,6 +51,7 @@ evaluate:
 	.venv/bin/python scripts/evaluate_public_retrieval.py
 	.venv/bin/python scripts/evaluate_chat_recall.py
 	.venv/bin/python scripts/evaluate_private_matching.py
+	.venv/bin/python scripts/evaluate_personal_questions.py
 	.venv/bin/python scripts/evaluate_agency.py
 	.venv/bin/python scripts/evaluate_owner_control.py
 	.venv/bin/python scripts/evaluate_longitudinal.py
@@ -81,6 +82,9 @@ evaluate-chat-recall:
 
 evaluate-private-matching:
 	.venv/bin/python scripts/evaluate_private_matching.py
+
+evaluate-personal-questions:
+	.venv/bin/python scripts/evaluate_personal_questions.py
 
 evaluate-agency:
 	.venv/bin/python scripts/evaluate_agency.py

@@ -71,6 +71,11 @@ jobs:
           set -o pipefail
           .venv/bin/python scripts/evaluate_private_matching.py --markdown \
             | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish personal question evaluation summary
+        run: |
+          set -o pipefail
+          .venv/bin/python scripts/evaluate_personal_questions.py --markdown \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
   python-minimum:
     name: Python 3.11 compatibility
@@ -98,6 +103,7 @@ jobs:
       - run: .venv/bin/python scripts/evaluate_accountability.py
       - run: .venv/bin/python scripts/evaluate_chat_recall.py
       - run: .venv/bin/python scripts/evaluate_private_matching.py --json
+      - run: .venv/bin/python scripts/evaluate_personal_questions.py --json
       - run: .venv/bin/python scripts/evaluate_public_retrieval.py --json
       - run: .venv/bin/python scripts/evaluate_agency.py
       - run: .venv/bin/python scripts/evaluate_owner_control.py
@@ -159,7 +165,7 @@ jobs:
 
   windows-powershell:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -197,6 +203,7 @@ jobs:
           .\.venv\Scripts\python.exe scripts\evaluate_accountability.py
           .\.venv\Scripts\python.exe scripts\evaluate_chat_recall.py
           .\.venv\Scripts\python.exe scripts\evaluate_private_matching.py --json
+          .\.venv\Scripts\python.exe scripts\evaluate_personal_questions.py --json
           .\.venv\Scripts\python.exe scripts\evaluate_public_retrieval.py --json
           .\.venv\Scripts\python.exe scripts\evaluate_agency.py
           .\.venv\Scripts\python.exe scripts\evaluate_owner_control.py
