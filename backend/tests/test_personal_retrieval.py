@@ -1080,3 +1080,16 @@ def test_an_answer_shows_the_declared_validity_of_a_fact(agent):
     chinese = brain.ask(AskRequest(question="Since when do I live in Berlin?", locale="zh"))
     assert "（自 2023-05-01 起有效）" in chinese.answer
     assert brain.ask(AskRequest(question="How long have I lived in Paris?")).status == "unknown"
+
+
+def test_a_phrase_that_names_a_field_is_not_looked_for_in_other_records(agent):
+    db, _, brain = agent
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.city", "Lives in Berlin")
+    answer = brain.ask(AskRequest(question="What do I do for a living?"))
+    assert [claim.claim.value for claim in answer.claims] == ["Staff engineer"]
+    # The word still finds its record in a question that is about it.
+    assert "Lives in Berlin" in brain.ask(AskRequest(question="Where am I living?")).answer
+    assert brain.ask(AskRequest(question="What does my sister do for a living?")).status == (
+        "unknown"
+    )

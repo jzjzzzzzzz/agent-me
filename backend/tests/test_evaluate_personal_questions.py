@@ -167,17 +167,25 @@ def test_gate_detects_an_answer_that_hides_declared_validity(monkeypatch):
 
 
 def test_a_reworded_question_may_go_unanswered_but_not_be_answered_with_other_evidence(
-    monkeypatch,
+    tmp_path,
 ):
     module = load_evaluator()
     results = {result.case_id: result for result in module.evaluate()}
 
     unanswered = results["temporal-reworded-move"]
     assert not unanswered.passed and unanswered.acceptable and unanswered.known_miss is None
-    mistaken = results["factual-reworded-work"]
-    assert mistaken.wrong == ("city-now",) and not mistaken.acceptable
-    monkeypatch.delitem(module.KNOWN_MISSES, "factual-reworded-work")
-    assert module.gate_failures(module.evaluate()) == ["factual-reworded-work"]
+    # "For a living" names the role field, and "living" is not looked for elsewhere.
+    assert results["factual-reworded-work"].stated == ("role-now",)
+    path = edited_fixture(
+        module,
+        tmp_path,
+        lambda fixture: case(fixture, "factual-reworded-work").update(
+            expect=["city-now"], allow=[]
+        ),
+    )
+    mistaken = {result.case_id: result for result in module.evaluate(path)}["factual-reworded-work"]
+    assert mistaken.wrong == ("role-now",) and not mistaken.acceptable
+    assert module.gate_failures(module.evaluate(path)) == ["factual-reworded-work"]
 
 
 def test_gate_detects_loss_of_relationship_evidence(monkeypatch):
