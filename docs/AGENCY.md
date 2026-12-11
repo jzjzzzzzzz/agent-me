@@ -84,6 +84,13 @@ Cancellation is available before successful execution. Successful actions use ro
 - Changed output blocks rollback rather than overwriting later effects.
 - Repeated rollback is idempotent; permission revocation does not prevent owner cleanup.
 
+The owner can also ask in words. "Why did you act this way?", "What have you done?" and "How do
+I undo that task?" are answered in `ask` and private chat from these same plans and events:
+each action's request, permission revision and data label, cited memories, approval, result
+and undo command. The answer never approves, runs, cancels or reverses anything, and a plan
+labelled `sensitive` needs the per-question opt-in. See
+[accountability questions](ACCOUNTABILITY.md#actions).
+
 Plans and notes/tasks can contain private owner-entered text. Deleting an evidence memory
 blocks future execution but does not automatically purge independent task/note/plan copies.
 Rollback removes an eligible created output, not the plan's arguments or audit events.

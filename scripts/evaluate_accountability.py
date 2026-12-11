@@ -1,8 +1,9 @@
 """Accountability acceptance: the roadmap's owner questions over one fictional workspace.
 
 The roadmap's long-term test is that an owner can ask what the twin knows, where that came
-from, when it changed, what it is uncertain about, why it answered as it did, and whether a
-record can be corrected or deleted. Each case states the expected route, status and text.
+from, when it changed, what it is uncertain about, why it answered or acted as it did, and
+whether a record can be corrected or deleted. Each case states the expected route, status
+and text.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from app.agency import Agency
+from app.agency_models import PermissionInput, ToolInvocation
 from app.learning import LearningPipeline
 from app.memory import Entry, Store
 from app.memory_models import IngestionInput, SourceInput
@@ -239,6 +242,142 @@ def evaluate():
                 if db.export()["entries"] == before["entries"]
                 else "changed",
                 db.export()["entries"] == before["entries"],
+            )
+        )
+
+        # "... or act this way?": the twin's own actions, from the local agency log.
+        agency = Agency(db)
+        rule = "Every action starts as a plan you request"
+        check(
+            "no-action-recorded",
+            {"question": "Why did you act this way?"},
+            "actions",
+            "known",
+            ["No action has been recorded", rule],
+            hidden,
+        )
+        for tool in ("tasks.create", "notes.create"):
+            agency.configure(
+                tool,
+                PermissionInput(
+                    enabled=True, labels=["public", "private", "sensitive"]
+                ),
+                1,
+            )
+
+        def plan(tool, title, **options):
+            arguments = {"title": title}
+            if tool == "notes.create":
+                arguments["content"] = "PrivateWillow"
+            return agency.plan(
+                ToolInvocation(
+                    tool=tool, arguments=arguments, idempotency_key=title, **options
+                )
+            )
+
+        done = plan("tasks.create", "Rehearse the demo", source_ids=[learned["id"]])
+        agency.approve(done["id"], done["revision"], done["digest"])
+        agency.execute(done["id"])
+        plan("notes.create", "Venue ideas", intent="recommend")
+        plan("tasks.create", "Refill the SensitiveOak kit", sensitivity="sensitive")
+        undo = f"agent-me action rollback {done['id']} --yes"
+        private = hidden + ["SensitiveOak", "PrivateWillow"]
+        check(
+            "why-did-you-act-this-way",
+            {"question": "Why did you act this way?"},
+            "actions",
+            "known",
+            [
+                rule,
+                "tasks.create: Rehearse the demo (completed)",
+                "intent: you requested this action",
+                "permission: tasks.create permission revision 2, data label private",
+                "basis: goals.current: Finish the demo",
+                "approval: you approved this exact plan",
+                "result: created task",
+                "undo: " + undo,
+                "notes.create: Venue ideas (recommended)",
+                "it has no effects and cannot be approved or run",
+                "1 action(s) carry the sensitive label and are not shown",
+            ],
+            private,
+        )
+        check(
+            "sensitive-action-needs-opt-in",
+            {"question": "What have you done?", "allow_sensitive": True},
+            "actions",
+            "known",
+            ["Refill the SensitiveOak kit (planned)", "approval: not approved"],
+            ["PendingCedar", "DeletedBirch", "PrivateWillow"],
+        )
+        check(
+            "one-action-by-its-title",
+            {"question": "What did you do about the venue?"},
+            "actions",
+            "known",
+            ["notes.create: Venue ideas (recommended)"],
+            private + ["Rehearse the demo"],
+        )
+        check(
+            "can-i-undo-it",
+            {"question": "How do I undo that task?"},
+            "actions",
+            "known",
+            [
+                "undo: " + undo,
+                "Asking never approves, runs, cancels or reverses an action.",
+            ],
+            private + ["Venue ideas"],
+        )
+        check(
+            "answer-or-act-covers-both",
+            {"question": "Why did you answer or act this way?"},
+            "explanation",
+            "partial",
+            [
+                "no model wrote them",
+                "Actions: 3 recorded (1 completed, 1 planned, 1 recommended)",
+            ],
+            private,
+        )
+        check(
+            "chinese-actions",
+            {"question": "你为什么这样做？"},
+            "actions",
+            "known",
+            [
+                "每个行动都始于你提出的计划",
+                "撤销：" + undo,
+                "依据：goals.current: Finish the demo",
+            ],
+            private,
+        )
+        check(
+            "owner-past-is-not-an-action-question",
+            {"question": "What did I do in 2025?"},
+            "timeline",
+            "unknown",
+            (),
+            private + ["agent-me action"],
+        )
+        check(
+            "answer-question-is-not-an-action-question",
+            {"question": "Why did you write that?"},
+            "recall",
+            "unknown",
+            (),
+            private + ["agent-me action"],
+        )
+        before = agency.plans(), agency.tasks()
+        agent.ask(AskRequest(question="Can you undo that?"))
+        results.append(
+            EvaluationResult(
+                "asking-to-undo-changes-nothing",
+                "unchanged",
+                "unchanged"
+                if (agency.plans(), agency.tasks()) == before
+                else "changed",
+                (agency.plans(), agency.tasks()) == before,
             )
         )
     return results

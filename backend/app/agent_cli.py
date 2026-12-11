@@ -258,6 +258,7 @@ def parser() -> argparse.ArgumentParser:
                 "uncertainty",
                 "explanation",
                 "control",
+                "actions",
             ),
         )
         child.add_argument("--entity-id")

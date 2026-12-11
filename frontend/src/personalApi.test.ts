@@ -54,6 +54,15 @@ it("keeps private questions on the atomic local ask endpoint", async () => {
   }));
 });
 
+it("accepts a recorded action as evidence for a question about what the twin did", async () => {
+  const answer = { ...answerFixture, answer: "tasks.create: Review the demo (completed)", evidence: [{
+    ...answerFixture.evidence[0], id: "ev_action", kind: "action_record", path: "action/plan-one@3", revision: 3,
+    field: "tasks.create", value: "Review the demo (completed)", source: "owner_request", confidence: null, reasons: ["intent"],
+  }] };
+  vi.stubGlobal("fetch", vi.fn(async () => response(answer)));
+  expect(await client().ask("Why did you act this way?", false)).toEqual(answer);
+});
+
 it("parses exact conflict revisions instead of treating arbitrary server objects as approval", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => response({ detail: {
     message: "Confirm replacement", conflict_ids: ["old"], conflict_revisions: { old: 3 },

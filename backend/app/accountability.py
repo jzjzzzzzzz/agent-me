@@ -1,10 +1,12 @@
-"""Accountability questions about the twin's own records.
+"""Accountability questions about the twin's own records and actions.
 
 An owner can ask where a belief came from, when it changed, what is uncertain, why an answer
 was given, and whether a record can be corrected or deleted. Each question is answered from
 the same confirmed records as any other, described by the record's stored source, revision
-snapshots, belief state, selection reasons and review controls. Nothing here calls a model,
-changes a record, or reads a pending, deleted or unapproved sensitive value.
+snapshots, belief state, selection reasons and review controls. An owner can also ask what
+the twin did and why; that is answered from the local agency log (see action_account.py).
+Nothing here calls a model, changes a record or an action, or reads a pending, deleted or
+unapproved sensitive value.
 """
 
 from __future__ import annotations
@@ -12,11 +14,14 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 
+from . import action_account
 from .identity import canonical_alias
 from .memory_models import TemporalQuery
 from .retrieval_models import AskRequest, PersonalEvidence, RetrievalResult
 
-ACCOUNTABILITY = frozenset({"provenance", "changes", "uncertainty", "explanation", "control"})
+ACCOUNTABILITY = frozenset(
+    {"provenance", "changes", "uncertainty", "explanation", "control", "actions"}
+)
 # A declared confidence below this is reported as uncertain even where the belief is "known".
 LOW_CONFIDENCE = 0.5
 _MAX_HISTORY = 4
@@ -26,6 +31,20 @@ _MAX_EXACT_COMMANDS = 3
 _VERB = r"(?:correct|edit|amend|delete|remove|erase|forget)"
 _CHANGED = r"(?:chang(?:e|ed)|updated|edited|corrected|replaced|superseded)"
 _SAY = r"(?:answer|say|respond|reply|think|believe|tell me|conclude|claim)"
+_ACT = r"(?:act|do|behave)"
+_DID = (
+    r"(?:create|make|add|write|complete|finish|plan|run|execute|cancel|"
+    r"created|made|added|wrote|written|completed|finished|planned|ran|executed|cancelled)"
+)
+_UNDO = r"(?:undo|revert|reverse|roll back|rollback|cancel)"
+# Verbs only a tool performs. "Why did you write that?" may be about an answer, so the other
+# verbs need the question to name a task, note, plan or action.
+_TOOL_VERBS = frozenset(
+    "create created complete completed execute executed cancel cancelled".split()
+)
+_TOOL_NOUNS = r"\b(?:action|actions|plan|plans|task|tasks|note|notes)\b"
+# The roadmap's own wording asks about both: "Why did you answer or act this way?".
+_ANSWER_OR_ACT = rf"why (?:did|do|would) you {_SAY} or {_ACT}(?: (?P<topic>.+))?"
 # Checked in order. A pattern must cover the whole question, so "When did I change jobs?"
 # stays a timeline question and "Where do I come from?" stays a question about the owner.
 _ENGLISH = tuple(
@@ -75,6 +94,7 @@ _ENGLISH = tuple(
             r"(?: (?:memories|records|facts|beliefs|information|things))? (?:is|are) "
             r"(?:disputed|uncertain|inferred|outdated|unverified|in doubt)",
         ),
+        ("explanation", _ANSWER_OR_ACT),
         ("explanation", rf"why (?:did|do|would) you {_SAY}(?: (?P<topic>.+))?"),
         (
             "explanation",
@@ -84,6 +104,23 @@ _ENGLISH = tuple(
         (
             "explanation",
             r"what is (?:your|the) (?:evidence|basis|reasoning)(?: (?:for|behind) (?P<topic>.+))?",
+        ),
+        ("actions", rf"why did you {_ACT}(?: (?P<topic>.+))?"),
+        ("actions", rf"why did you (?P<did>{_DID})(?: (?P<topic>.+))?"),
+        ("actions", r"what (?:have|did) you (?:done|do)(?: (?P<topic>.+))?"),
+        (
+            "actions",
+            r"(?:what|which) (?P<topic>actions?|tasks?|notes?) (?:have|did) you "
+            rf"(?:taken|take|performed|perform|{_DID})",
+        ),
+        (
+            "actions",
+            r"(?:show|list)(?: me)? (?:your|the|all your)(?: recent| latest| last)? actions?",
+        ),
+        (
+            "actions",
+            rf"(?:can|could|may|how (?:do|can|could|would|should)) (?:i|you|we) (?P<undo>{_UNDO})"
+            r"(?: (?P<topic>.+))?",
         ),
     )
 )
@@ -121,7 +158,37 @@ _CHINESE = (
         "依据是什么 根据是什么 怎么得出 如何得出 解释你的回答 解释一下你的回答",
     ),
 )
+# Asked about the twin ("你"), so "我做了什么？" stays a question about the owner's own past.
+_CHINESE_ACTIONS = (
+    "你为什么这样做 你为什么这么做 你为什么那样做 你为什么要这样做 你为什么创建 你为什么完成 "
+    "你为什么执行 你为什么添加 你做了什么 你都做了什么 你做了哪些 你做过什么 你做过哪些 "
+    "你执行了什么 你执行了哪些 你执行过 你采取了 你的操作 你的行动 操作记录 行动记录"
+)
+_CHINESE_UNDO = "可以撤销 能撤销 能不能撤销 能否撤销 怎么撤销 如何撤销"
+# Words that point at an action, as _ACTION_REFERENTS does for English.
+_CHINESE_ACTION_WORDS = (
+    "撤销",
+    "行动",
+    "操作",
+    "计划",
+    "怎么",
+    "如何",
+    "最近",
+    "上一个",
+    "上次",
+    "刚才",
+)
+# What follows "为什么这样回答" when the question also asks about acting.
+_CHINESE_OR_ACT = ("或者行动", "或行动", "或者操作", "或操作", "或者这样做", "或这样做")
 _CHINESE_FILLER = frozenset("我你它这那个条些可以能吗呢么的是了请问们什哪 ")
+# Words that point at an action or the acting instead of naming what an action was about.
+_ACTION_REFERENTS = _REFERENTS | frozenset(
+    "for so far recently lately last latest recent action actions just now today yesterday "
+    "ever yet already did do done took take taken performed perform ran run executed execute "
+    "planned plan plans created create made make added add wrote write written completed "
+    "complete finished finish cancelled cancel undo reverse revert rollback roll back with to "
+    "on in behalf us i we".split()
+)
 _PUNCTUATION = " \t?!.。？！,，;；:：\"'“”‘’"
 
 
@@ -135,6 +202,24 @@ def _topic(text: str | None) -> str | None:
     return text if any(word not in _REFERENTS for word in words) else None
 
 
+def _action_topic(text: str | None) -> str | None:
+    """What an action question names: a tool family ("task") or words of a title."""
+    kept = []
+    for word in re.findall(r"\w+", text or ""):
+        word = "".join(char for char in word if char not in _CHINESE_FILLER)
+        if word and word not in _ACTION_REFERENTS:
+            kept.append(word)
+    return " ".join(kept) or None
+
+
+def asks_about_acting(question: str) -> bool:
+    """Whether a question about an answer also asks about actions ("answer or act")."""
+    text = _clean(question)
+    return bool(re.fullmatch(_ANSWER_OR_ACT, text)) or any(
+        phrase in text for phrase in _CHINESE_OR_ACT
+    )
+
+
 def route(question: str):
     """Return ``(intent, topic)`` for an accountability question, else ``None``.
 
@@ -146,6 +231,17 @@ def route(question: str):
         match = pattern.fullmatch(text)
         if match is None:
             continue
+        if intent == "actions":
+            groups = match.groupdict()
+            named = groups.get("topic") or ""
+            topic = _action_topic(named)
+            about_tool = re.search(_TOOL_NOUNS, named)
+            # "Can I cancel my subscription?" is about the world, not about an action.
+            if groups.get("undo") and topic and not (about_tool or re.search(r"\byour?\b", named)):
+                return None
+            if groups.get("did") and not about_tool and (topic or groups["did"] not in _TOOL_VERBS):
+                return None
+            return intent, topic
         topic = _topic(match.groupdict().get("topic"))
         # "Where do I come from?" asks about the owner's origins, not a record's source.
         if intent == "provenance" and (match.groupdict().get("topic") or "") in {"i", "we"}:
@@ -157,8 +253,22 @@ def route(question: str):
     for intent, phrases in _CHINESE:
         for phrase in phrases.split():
             if phrase in text:
-                rest = text.replace(phrase, "", 1).strip(_PUNCTUATION + "吗呢么的")
+                rest = text.replace(phrase, "", 1)
+                for also in _CHINESE_OR_ACT if intent == "explanation" else ():
+                    rest = rest.replace(also, "", 1)
+                rest = rest.strip(_PUNCTUATION + "吗呢么的")
                 return intent, rest if set(rest) - _CHINESE_FILLER else None
+    undo = [phrase for phrase in _CHINESE_UNDO.split() if phrase in text]
+    asked = [phrase for phrase in _CHINESE_ACTIONS.split() if phrase in text]
+    if asked or undo:
+        rest = text
+        for phrase in (*asked, *undo, *_CHINESE_ACTION_WORDS):
+            rest = rest.replace(phrase, "")
+        topic = _action_topic(rest)
+        # "我可以撤销订阅吗？" is about the world, not about an action.
+        if not asked and topic and not re.search("你|操作|行动|计划|任务|笔记", text):
+            return None
+        return "actions", topic
     return None
 
 
@@ -167,7 +277,8 @@ def topic_of(request: AskRequest, intent: str) -> str | None:
     if found is not None and found[0] == intent:
         return found[1]
     # An explicitly chosen intent treats the whole question as the topic.
-    return _topic(_clean(request.question)) if found is None else None
+    named = _action_topic if intent == "actions" else _topic
+    return named(_clean(request.question)) if found is None else None
 
 
 def inner_request(request: AskRequest, intent: str) -> AskRequest:
@@ -313,10 +424,26 @@ def _budget(items, request: AskRequest):
 def retrieve(retriever, request: AskRequest, intent: str, plain) -> RetrievalResult:
     """``plain(request)`` runs ordinary retrieval and never routes back here."""
     base = plain(inner_request(request, intent))
+    style = [item for item in base.evidence if item.purpose == "presentation"]
+    if intent == "actions":
+        # The agency log, not a memory record, answers; a confirmed style still applies.
+        acts = action_account.evidence_for(retriever.store, request, topic_of(request, intent))
+        chosen, used = _budget(acts + style[:1], request)
+        return RetrievalResult(
+            intent=intent,
+            status="known" if any(item.purpose == "answer" for item in chosen) else "unknown",
+            evidence=chosen,
+            entities=[],
+            context_chars=used,
+            trace=[
+                dict(stage="route", outcome="completed", count=1),
+                dict(stage="retrieve", outcome="completed", count=len(acts)),
+                dict(stage="budget", outcome="completed", count=len(chosen)),
+            ],
+        )
     if base.blocker is not None:
         return base.model_copy(update={"intent": intent})
     answers = [item for item in base.evidence if item.purpose == "answer"]
-    style = [item for item in base.evidence if item.purpose == "presentation"]
     fallback = "unknown"
     if intent == "uncertainty":
         confirmed = bool(answers)
@@ -487,6 +614,17 @@ def compose(retriever, request: AskRequest, result: RetrievalResult, accepted, z
     store, intent = retriever.store, result.intent
     by_id = {item.id: item for item in result.evidence}
     answers = [by_id[item.claim.evidence_id] for item in accepted]
+    if intent == "actions":
+        return action_account.describe(store, request, answers, topic_of(request, intent), zh)
+    status, heading, lines = _describe(retriever, request, result, answers, zh)
+    if intent == "explanation" and asks_about_acting(request.question):
+        lines = [*lines, action_account.summary(store, zh)]
+    return status, heading, lines
+
+
+def _describe(retriever, request: AskRequest, result: RetrievalResult, answers, zh: bool):
+    """Describe memory records by their source, history, state, selection or controls."""
+    store, intent = retriever.store, result.intent
     history = [item for item in result.evidence if item.purpose == "context"]
     records = {row["id"]: row for row in store.entries(include_superseded=True)}
     pending = sum(1 for row in records.values() if row["status"] == "pending")

@@ -63,7 +63,7 @@ export type Origin = {
   document_hash: string; start: number; end: number; excerpt: string; run_id: string; created_at: string;
 };
 export type Evidence = {
-  id: string; kind: "memory_value" | "episode_time" | "document_excerpt" | "entity_label" | "relationship";
+  id: string; kind: "memory_value" | "episode_time" | "document_excerpt" | "entity_label" | "relationship" | "action_record";
   path: string; field: string; value: string; source: string; belief: MemoryRecord["belief"];
   sensitivity: Sensitivity; revision: number | null; entity_id: string | null; confidence: number | null;
   observed_at: string | null; occurred_at: string | null; valid_from: string | null; valid_until: string | null;
@@ -163,7 +163,7 @@ const isOrigin: Guard<Origin> = (value): value is Origin => object(value) &&
   value.end > value.start && date(value.created_at);
 const isEvidence: Guard<Evidence> = (value): value is Evidence => object(value) &&
   ["id", "path", "field", "value", "source"].every(key => text(value[key])) &&
-  oneOf("memory_value", "episode_time", "document_excerpt", "entity_label", "relationship")(value.kind) &&
+  oneOf("memory_value", "episode_time", "document_excerpt", "entity_label", "relationship", "action_record")(value.kind) &&
   belief(value.belief) && sensitivity(value.sensitivity) && nullable(revision)(value.revision) &&
   nullable(text)(value.entity_id) && confidence(value.confidence) &&
   ["observed_at", "occurred_at", "valid_from", "valid_until"].every(key => nullable(date)(value[key])) &&
