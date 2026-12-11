@@ -1074,8 +1074,9 @@ def test_an_answer_shows_the_declared_validity_of_a_fact(agent):
     assert "[outdated]: Lived in Lisbon (valid 2019-01-01 to 2023-05-01)" in ended.answer
     then = brain.ask(AskRequest(question="Where did I live in 2020?"))
     assert "Lived in Lisbon (valid 2019-01-01 to 2023-05-01)" in then.answer
-    # A record that declares no validity says nothing about it, and nothing is invented.
-    plain = brain.ask(AskRequest(question="How long have I spoken English?"))
+    # A record that declares no validity cannot say how long, and nothing is invented.
+    assert brain.ask(AskRequest(question="How long have I spoken English?")).status == "unknown"
+    plain = brain.ask(AskRequest(question="Do I speak English?"))
     assert plain.status == "known" and "valid" not in plain.answer
     chinese = brain.ask(AskRequest(question="Since when do I live in Berlin?", locale="zh"))
     assert "（自 2023-05-01 起有效）" in chinese.answer
@@ -1190,3 +1191,116 @@ def test_a_fact_that_declares_its_start_answers_when_did_i_start(agent):
     assert ask("When did I start at Fictional Maple?").status == "unknown"
     # Another person's start is not the owner's.
     assert sam and "2024-02-01" not in ask("When did Sam start at Fictional Harbor?").answer
+
+
+def _reviewed_workspace(db):
+    identity, notes = _team(db)
+    sam = next(item for item in identity.entities() if item["name"] == "Sam Example")
+    return identity, sam, notes
+
+
+def test_a_start_question_is_not_answered_with_another_date(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    person(identity, "Sam Example", ["Sam"])
+    add(db, "identity.role", "Staff engineer at Harbor Labs", valid_from="2024-02-01T00:00:00Z")
+    add(
+        db,
+        "events.marathon",
+        "Ran the Harbor half marathon",
+        kind="event",
+        occurred_at="2025-10-12T09:00:00Z",
+    )
+
+    def ask(question, **options):
+        return brain.ask(AskRequest(question=question, **options))
+
+    started = ask("When did I start at Harbor Labs?")
+    assert "valid from 2024-02-01" in started.answer and "2025-10-12" not in started.answer
+    # An episode that does not say "start" is not when anything started.
+    assert "2025-10-12" not in ask("When did I start at Harbor?").answer
+    assert ask("When did I start?").status == "unknown"
+    # An explicit subject is not replaced by the owner.
+    assert "2024-02-01" not in ask("When did I start at Harbor Labs?", entity_alias="Sam").answer
+    unknown = ask("When did I start at Harbor Labs?", entity_alias="Nobody Known")
+    assert "2024-02-01" not in unknown.answer
+    # After a promotion two dated roles fit, and neither start is known to be the joining.
+    add(
+        db,
+        "identity.role",
+        "Engineer at Harbor Labs",
+        valid_from="2020-01-01T00:00:00Z",
+        valid_until="2024-02-01T00:00:00Z",
+    )
+    joined = ask("When did I join Harbor Labs?")
+    assert "valid from 2024-02-01" not in joined.answer
+    # "Until when" needs a declared end, which the current role does not have.
+    until = ask("Until when was I an engineer at Harbor Labs?")
+    assert "Staff engineer at Harbor Labs (valid from" not in until.answer
+
+
+def test_the_askers_liking_is_not_answered_with_another_persons_preference(agent):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "preferences.editor", "Prefers Emacs", kind="preference", entity_id=sam["id"])
+    answer = brain.ask(AskRequest(question="Do I like Sam?"))
+    assert not any(claim.claim.value == "Prefers Emacs" for claim in answer.claims)
+    assert "Prefers Emacs" in brain.ask(AskRequest(question="What editor does Sam prefer?")).answer
+
+
+@pytest.mark.parametrize("question", ["我在吗", "我是人吗？", "我在"])
+def test_a_single_chinese_character_does_not_name_a_relationship(agent, question):
+    db, _, brain = agent
+    _team(db)
+    assert not _stated(brain.ask(AskRequest(question=question)))
+
+
+def test_a_question_for_the_other_end_respects_the_direction(agent):
+    db, _, brain = agent
+    _team(db)
+    assert _stated(brain.ask(AskRequest(question="Who do I mentor?"))) == []
+    assert _stated(brain.ask(AskRequest(question="Who mentors me?"))) == [
+        "Maya Example — mentors → Alex Example"
+    ]
+    assert _stated(brain.ask(AskRequest(question="Who does Maya mentor?"))) == [
+        "Maya Example — mentors → Alex Example"
+    ]
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("What is my friend Sam's job?", "Designer"),
+        ("In my opinion, what is Sam's job?", "Designer"),
+        ("What is my day job?", "Staff engineer"),
+        ("What is my legal name?", "Alex Example"),
+        ("What are my career goals?", "Ship the twin"),
+        ("What are my long-term goals?", "Ship the twin"),
+    ],
+)
+def test_a_modifier_or_a_named_subject_does_not_disown_a_field(agent, question, value):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    add(db, "job.title", "Designer", entity_id=sam["id"])
+    add(db, "identity.role", "Staff engineer")
+    add(db, "identity.name", "Alex Example")
+    add(db, "goals.main", "Ship the twin")
+    assert value in brain.ask(AskRequest(question=question)).answer
+    assert brain.ask(AskRequest(question="What is my dog's name?")).status == "unknown"
+
+
+def test_field_words_do_not_change_what_kind_of_field_a_key_is(agent):
+    db, _, brain = agent
+    add(db, "project.status", "Building the retrieval layer")
+    add(db, "identity.city", "Berlin")
+    add(db, "identity.location", "Berlin, Germany")
+    projects = brain.ask(AskRequest(question="What are my projects?"))
+    assert projects.status == "known" and "Building the retrieval layer" in projects.answer
+    city = brain.ask(AskRequest(question="我住在哪里？"))
+    assert city.status == "known" and "identity.city: Berlin" in city.answer

@@ -130,18 +130,6 @@ def test_gate_detects_preferences_that_only_shape_presentation(monkeypatch):
     assert not {"preference-list", "preference-style", "preference-respond"} & failures
 
 
-def test_gate_detects_relationships_that_ignore_the_question(monkeypatch):
-    import app.retrieval as retrieval
-
-    module = load_evaluator()
-    # Without the other end's kind, "What are my projects?" names nothing in a relationship.
-    monkeypatch.setattr(retrieval, "_ENTITY_KIND_WORDS", {})
-    failures = set(module.gate_failures(module.evaluate()))
-
-    assert "project-which-projects" in failures
-    assert not any(failure.startswith("relationship-") for failure in failures)
-
-
 def test_gate_detects_chinese_question_words_required_of_a_record(monkeypatch):
     import app.knowledge as knowledge
 

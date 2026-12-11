@@ -244,6 +244,26 @@ def _memory_lines(matches, *, state=False):
     return lines
 
 
+class _RelationshipsOnly:
+    """Personal retrieval as chat may state it: reviewed relationships, no other records.
+
+    Chat reads records about the owner and the selected project only; a record about
+    someone else that also matches the question must not ride along with a relationship.
+    """
+
+    def __init__(self, retriever):
+        self.retriever = retriever
+
+    def retrieve(self, request):
+        found = self.retriever.retrieve(request)
+        kept = [
+            item
+            for item in found.evidence
+            if item.kind == "relationship" or item.purpose == "presentation"
+        ]
+        return found.model_copy(update={"evidence": kept})
+
+
 def _has_relationships(db):
     return any(item["status"] == "confirmed" for item in IdentityStore(db).relationships())
 
@@ -840,12 +860,17 @@ async def chat(
         intent = None if field_for_question(payload.question) else route_intent(ask)
         described = None
         relational = {"relationships", "projects", "recall"}
-        if intent in relational and not await run_in_threadpool(_has_relationships, db):
+        if intent in relational and (
+            # A chat scoped to one project keeps to that project's records.
+            payload.project_id is not None or not await run_in_threadpool(_has_relationships, db)
+        ):
             # Nothing reviewed could answer it, so chat does not pay for a second retrieval.
             intent = None
         if intent in ACCOUNTABILITY | {"profile", "timeline"} | relational:
             # Chat reads every record that names no subject as the owner's.
             retriever = personal_retriever(db, config, unbound_is_owner=True)
+            if intent in relational:
+                retriever = _RelationshipsOnly(retriever)
             described = await run_in_threadpool(
                 PersonalAgent(retriever).ask, bounded_request(ask, config)
             )
