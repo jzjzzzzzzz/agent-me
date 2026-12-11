@@ -112,6 +112,24 @@ def test_gate_detects_a_field_word_answering_for_something_else(monkeypatch):
     }
 
 
+def test_gate_detects_preferences_that_only_shape_presentation(monkeypatch):
+    import app.knowledge as knowledge
+
+    module = load_evaluator()
+    monkeypatch.setattr(knowledge.RecordQuery, "names", lambda self, kind, matching: False)
+    failures = set(module.gate_failures(module.evaluate()))
+
+    assert {
+        "preference-what-do-i-prefer",
+        "preference-topic",
+        "preference-favorite",
+        "preference-like",
+        "preference-when",
+    } <= failures
+    # The listing route and the response style do not depend on a preference word.
+    assert not {"preference-list", "preference-style", "preference-respond"} & failures
+
+
 def test_a_reworded_question_may_go_unanswered_but_not_be_answered_with_other_evidence(
     monkeypatch,
 ):

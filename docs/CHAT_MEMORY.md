@@ -207,7 +207,8 @@ grounded, or one of these known misses starts to pass:
 - "Do I bake sourdough bread at weekends?": only `sourdough` and `bread` match exactly.
 
 An English word that only names a record's kind is met by a record of that kind: `decide` and
-`choose` by a decision, `prefer` by a preference, `happen` by an event, and by a fact stored under
+`choose` by a decision, `prefer` and `favorite` by a preference (and `like`, `love` or `enjoy`
+after "I", as in "Do I like Vim?"), `happen` by an event, and by a fact stored under
 `decisions.`, `preferences.` or `events.`. "What did I decide about storage?" then finds
 `decisions.storage: Chose SQLite ...`, which never says "decide", and "Why did I choose SQLite?"
 is answered on both paths. The rest of the question must still match: "What did I decide about

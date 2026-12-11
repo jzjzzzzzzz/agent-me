@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterator
 from collections.abc import Set as AbstractSet
@@ -179,9 +180,17 @@ KIND_WORDS = {
         "decide decides decided deciding decision decisions "
         "choose chooses chose chosen choosing choice choices"
     ),
-    "preference": "prefer prefers preferred preference preferences",
+    "preference": (
+        "prefer prefers preferred preference preferences favorite favorites favourite favourites"
+    ),
     "event": "event events happen happens happened",
 }
+
+
+# "Do I like Vim?" asks for a preference; "What is Berlin like?" does not. These words name
+# the preference kind only after a first-person subject.
+_LIKING_WORDS = "like love enjoy"
+_LIKING = re.compile(r"(?<!\w)(?:i|we)\s+(?:\w+\s+)?(?:like|love|enjoy)(?!\w)")
 
 
 def record_kind(kind: str, key: str) -> str:
@@ -196,25 +205,39 @@ class RecordQuery:
 
     exact: frozenset[str]
     folded: frozenset[str]
+    # The question says "I like", "I love" or "I enjoy", which asks for a preference.
+    liking: bool = False
 
     @classmethod
     def of(cls, question: str, matching: TermMatching) -> RecordQuery:
-        return cls(frozenset(matching.exact_terms(question)), frozenset(matching.terms(question)))
+        return cls(
+            frozenset(matching.exact_terms(question)),
+            frozenset(matching.terms(question)),
+            bool(_LIKING.search(unicodedata.normalize("NFKC", question).casefold())),
+        )
 
     def minus(self, terms: AbstractSet[str]) -> RecordQuery:
         """Drop the same terms from both forms, such as filler characters."""
-        return RecordQuery(self.exact - terms, self.folded - terms)
+        return RecordQuery(self.exact - terms, self.folded - terms, self.liking)
 
     def without(self, value: str, matching: TermMatching) -> RecordQuery:
         """Drop the terms of an alias or field word, compared in the same form."""
         return RecordQuery(
-            self.exact - matching.exact_terms(value), self.folded - matching.terms(value)
+            self.exact - matching.exact_terms(value),
+            self.folded - matching.terms(value),
+            self.liking,
         )
 
     def for_kind(self, kind: str, matching: TermMatching) -> RecordQuery:
         """The question as put to one kind of record: words that only name that kind are met."""
         words = KIND_WORDS.get(kind) if matching.kind_words else None
+        if words and kind == "preference" and self.liking:
+            words += " " + _LIKING_WORDS
         return self.without(words, matching) if words else self
+
+    def names(self, kind: str, matching: TermMatching) -> bool:
+        """Whether the question uses a word for this kind: "prefer", or "like" after "I"."""
+        return self.for_kind(kind, matching).folded != self.folded
 
     def asks_only_for(self, kind: str, matching: TermMatching) -> bool:
         """Whether nothing is left once the kind is named: "What did I decide?"."""
