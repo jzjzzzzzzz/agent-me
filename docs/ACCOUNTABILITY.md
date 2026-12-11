@@ -78,7 +78,9 @@ verification. The route only changes how those records are described.
 - A `known` status means the quoted values match current confirmed records. It does not mean the
   records are true.
 - Private chat answers these questions locally even when provider delivery is checked, and stores
-  the exchange in the transcript like any other turn. Clear the transcript separately.
+  the exchange in the transcript like any other turn. Clear the transcript separately. Outside
+  these questions, chat also names a disputed, inferred or outdated record when it is all that
+  matches ([chat memory](CHAT_MEMORY.md#recall-precision--检索准确性)).
 - Private chat keeps its own read scope: a record that names no subject is the owner's, whatever
   its key. `ask` assumes that only for conventional owner fields and otherwise lists the record
   under `unlinked` ([personal retrieval](PERSONAL_RETRIEVAL.md)). The selected project does not

@@ -44,6 +44,8 @@ database migrations, provider calls for extraction, or public endpoint changes.
   memories, not other entities' records. Project chat adds only its selected confirmed project;
   its active same-key preference shadows the default for that request. Pending, superseded,
   unknown, out-of-time and unapproved sensitive records do not enter current chat context.
+  A confirmed record that is disputed, inferred or out of time is still never context; when it
+  is all that matches, chat says so instead of saying that nothing matches (see below).
   Topical fields require lexical overlap; broad presentation defaults such as `response.style`
   can guide generation without overlap, but do not become unrelated facts in local answers.
   Selection and provider character limits remain bounded. Disable **Use confirmed long-term
@@ -80,6 +82,11 @@ Private chat now distinguishes two forms of recall:
   routes, from confirmed records only. They never reach a provider, even when provider delivery
   is checked, and are skipped when **Use confirmed long-term memories** is off. They read the
   default scope above (unbound and owner-linked records), not the selected project's.
+- **Questions about time:** "When did I launch the beta?", "What happened in 2025?" and "What is
+  my timeline?" are answered locally by the [timeline route](PERSONAL_RETRIEVAL.md#time-and-relationships)
+  from dated events and decisions, each with its declared date, in the same scope and with the
+  same provider rule as the questions above. A time question that no record is about stays an
+  ordinary chat question, so Markdown search or an authorized provider can still answer it.
 - **Other questions:** punctuation and the words that frame a question, such as `what`,
   `do you know` and `am I`, are removed before lexical coverage is scored. Personal retrieval and
   public Markdown search remove the same words. Regular English inflections are folded, so
@@ -90,6 +97,21 @@ Private chat now distinguishes two forms of recall:
   two-week holidays?" shares two of its four words with that record and finds nothing. This
   favors abstention over exposing a vaguely similar memory; broad presentation defaults can still
   be offered to an explicitly authorized generator.
+
+A local answer lists every matching memory record, up to five, and an event or decision carries
+its declared date. When no confirmed record matches but a disputed, inferred or out-of-time one
+does, the answer names it with its state:
+
+```text
+I have no confirmed answer. What matches is not established fact:
+identity.birthplace [disputed]: Born in Porto
+```
+
+Such a record is never a source and is never sent to a provider: the question is answered
+locally even when provider delivery is checked, because a model must not guess what the record
+leaves open. Sensitive records still need the per-request opt-in, and nothing is said when
+**Use confirmed long-term memories** is off. When nothing matches at all, the answer says that
+neither the confirmed memories nor the knowledge files hold a grounded answer.
 
 The source panel displays the reason (field, text match, or writing default) and stored revision.
 That metadata describes what was **offered**, not what a model actually used. Before optional
@@ -104,6 +126,9 @@ This remains SQLite-only: no embedding service and no automatic recall of old tr
   `capture: {turn_id, outcome, memory_id}`; non-proposal answers need not include it.
   Closed-field answers add `recall: {field, status}` (available, unavailable, disabled, disputed).
   Memory sources add `reason` and `revision`; document sources keep their original shape.
+  An answer given by the personal Agent (accountability, profile and time questions) adds
+  `personal: {intent, status}`. An abstention that names uncertain records adds
+  `uncertain: [{path, excerpt, belief, revision}]`; those records are not in `sources`.
 - `POST /api/v1/personal/history/{turn_id}/capture`: accepts the typed `Entry` fields, but
   sensitivity is `private` or `sensitive` and a non-null `entity_id` must be a confirmed project.
   `content` is checked as a contiguous exact excerpt from a persisted user turn.
