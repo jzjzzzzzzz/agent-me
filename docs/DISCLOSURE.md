@@ -57,7 +57,7 @@ CLI `disclosure` commands manage policy without calling the provider or reading 
 the target through the authenticated API, explicit-file `semantic review`, or
 `app.disclosure.target_id(base_url, model)` using owner-known configuration. Only `semantic ingest`
 can dispatch a CLI model call, with an explicitly supplied private configuration file, reviewed hashes/
-revisions and per-attempt consent. Ambient environment/`.env` is never used by that adapter.
+revisions and per-attempt consent. Ambient environment/`.env` is never used by that adapter, and the provider request ignores proxy settings from the environment.
 Memory preferences and imported instructions cannot enable disclosure.
 
 Schema/export `8` adds `disclosure_policy`. Migration defaults it to disabled. Portable

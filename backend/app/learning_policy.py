@@ -8,7 +8,7 @@ from .memory_models import LearningPolicy
 
 
 def key_text(value):
-    return unicodedata.normalize("NFC", value.strip()).casefold()
+    return unicodedata.normalize("NFKC", value.strip()).casefold()
 
 
 def matches_prefix(key, prefixes):

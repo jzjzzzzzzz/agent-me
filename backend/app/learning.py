@@ -417,14 +417,9 @@ class LearningPipeline:
         for index, candidate in enumerate(candidates):
             entry = candidate.entry
             digest = record_digest(entry.model_dump(mode="json"))
-            # Legacy unscoped forgetting remains conservative when a caller later binds identity.
-            legacy = memory_digest(entry.kind, entry.key, entry.content)
-            if db.execute(
-                "SELECT 1 FROM forgotten WHERE digest IN (?,?)", (digest, legacy)
-            ).fetchone():
-                run["items"].append(
-                    dict(index=index, outcome="forgotten", memory_id=None, conflict_ids=[])
-                )
+            forgotten = dict(index=index, outcome="forgotten", memory_id=None, conflict_ids=[])
+            if db.execute("SELECT 1 FROM forgotten WHERE digest=?", (digest,)).fetchone():
+                run["items"].append(forgotten)
                 continue
             same = db.execute(
                 "SELECT e.* FROM entries e JOIN memory_digests d ON d.memory_id=e.id "
@@ -437,6 +432,19 @@ class LearningPipeline:
                 run["items"].append(
                     dict(index=index, outcome="known", memory_id=same["id"], conflict_ids=[])
                 )
+                continue
+            # The owner forgot this text for this subject, whatever its dates; unscoped
+            # forgetting stays conservative when a caller later binds identity. A live
+            # confirmed record with exactly this claim, above, is not forgotten.
+            text = {
+                memory_digest(entry.kind, entry.key, entry.content),
+                memory_digest(entry.kind, entry.key, entry.content, entity_id=entry.entity_id),
+            }
+            if db.execute(
+                f"SELECT 1 FROM forgotten WHERE digest IN ({','.join('?' for _ in text)})",
+                list(text),
+            ).fetchone():
+                run["items"].append(forgotten)
                 continue
             if same:
                 duplicated += 1
