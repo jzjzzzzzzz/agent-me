@@ -86,12 +86,29 @@ _FACETS = {
     "style": ("style", "format", "respond", "语气", "风格", "回复方式", "回答方式"),
     "goals": ("goals", "objectives", "目标"),
     "project": ("project", "projects", "项目", "在做", "working on"),
+    # Chinese words for a field whose key is English.
+    "city": ("住在", "住哪", "居住", "城市"),
+    "status": ("状态", "狀態", "进展", "進展"),
 }
 _KEYS = {
     "name": {"identity.name", "profile.name", "name", "display.name"},
     "skills": {"identity.skills", "profile.skills", "skills"},
     "role": {"identity.role", "profile.role", "role", "job.title", "project.role"},
     "style": {"response.style", "response.format", "style", "conversation.preference"},
+    "city": {"identity.city", "profile.city", "city", "identity.location", "profile.location"},
+    "status": {"project.status", "projects.status", "status"},
+}
+# Words that name a relationship without saying its predicate. Each stands for the words
+# beside it, so 朋友 meets `friend_of` and "colleagues" asks who works with the subject.
+_RELATION_WORDS = {
+    "朋友": "friend",
+    "导师": "mentor",
+    "導師": "mentor",
+    "同事": "work with",
+    "colleague": "work with",
+    "colleagues": "work with",
+    "coworker": "work with",
+    "coworkers": "work with",
 }
 _OWNER_PREFIXES = (
     "identity.",
@@ -658,6 +675,10 @@ class PersonalRetriever:
             self.identity.graph(allow_sensitive=request.allow_sensitive) if related else ({}, [])
         )
         shared = bool(re.search(r"(?<!\w)with(?!\w)", text))
+        for word, stands in _RELATION_WORDS.items() if related else ():
+            if _contains(text, word) and terms(word) <= tokens:
+                tokens = (tokens - terms(word)) | terms(stands.removesuffix(" with"))
+                shared = shared or stands.endswith(" with")
         edges = {}
         for item_id in subjects if related else ():
             incident = [
