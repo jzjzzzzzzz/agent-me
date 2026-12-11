@@ -216,23 +216,21 @@ def _subject_owns(text, phrase, names):
     qualifiers = "|".join(_OWN_QUALIFIERS.split())
     han = any("\u3400" <= char <= "\u9fff" for char in phrase)
     field = re.escape(phrase) + ("" if han else r"(?!\w)")
+    # After "the role of Sam" only the end of the clause may follow, so "the role of Sam
+    # Example's wife" and "the name of Sam and Maya's project" are not Sam's.
+    end = r"\s*(?:$|[?.!,;:。？！，]|(?:have|has|had|now|today|currently)(?!\w))"
+    # "What does Sam do for a living": a verb joins the subject to this one phrase only.
+    verb = r"(?:\s+(?:do|does|did))?\s*" if phrase.startswith("for ") else ""
     for name in names:
-        subject = r"(?<!\w)" + re.escape(canonical_alias(name))
+        alias = re.escape(canonical_alias(name))
+        subject = r"(?<!\w)" + alias
         patterns = (
-            # "Sam's current job", "Sam 的状态", "what does Sam do for a living"
-            subject + r"(?:['’]s)?\s*的?\s*(?:(?:" + qualifiers + r"|do|does|did)\s+)*" + field,
-            # "the role of Sam", but not "the role of Sam's wife"
-            r"(?<!\w)"
-            + field
-            + r"\s+of\s+"
-            + re.escape(canonical_alias(name))
-            + r"(?!['’]s)(?!\w)",
+            # "Sam's current job", "Sam 的状态"
+            subject + r"(?:['’]s)?\s*的?\s*(?:(?:" + qualifiers + r")\s+)*" + verb + field,
+            # "the role of Sam"
+            r"(?<!\w)" + field + r"\s+of\s+" + alias + end,
             # "what role does Sam have"
-            r"(?<!\w)"
-            + field
-            + r"\s+(?:do|does|did)\s+"
-            + re.escape(canonical_alias(name))
-            + r"(?!['’]s)(?!\w)",
+            r"(?<!\w)" + field + r"\s+(?:do|does|did)\s+" + alias + end,
         )
         if any(re.search(pattern, text) for pattern in patterns):
             return True
@@ -581,8 +579,17 @@ class PersonalRetriever:
                 for word in _FACETS[facet]:
                     start_query = start_query.without(word, self.matching)
             if facets:
+                # "my current job" still means the job; "my old job" and "my first job"
+                # ask for another one, so those words stay and nothing current answers.
                 start_query = start_query.without(
-                    _OWN_QUALIFIERS + " his her their its", self.matching
+                    "current currently present now today"
+                    + (
+                        " his her their"
+                        if any(item_id != owner for item_id in subjects)
+                        and not re.search(r"\bmy\b", text)
+                        else ""
+                    ),
+                    self.matching,
                 )
         started = []
         asks_when = intent == "timeline" and (
