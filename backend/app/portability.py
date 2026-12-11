@@ -97,7 +97,36 @@ def histories(current, history):
         raise MemoryInputError("Snapshot latest revisions must exactly match current records")
 
 
+_MAX_INTEGER = 2**63 - 2  # SQLite stores 64-bit integers, and a revision is incremented.
+
+
+def _storable(value, key=""):
+    """Reject what preview would accept and apply could not store or later read."""
+    if isinstance(value, dict):
+        for name, item in value.items():
+            _storable(item, name)
+    elif isinstance(value, list):
+        for item in value:
+            _storable(item, key)
+    elif isinstance(value, int) and not isinstance(value, bool):
+        if abs(value) > _MAX_INTEGER:
+            raise MemoryInputError("Snapshot numbers must fit a 64-bit integer")
+    elif isinstance(value, str) and key.endswith(("_at", "_from", "_until")):
+        try:
+            at = datetime.fromisoformat(value)
+        except ValueError:
+            return  # Not a time; the field's own model decides whether that is allowed.
+        if at.utcoffset() is not None:
+            try:
+                at.astimezone(UTC)
+            except OverflowError:
+                raise MemoryInputError(
+                    "Snapshot timestamps must be within the supported range"
+                ) from None
+
+
 def validate_integrity(data):
+    _storable(data)
     owner = data["owner_id"]
     if not owner.strip() or len(owner) > 100:
         raise MemoryInputError("Invalid snapshot owner")

@@ -606,6 +606,29 @@ class Store:
                     "INSERT OR REPLACE INTO forgotten VALUES (?,?)",
                     (turn_quote_digest(row["source"], row["content"]), now),
                 )
+        # A copy restored from this memory keeps its source lineage, so erasing the source
+        # with its memories still finds the copy once this memory is gone.
+        origins = [
+            dict(row) for row in db.execute("SELECT * FROM origins WHERE memory_id=?", (entry_id,))
+        ]
+        if origins:
+            for child in db.execute(
+                "SELECT id,revision FROM entries WHERE id<>? AND id IN "
+                "(SELECT id FROM revisions WHERE substr(source,1,?)=?)",
+                (entry_id, len(entry_id) + 8, f"memory:{entry_id}@"),
+            ).fetchall():
+                for origin in origins:
+                    row = {
+                        **origin,
+                        "id": uuid4().hex,
+                        "memory_id": child["id"],
+                        "memory_revision": child["revision"],
+                    }
+                    db.execute(
+                        f"INSERT OR IGNORE INTO origins ({','.join(row)}) "
+                        f"VALUES ({','.join('?' for _ in row)})",
+                        list(row.values()),
+                    )
         db.execute("DELETE FROM origins WHERE memory_id=?", (entry_id,))
         db.execute("DELETE FROM memory_digests WHERE memory_id=?", (entry_id,))
         db.execute("DELETE FROM revisions WHERE id=?", (entry_id,))
