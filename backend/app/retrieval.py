@@ -664,7 +664,9 @@ class PersonalRetriever:
                 # preference and whose other words it covers, or one that asks for the
                 # response style. The owner's preference is not anyone else's.
                 asked = (
-                    subjects in ([], [owner])
+                    # A question that names nobody asks for the owner's preference; another
+                    # person's would be shown without saying whose it is.
+                    (subjects in ([], [owner]) and item["entity_id"] in (None, owner))
                     # "Do I like Sam?" asks for the asker's preference, not for Sam's.
                     or (item["entity_id"] in subjects and not query.liking)
                 ) and (
@@ -812,6 +814,15 @@ class PersonalRetriever:
                         if peer["predicate"] == edge["predicate"]
                         and peer["to_entity_id"] == edge["to_entity_id"]
                     )
+        if re.search(r"(?<!\w)where(?!\w)", text) and intent == "recall":
+            # "Where do I work?" asks for a place: an organization answers before a project.
+            places = {
+                edge_id: edge
+                for edge_id, edge in edges.items()
+                if "organization"
+                in {graph_entities[edge[end]]["kind"] for end in ("from_entity_id", "to_entity_id")}
+            }
+            edges = places or edges
         for edge in list(edges.values())[:MAX_EDGES]:
             backing = selected_by_id.get(edge["evidence_id"])
             if backing is None:
