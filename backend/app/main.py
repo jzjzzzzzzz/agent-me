@@ -121,10 +121,18 @@ async def validation_error_handler(request: Request, error: RequestValidationErr
 
     # Validation must not echo submitted values, and must stay valid UTF-8 and JSON when the
     # body holds an unpaired Unicode surrogate or NaN.
+    # A field name the caller chose is shown shortened; the one message that quotes a
+    # submitted value is replaced.
     def safe(value):
-        return (
-            value.encode("utf-8", "backslashreplace").decode() if isinstance(value, str) else value
-        )
+        if not isinstance(value, str):
+            return value
+        text = value.encode("utf-8", "backslashreplace").decode()
+        return text if len(text) <= 100 else text[:100] + "…"
+
+    def message(item):
+        if item["type"] == "union_tag_invalid":
+            return "Input tag does not match any of the expected tags"
+        return safe(item["msg"])
 
     errors = error.errors()
     return JSONResponse(
@@ -133,7 +141,7 @@ async def validation_error_handler(request: Request, error: RequestValidationErr
             "detail": [
                 {
                     "loc": [safe(part) for part in item["loc"]],
-                    "msg": safe(item["msg"]),
+                    "msg": message(item),
                     "type": item["type"],
                 }
                 for item in errors[:20]

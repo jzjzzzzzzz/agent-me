@@ -106,3 +106,19 @@ def test_unusable_provider_settings_are_a_classified_failure(overrides):
         )
 
     assert raised.value.code == "provider_unavailable"
+
+
+def test_a_validation_message_does_not_quote_a_submitted_tag(configure):
+    configure()
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    tag = "FICTIONAL-TAG" * 400
+
+    response = post(
+        "/api/v1/personal/agent",
+        content=('{"intent":{"kind":"' + tag + '"},"' + "k" * 500 + '":1}').encode(),
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+    assert "FICTIONAL-TAG" not in response.text
+    assert "k" * 101 not in response.text
