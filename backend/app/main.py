@@ -1,7 +1,6 @@
 from functools import lru_cache
 
-from fastapi import Depends, FastAPI, Request
-from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -21,6 +20,7 @@ from .memory import (
     MemoryPermissionDenied,
 )
 from .memory_time import TimeRangeError
+from .personal import authorize
 from .personal import router as personal_router
 from .provider import ProviderError, context_matches, generate_answer
 from .request_id import RequestIDMiddleware
@@ -110,15 +110,29 @@ async def time_range_handler(_request: Request, error: TimeRangeError):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, error: RequestValidationError):
-    if not request.url.path.startswith("/api/v1/personal"):
-        return await request_validation_exception_handler(request, error)
+    if request.url.path.startswith("/api/v1/personal"):
+        # The body is parsed before the route's own token check runs, so a malformed body
+        # must not answer before "disabled" (404) or "token required" (401).
+        config = request.app.dependency_overrides.get(get_settings, get_settings)()
+        try:
+            authorize(config, request.headers.get("authorization", ""))
+        except HTTPException as refused:
+            return JSONResponse(status_code=refused.status_code, content={"detail": refused.detail})
 
-    # Private validation must not echo document/credential values or produce an
-    # invalid UTF-8 response when JSON contains unpaired Unicode surrogates.
+    # Validation must not echo submitted values, and must stay valid UTF-8 and JSON when the
+    # body holds an unpaired Unicode surrogate or NaN.
+    # A field name the caller chose is shown shortened; the one message that quotes a
+    # submitted value is replaced.
     def safe(value):
-        return (
-            value.encode("utf-8", "backslashreplace").decode() if isinstance(value, str) else value
-        )
+        if not isinstance(value, str):
+            return value
+        text = value.encode("utf-8", "backslashreplace").decode()
+        return text if len(text) <= 100 else text[:100] + "…"
+
+    def message(item):
+        if item["type"] == "union_tag_invalid":
+            return "Input tag does not match any of the expected tags"
+        return safe(item["msg"])
 
     errors = error.errors()
     return JSONResponse(
@@ -127,7 +141,7 @@ async def validation_error_handler(request: Request, error: RequestValidationErr
             "detail": [
                 {
                     "loc": [safe(part) for part in item["loc"]],
-                    "msg": safe(item["msg"]),
+                    "msg": message(item),
                     "type": item["type"],
                 }
                 for item in errors[:20]

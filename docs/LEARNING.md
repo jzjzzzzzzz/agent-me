@@ -72,7 +72,9 @@ Source/candidate/origin writes are transactional. A storage failure rolls back a
 batch and records a `failed` run with a generic code, not the private exception text. Retrying the same
 input reuses the run ID and increments attempts. Extraction failures are also inspectable. A run with
 `status: failed` is an unsuccessful job even though the API successfully returned its HTTP 200 status
-record; the CLI exits 1. Permission, stale-source and invalid request errors remain HTTP 403/409/422.
+record; the CLI exits 1. Permission, stale-source and invalid request errors remain HTTP 403/409/422. A provider reply that
+cannot be read at all, such as one holding an unpaired surrogate, is a provider error (HTTP 502)
+and records no run.
 
 Forgetting a record removes all its snapshots and source excerpts. Digests of its current and past
 kind/key/content remain, so neither replay nor a fresh approved-source submission can automatically
