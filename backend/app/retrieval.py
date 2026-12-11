@@ -40,6 +40,10 @@ _LISTING_WORDS = "show list display see view give all full whole entire complete
 _LISTING_HAN = frozenset("列出查看全部所有")
 # Chinese words that ask for a preference, as "prefer" and "I like" do in English.
 _HAN_PREFERENCE_WORDS = ("喜欢", "喜歡", "偏好", "偏爱", "偏愛", "最爱", "最愛")
+# Questions about how long a fact has held. Their framing words are not asked of a record;
+# the answer shows the record's declared validity.
+_VALIDITY_QUESTION = re.compile(r"(?<!\w)(?:since when|until when|how long)(?!\w)")
+_VALIDITY_WORDS = "since until long"
 _YEAR = re.compile(r"\b(?:in|during|year)\s+((?:19|20)\d{2})\b|(?<!\d)((?:19|20)\d{2})年")
 
 
@@ -430,6 +434,9 @@ class PersonalRetriever:
         for item_id in subjects:
             for alias in [entities[item_id]["name"], *entities[item_id]["aliases"]]:
                 query = query.without(alias, self.matching)
+        if _VALIDITY_QUESTION.search(text):
+            # "Since when do I live in Berlin?" asks for the validity of "live in Berlin".
+            query = query.without(_VALIDITY_WORDS, self.matching)
         if period:
             # "在" is the "in" of "在 2025年"; English "in" is already a framing word.
             query = query.without(period + " 在", self.matching)

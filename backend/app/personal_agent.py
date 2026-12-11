@@ -19,6 +19,18 @@ def _claim(item):
     )
 
 
+def _validity(item, zh):
+    """A record's declared validity as dates, or nothing when it declares none."""
+    start, end = ((value or "")[:10] for value in (item.valid_from, item.valid_until))
+    if start and end:
+        return f"（有效期 {start} 至 {end}）" if zh else f" (valid {start} to {end})"
+    if start:
+        return f"（自 {start} 起有效）" if zh else f" (valid from {start})"
+    if end:
+        return f"（有效至 {end}）" if zh else f" (valid until {end})"
+    return ""
+
+
 class ClaimVerifier:
     def __init__(self, retriever: PersonalRetriever):
         self.retriever = retriever
@@ -129,6 +141,7 @@ class PersonalAgent:
         # What a dated episode is, so its date can be read without opening the record.
         episodes = {item.path: item.value for item in sources if item.kind == "memory_value"}
         occurred = {item.id: item.occurred_at for item in sources}
+        validity = {item.id: _validity(item, zh) for item in sources}
         lines = []
         # A blocked subject or time range keeps the ordinary request for clarification.
         described = retrieved.intent in accountability.ACCOUNTABILITY and authority.blocker is None
@@ -154,6 +167,9 @@ class PersonalAgent:
                 # An episode listed by its value carries its declared date.
                 else f" ({occurred[claim.evidence_id]})"
                 if claim.kind == "memory_value" and occurred.get(claim.evidence_id)
+                # A fact with a declared validity says since when, or until when, it holds.
+                else validity[claim.evidence_id]
+                if claim.kind == "memory_value"
                 else ""
             )
             lines.append(f"{label}{state}: {claim.value}{what} [{path}]")

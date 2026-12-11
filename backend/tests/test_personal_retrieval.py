@@ -1051,3 +1051,32 @@ def test_a_chinese_question_about_something_unrecorded_stays_unknown(agent, ques
     add(db, "profile.hobby", "爱好是徒步和摄影")
     answer = brain.ask(AskRequest(question=question))
     assert answer.status == "unknown" and not answer.claims
+
+
+def test_an_answer_shows_the_declared_validity_of_a_fact(agent):
+    db, _, brain = agent
+    add(db, "identity.city", "Lives in Berlin", valid_from="2023-05-01T00:00:00Z")
+    add(
+        db,
+        "identity.city",
+        "Lived in Lisbon",
+        valid_from="2019-01-01T00:00:00Z",
+        valid_until="2023-05-01T00:00:00Z",
+    )
+    add(db, "identity.languages", "Speaks English")
+    for question in ("Since when do I live in Berlin?", "How long have I lived in Berlin?"):
+        answer = brain.ask(AskRequest(question=question))
+        assert answer.status == "known"
+        assert "identity.city: Lives in Berlin (valid from 2023-05-01) [memory/" in answer.answer
+        assert "Lisbon" not in answer.answer
+    ended = brain.ask(AskRequest(question="Until when did I live in Lisbon?"))
+    assert ended.status == "outdated"
+    assert "[outdated]: Lived in Lisbon (valid 2019-01-01 to 2023-05-01)" in ended.answer
+    then = brain.ask(AskRequest(question="Where did I live in 2020?"))
+    assert "Lived in Lisbon (valid 2019-01-01 to 2023-05-01)" in then.answer
+    # A record that declares no validity says nothing about it, and nothing is invented.
+    plain = brain.ask(AskRequest(question="How long have I spoken English?"))
+    assert plain.status == "known" and "valid" not in plain.answer
+    chinese = brain.ask(AskRequest(question="Since when do I live in Berlin?", locale="zh"))
+    assert "（自 2023-05-01 起有效）" in chinese.answer
+    assert brain.ask(AskRequest(question="How long have I lived in Paris?")).status == "unknown"

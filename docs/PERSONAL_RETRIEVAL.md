@@ -127,6 +127,12 @@ The match is lexical. A reworded question ("When did I complete the demo?" for "
 or a question in another language than the record finds nothing; ask with the record's words or
 its key, or pass `since`/`until`.
 
+A fact that declares its validity shows it in the answer: `identity.city: Lives in Berlin (valid
+from 2023-05-01)`, or `(valid 2019-01-01 to 2023-05-01)` for one that ended. "Since when", "until
+when" and "how long" are framing, so "Since when do I live in Berlin?" and "How long have I lived
+in Berlin?" find that record and its date. The answer states the declared dates; it does not
+compute a duration, and a record without declared validity shows none.
+
 Distinct episodes/windows are not mistaken for a
 contradiction merely because they share a key. Untimed Markdown and current-only entity labels/relationship
 triples are excluded from historical/window claims; dated ingested memories can supply historical evidence.
@@ -228,18 +234,21 @@ reported, not required, but answering one with other evidence fails.
 | Category | Direct answered | Unsupported answered | Reworded answered (reported) |
 | --- | ---: | ---: | ---: |
 | factual | 16/16 | 0/8 | 0/2 |
-| temporal | 8/11 | 0/3 | 0/3 |
+| temporal | 11/11 | 0/3 | 0/3 |
 | preference | 14/14 | 0/4 | 0/2 |
 | project | 9/9 | 0/3 | 0/2 |
 | relationship | 11/11 | 0/3 | 0/2 |
-| all | 58/61 | 0/21 | 0/11 |
+| all | 61/61 | 0/21 | 0/11 |
 
-This is a measurement of what is missing as much as of what works. The gate passes because every
-miss is listed in the script with its cause, and it fails when a listed miss starts to pass or an
-unlisted case fails. The causes today:
+The first measurement answered 31 of the 61 direct questions and 6 of the 21 unsupported ones;
+the script's history records each cause as it was fixed. The gate passes when every case has its
+recorded outcome: a miss is listed in the script with its cause, and the gate fails when a listed
+miss starts to pass or an unlisted case fails. What remains:
 
-- "Since when", "how long" and "until when" are not read as framing, and an answer does not show
-  a record's declared validity.
+- No reworded question is answered. Matching is lexical: a synonym ("How do I take my coffee?"),
+  a question in another language than the record, or an inference ("Is Cedar still active?" for
+  "Paused since autumn") finds nothing.
+
 - "What do I do for a living?" is answered with "Lives in Berlin", because "living" folds to
   "live".
 
