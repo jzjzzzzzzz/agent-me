@@ -89,15 +89,6 @@ _HAN_QUESTION_WORDS = (
     "Chinese question words (什么, 哪里, 谁) and fillers (我, 的) are required of the record "
     "like content words"
 )
-_EDGE_NEEDS_ROUTE = (
-    "a reviewed relationship is read only on the relationship and project routes; the "
-    "question's own predicate word ('mentors', 'friends', 'work') does not reach it"
-)
-_PROJECT_ROUTE_LISTS_EVERY_EDGE = (
-    "the project route lists every relationship of the owner, including an employer, a "
-    "mentor and a friend"
-)
-_SHARED_TARGET = "only the subject's own relationships are read, not those of others to the same project"
 _VALIDITY_NOT_SHOWN = (
     "'since when', 'how long' and 'until when' are not read as framing, and an answer does "
     "not show a record's declared validity"
@@ -116,18 +107,7 @@ KNOWN_MISSES: dict[str, str] = {
     "temporal-how-long": _VALIDITY_NOT_SHOWN,
     "temporal-until-when": _VALIDITY_NOT_SHOWN,
     "preference-zh-topic": _HAN_QUESTION_WORDS,
-    "project-working-on": _PROJECT_ROUTE_LISTS_EVERY_EDGE,
-    "project-my-projects": _PROJECT_ROUTE_LISTS_EVERY_EDGE,
-    "project-which-projects": _EDGE_NEEDS_ROUTE,
-    "project-zh-my-projects": _PROJECT_ROUTE_LISTS_EVERY_EDGE,
-    "project-zh-doing": _EDGE_NEEDS_ROUTE,
-    "relationship-predicate-verb": _EDGE_NEEDS_ROUTE,
-    "relationship-predicate-noun": _EDGE_NEEDS_ROUTE,
-    "relationship-predicate-plural": _EDGE_NEEDS_ROUTE,
-    "relationship-where-work": _EDGE_NEEDS_ROUTE,
-    "relationship-who-works-at": _EDGE_NEEDS_ROUTE,
-    "relationship-work-with": _EDGE_NEEDS_ROUTE,
-    "relationship-other-work-with": _SHARED_TARGET,
+    "project-zh-doing": _HAN_QUESTION_WORDS,
 }
 
 

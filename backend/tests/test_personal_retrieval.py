@@ -912,3 +912,108 @@ def test_an_uncertain_preference_is_reported_with_its_state(agent):
     add(db, "preferences.tea", "Oolong", kind="preference", belief="inferred")
     answer = brain.ask(AskRequest(question="What tea do I prefer?"))
     assert answer.status == "inferred" and "[inferred]" in answer.answer
+
+
+def _team(db):
+    identity = IdentityStore(db)
+    alex = person(identity, "Alex Example", ["Alex"])
+    identity.bind_owner(alex["id"])
+    sam = person(identity, "Sam Example", ["Sam"])
+    maya = person(identity, "Maya Example", ["Maya"])
+    made = {}
+    for kind, name, alias in (
+        ("project", "Orchid Demo", "Orchid"),
+        ("organization", "Fictional Harbor", "Harbor"),
+    ):
+        item = identity.add(EntityInput(kind=kind, name=name, aliases=[alias]))
+        identity.confirm(item["id"], 1)
+        made[alias] = item
+    notes = {}
+
+    def relate(source, predicate, target, note):
+        notes[note] = add(db, f"team.note{len(notes)}", note, entity_id=source["id"])
+        edge = identity.relate(
+            RelationshipInput(
+                from_entity_id=source["id"],
+                to_entity_id=target["id"],
+                predicate=predicate,
+                evidence_id=notes[note]["id"],
+            )
+        )
+        identity.confirm(edge["id"], 1, relationship=True)
+        return edge
+
+    relate(alex, "works_on", made["Orchid"], "Builds the retrieval layer")
+    relate(sam, "works_on", made["Orchid"], "Leads design")
+    relate(alex, "works_at", made["Harbor"], "Staff engineer")
+    relate(maya, "mentors", alex, "Mentors on systems design")
+    return identity, notes
+
+
+def _stated(answer):
+    return sorted(
+        claim.claim.value for claim in answer.claims if claim.claim.kind == "relationship"
+    )
+
+
+@pytest.mark.parametrize(
+    "question,expected",
+    [
+        ("Who mentors me?", ["Maya Example — mentors → Alex Example"]),
+        ("Who is my mentor?", ["Maya Example — mentors → Alex Example"]),
+        ("Who works at Fictional Harbor?", ["Alex Example — works_at → Fictional Harbor"]),
+        ("Which organization do I work at?", ["Alex Example — works_at → Fictional Harbor"]),
+        ("What projects do I have?", ["Alex Example — works_on → Orchid Demo"]),
+        ("What are my projects?", ["Alex Example — works_on → Orchid Demo"]),
+        (
+            "Where do I work?",
+            [
+                "Alex Example — works_at → Fictional Harbor",
+                "Alex Example — works_on → Orchid Demo",
+            ],
+        ),
+        (
+            "Who does Sam work with?",
+            ["Alex Example — works_on → Orchid Demo", "Sam Example — works_on → Orchid Demo"],
+        ),
+        (
+            "Who do I work with?",
+            [
+                "Alex Example — works_at → Fictional Harbor",
+                "Alex Example — works_on → Orchid Demo",
+                "Sam Example — works_on → Orchid Demo",
+            ],
+        ),
+    ],
+)
+def test_a_question_reaches_a_relationship_by_its_predicate_or_the_kind_of_its_other_end(
+    agent, question, expected
+):
+    db, _, brain = agent
+    _team(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known" and _stated(answer) == expected
+    assert all(claim.verdict == "verified" for claim in answer.claims)
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Who reports to me?", "Who mentors Sam?", "Who funds Orchid?", "Who do I mentor on Mars?"],
+)
+def test_a_relationship_the_question_does_not_name_is_not_stated(agent, question):
+    db, _, brain = agent
+    _team(db)
+    answer = brain.ask(AskRequest(question=question))
+    assert not _stated(answer)
+
+
+def test_a_relationship_reached_by_its_predicate_keeps_its_evidence_and_privacy_rules(agent):
+    db, _, brain = agent
+    _, notes = _team(db)
+    assert _stated(brain.ask(AskRequest(question="Who mentors me?")))
+    # A historical question has no current relationship to state.
+    past = brain.ask(AskRequest(question="Who mentors me?", as_of="2020-01-01T00:00:00Z"))
+    assert not _stated(past)
+    note = notes["Mentors on systems design"]
+    db.edit(note["id"], Entry(key=note["key"], content="No longer mentoring"), 2)
+    assert not _stated(brain.ask(AskRequest(question="Who mentors me?")))

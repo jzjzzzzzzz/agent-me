@@ -19,6 +19,15 @@ from .retrieval_models import AskRequest, PersonalEvidence, RetrievalResult
 from .text import HAN_FILLERS
 
 MAX_UNLINKED = 20
+MAX_EDGES = 64
+# Words that name the kind of entity at the other end of a relationship.
+_ENTITY_KIND_WORDS = {
+    "person": "person people 人",
+    "project": "project projects 项目 在做 working on",
+    "organization": "organization organizations organisation organisations company companies 公司",
+    "event": "event events 活动",
+    "idea": "idea ideas 想法",
+}
 
 # Qualifiers that select a field's current value rather than name what to look for.
 _FIELD_QUALIFIERS = "current preferred favorite today"
@@ -624,11 +633,73 @@ class PersonalRetriever:
                 for item in candidates
             ]
         # Resolve relationship backing in O(1), rather than scanning every memory per edge.
-        selected_by_id = (
-            {row["record"]["id"]: row["record"] for row in selected}
-            if subjects and intent in {"relationships", "projects"}
-            else {}
+        timed = any((request.as_of, request.known_at, request.since, request.until))
+        related = subjects and not timed and intent in {"relationships", "projects", "recall"}
+        selected_by_id = {row["record"]["id"]: row["record"] for row in selected} if related else {}
+        graph_entities, graph_edges = (
+            self.identity.graph(allow_sensitive=request.allow_sensitive) if related else ({}, [])
         )
+        shared = bool(re.search(r"(?<!\w)with(?!\w)", text))
+        edges = {}
+        for item_id in subjects if related else ():
+            incident = [
+                edge
+                for edge in graph_edges
+                if item_id in (edge["from_entity_id"], edge["to_entity_id"])
+            ][:MAX_EDGES]
+            for edge in incident:
+                outgoing = edge["from_entity_id"] == item_id
+                other = graph_entities[edge["to_entity_id" if outgoing else "from_entity_id"]]
+                predicate = terms(edge["predicate"].replace("_", " "))
+                ends = {
+                    graph_entities[edge[end]]["kind"] for end in ("from_entity_id", "to_entity_id")
+                }
+                # A relationship is its predicate, the other end's names and the other end's
+                # kind: "Who mentors me?", "What projects do I have?".
+                described = predicate | terms(_ENTITY_KIND_WORDS.get(other["kind"], ""))
+                for name in [other["name"], *other["aliases"]]:
+                    described |= terms(name)
+                named = bool(tokens) and tokens <= described
+                if not (
+                    intent == "relationships"
+                    or named
+                    or (intent == "projects" and "project" in ends)
+                ):
+                    continue
+                edges[edge["id"]] = edge
+                if shared and outgoing and tokens & predicate:
+                    # "Who do I work with?" also asks who else has this relationship.
+                    edges.update(
+                        (peer["id"], peer)
+                        for peer in graph_edges
+                        if peer["predicate"] == edge["predicate"]
+                        and peer["to_entity_id"] == edge["to_entity_id"]
+                    )
+        for edge in list(edges.values())[:MAX_EDGES]:
+            backing = selected_by_id.get(edge["evidence_id"])
+            if backing is None:
+                continue
+            value = (
+                f"{graph_entities[edge['from_entity_id']]['name']} — {edge['predicate']} → "
+                f"{graph_entities[edge['to_entity_id']]['name']}"
+            )
+            candidates.append(
+                evidence(
+                    kind="relationship",
+                    path=f"relationship/{edge['id']}@{edge['revision']}",
+                    revision=edge["revision"],
+                    entity_id=edge["from_entity_id"],
+                    field="relation." + edge["predicate"],
+                    value=value,
+                    source=f"memory:{edge['evidence_id']}@{edge['evidence_revision']}",
+                    belief="known",
+                    sensitivity=edge["sensitivity"],
+                    confidence=backing["confidence"],
+                    observed_at=edge["updated_at"],
+                    score=0.95,
+                    reasons=["relationship", "alias"],
+                )
+            )
         for item_id in subjects:
             item = entities[item_id]
             if ("name" in facets or intent == "profile") and not any(
@@ -658,36 +729,6 @@ class PersonalRetriever:
                         purpose="context" if has_name_value else "answer",
                     )
                 )
-            if intent in {"relationships", "projects"} and not any(
-                (request.as_of, request.known_at, request.since, request.until)
-            ):
-                graph = self.identity.neighbours(item_id, allow_sensitive=request.allow_sensitive)
-                labels = {entity["id"]: entity["name"] for entity in graph["entities"]}
-                for edge in graph["relationships"]:
-                    value = (
-                        f"{labels[edge['from_entity_id']]} — {edge['predicate']} → "
-                        f"{labels[edge['to_entity_id']]}"
-                    )
-                    backing = selected_by_id.get(edge["evidence_id"])
-                    if backing is None:
-                        continue
-                    candidates.append(
-                        evidence(
-                            kind="relationship",
-                            path=f"relationship/{edge['id']}@{edge['revision']}",
-                            revision=edge["revision"],
-                            entity_id=edge["from_entity_id"],
-                            field="relation." + edge["predicate"],
-                            value=value,
-                            source=f"memory:{edge['evidence_id']}@{edge['evidence_revision']}",
-                            belief="known",
-                            sensitivity=edge["sensitivity"],
-                            confidence=backing["confidence"],
-                            observed_at=edge["updated_at"],
-                            score=0.95,
-                            reasons=["relationship", "alias"],
-                        )
-                    )
         # Untimed/unbound documents cannot establish historical or owner-specific facts.
         if (
             request.include_documents
