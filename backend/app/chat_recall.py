@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .knowledge import RECORD_MATCHING, Document, Match, RecordQuery, TermMatching, record_kind
-from .text import HAN_FILLERS
+from .text import HAN_FILLERS, without_han_question_words
 
 
 @dataclass(frozen=True)
@@ -264,7 +264,8 @@ def rank_chat(
         )
     text = canonical_key(question)
     query = RecordQuery.of(text, matching).minus(HAN_FILLERS)
-    pairs = _han_pairs(text)
+    # A question word such as 什么 is not an anchor for a record that also says it.
+    pairs = _han_pairs(without_han_question_words(text) if matching.han_question_words else text)
     preferences = []
     facts = []
     for row in rows:

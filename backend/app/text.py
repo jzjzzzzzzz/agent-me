@@ -66,6 +66,53 @@ QUESTION_STOP_WORDS = frozenset(
 # character is its own term, so these are dropped one character at a time.
 HAN_FILLERS = frozenset("的了吗嗎呢吧是我你他她它们們啊呀")
 
+# Chinese words that ask a question rather than name its topic, longest first so that
+# 什么时候 is removed whole. They are removed from a question as words, not as characters,
+# so 里 stays in 里程 when 哪里 is removed.
+HAN_QUESTION_WORDS = (
+    "什么时候",
+    "什麼時候",
+    "为什么",
+    "為什麼",
+    "有没有",
+    "有沒有",
+    "是不是",
+    "怎么样",
+    "怎麼樣",
+    "告诉我",
+    "告訴我",
+    "什么",
+    "什麼",
+    "哪里",
+    "哪裡",
+    "哪儿",
+    "哪兒",
+    "哪些",
+    "哪个",
+    "哪個",
+    "怎么",
+    "怎麼",
+    "怎样",
+    "怎樣",
+    "如何",
+    "多少",
+    "是否",
+    "请问",
+    "請問",
+    "谁",
+    "誰",
+    "哪",
+)
+
+
+def without_han_question_words(value: str) -> str:
+    """Return a question with its Chinese question words replaced by spaces."""
+    for word in HAN_QUESTION_WORDS:
+        if word in value:
+            value = value.replace(word, " ")
+    return value
+
+
 # English forms that inflection folding cannot reach, as the word they inflect: irregular
 # past tenses and participles of common verbs, and a few irregular plurals. Owner records
 # read it (``TermMatching.irregular_forms``); public Markdown search does not.

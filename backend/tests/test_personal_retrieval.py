@@ -1017,3 +1017,37 @@ def test_a_relationship_reached_by_its_predicate_keeps_its_evidence_and_privacy_
     note = notes["Mentors on systems design"]
     db.edit(note["id"], Entry(key=note["key"], content="No longer mentoring"), 2)
     assert not _stated(brain.ask(AskRequest(question="Who mentors me?")))
+
+
+@pytest.mark.parametrize(
+    "question,value",
+    [
+        ("我的家乡在哪里？", "家乡在杭州"),
+        ("我的爱好是什么？", "爱好是徒步和摄影"),
+        ("请问我的家乡是哪儿？", "家乡在杭州"),
+        ("Sam 是谁？", "Leads design"),
+        ("小林是谁？", "大学同学"),
+        ("Sam 的生日是什么时候？", "Birthday is 14 March"),
+    ],
+)
+def test_chinese_question_words_are_not_required_of_a_record(agent, question, value):
+    db, _, brain = agent
+    identity = IdentityStore(db)
+    sam = person(identity, "Sam Example", ["Sam"])
+    lin = person(identity, "Lin Example", ["小林"])
+    add(db, "profile.hometown", "家乡在杭州")
+    add(db, "profile.hobby", "爱好是徒步和摄影")
+    add(db, "team.role", "Leads design", entity_id=sam["id"])
+    add(db, "contact.birthday", "Birthday is 14 March 生日", entity_id=sam["id"])
+    add(db, "contact.note", "大学同学", entity_id=lin["id"])
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "known" and value in answer.answer
+
+
+@pytest.mark.parametrize("question", ["我的母校在哪里？", "我的宠物是什么？", "Jordan 是谁？"])
+def test_a_chinese_question_about_something_unrecorded_stays_unknown(agent, question):
+    db, _, brain = agent
+    add(db, "profile.hometown", "家乡在杭州")
+    add(db, "profile.hobby", "爱好是徒步和摄影")
+    answer = brain.ask(AskRequest(question=question))
+    assert answer.status == "unknown" and not answer.claims

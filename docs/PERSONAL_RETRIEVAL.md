@@ -25,6 +25,11 @@ work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
    ([measured](CHAT_MEMORY.md#word-forms-in-private-memory)). A word that only names a kind of
    record, such as "decide", is met by a record of that kind, so "What did I decide about
    storage?" finds a decision about storage that never says "decide".
+   In a Chinese question, question words (什么, 哪里, 谁, 怎么, 多少, 什么时候 and others) and
+   filler characters (我, 的, 是) are set aside, so 我的家乡在哪里 finds 家乡在杭州 and "Sam 是谁"
+   lists what is recorded about Sam. Each remaining character must then be in the record: one
+   missing character is another word, so 我喜欢喝什么酒 does not find 喜欢喝乌龙茶. A Chinese
+   question still does not find an English record.
 4. Apply subject, current/historical privacy, temporal and optional confidence limits before assembly.
 5. Detect differing accepted values of common semantic field aliases such as `identity.name` and
    `profile.name`. They become disputed, not two confident biographical assertions. This is a bounded
@@ -222,18 +227,17 @@ reported, not required, but answering one with other evidence fails.
 
 | Category | Direct answered | Unsupported answered | Reworded answered (reported) |
 | --- | ---: | ---: | ---: |
-| factual | 12/16 | 0/8 | 0/2 |
+| factual | 16/16 | 0/8 | 0/2 |
 | temporal | 8/11 | 0/3 | 0/3 |
-| preference | 13/14 | 0/4 | 0/2 |
-| project | 8/9 | 0/3 | 0/2 |
+| preference | 14/14 | 0/4 | 0/2 |
+| project | 9/9 | 0/3 | 0/2 |
 | relationship | 11/11 | 0/3 | 0/2 |
-| all | 52/61 | 0/21 | 0/11 |
+| all | 58/61 | 0/21 | 0/11 |
 
 This is a measurement of what is missing as much as of what works. The gate passes because every
 miss is listed in the script with its cause, and it fails when a listed miss starts to pass or an
 unlisted case fails. The causes today:
 
-- Chinese question words (什么, 哪里, 谁) are required of a record like content words.
 - "Since when", "how long" and "until when" are not read as framing, and an answer does not show
   a record's declared validity.
 - "What do I do for a living?" is answered with "Lives in Berlin", because "living" folds to
