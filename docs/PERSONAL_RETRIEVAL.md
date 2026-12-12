@@ -150,6 +150,14 @@ A term made only of framing words, such as "in", matches nothing. The audit
 log records the number of groups, never the terms. Groups are exported (snapshot version 9),
 imported into an empty workspace, and cleared by a workspace purge.
 
+The local CLI does the same without an HTTP server:
+
+```bash
+PYTHONPATH=backend .venv/bin/python -m app.agent_cli --data-dir /tmp/agent-me-demo equivalents list
+PYTHONPATH=backend .venv/bin/python -m app.agent_cli --data-dir /tmp/agent-me-demo \
+  equivalents configure --expected-revision 1 --policy-json '{"groups": [{"terms": ["move", "搬"]}]}'
+```
+
 A fact that declares its validity shows it in the answer: `identity.city: Lives in Berlin (valid
 from 2023-05-01)`, or `(valid 2019-01-01 to 2023-05-01)` for one that ended. "Since when", "until
 when" and "how long" are framing, so "Since when do I live in Berlin?" and "How long have I lived

@@ -570,3 +570,33 @@ def test_cli_typed_runtime_is_local_and_never_executes_a_recommendation(tmp_path
         encoding="utf-8",
     )
     assert call(tmp_path, capsys, "agent", str(request))[1]["kind"] == "knowledge"
+
+
+def test_cli_lists_and_replaces_term_equivalents_by_revision(tmp_path, capsys):
+    assert call(tmp_path, capsys, "equivalents", "list") == (
+        0,
+        {"revision": 1, "policy": {"groups": []}},
+    )
+    groups = json.dumps({"groups": [{"terms": ["move", "搬"]}]}, ensure_ascii=False)
+    configure = ["equivalents", "configure", "--expected-revision", "1", "--policy-json", groups]
+    status, configured = call(tmp_path, capsys, *configure)
+    assert status == 0 and configured == {
+        "revision": 2,
+        "policy": {"groups": [{"terms": ["move", "搬"]}]},
+    }
+    # A stale revision and an invalid group change nothing, and the error does not echo terms.
+    status, error = call(tmp_path, capsys, *configure)
+    assert status == 2 and "搬" not in json.dumps(error, ensure_ascii=False)
+    invalid = json.dumps({"groups": [{"terms": ["C++", "Cpp"]}]})
+    status, error = call(
+        tmp_path,
+        capsys,
+        "equivalents",
+        "configure",
+        "--expected-revision",
+        "2",
+        "--policy-json",
+        invalid,
+    )
+    assert status == 2 and "C++" not in json.dumps(error)
+    assert call(tmp_path, capsys, "equivalents", "list")[1]["revision"] == 2
