@@ -282,3 +282,25 @@ def test_source_lineage_survives_a_deleted_middle_copy_and_stays_exportable(tmp_
     result = OwnerControl(db).delete_source(source_id, current["revision"], forget_memories=True)
     assert result["forgotten_memories"] == 1
     assert db.entries(True) == []
+
+
+def test_a_version_8_database_without_source_lineage_is_migrated_and_can_delete(tmp_path):
+    import sqlite3
+
+    store = Store(str(tmp_path))
+    item = store.add(Entry(key="identity.city", content="Lives in Fictional Port"))
+    owner = store.owner_id
+    # A database that v2.1.0 created: schema version 8, before `source_lineage` existed.
+    with sqlite3.connect(store.path) as connection:
+        connection.execute("DROP TABLE source_lineage")
+        connection.execute("PRAGMA user_version=8")
+    store = Store(str(tmp_path))
+    with sqlite3.connect(store.path) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 9
+    assert store.owner_id == owner
+    assert [entry["id"] for entry in store.entries()] == [item["id"]]
+    assert store.delete(item["id"]) == {"deleted": True}
+    assert store.entries() == []
+    OwnerControl(store).purge(
+        WorkspacePurge(expected_owner_id=owner, confirmation="erase-personal-workspace")
+    )

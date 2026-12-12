@@ -608,12 +608,12 @@ def test_concurrent_initialization_migrates_once_and_rejects_future_schema(tmp_p
     item = stores[0].add(Entry(key="project", content="SyntheticOrchid"))
     assert len(stores[-1].revisions(item["id"])) == 1
     with sqlite3.connect(stores[0].path) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 8
-        connection.execute("PRAGMA user_version=9")
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 9
+        connection.execute("PRAGMA user_version=10")
     with pytest.raises(ValueError, match="newer"):
         Store(str(tmp_path))
     with sqlite3.connect(stores[0].path) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 9
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 10
         assert connection.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == 1
 
 

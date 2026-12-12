@@ -23,7 +23,9 @@ from .memory_models import Confirm, DeleteMemory, EditEntry, Entry, RestoreMemor
 from .memory_time import active_at, iso, overlaps, utc
 from .text import normalized_tokens
 
-_SCHEMA_VERSION = 8
+# 9: version 8 databases made before `source_lineage` existed run the idempotent migration
+# again, which creates it.
+_SCHEMA_VERSION = 9
 _MAX_MATCHES = 20
 _MAX_PREFERENCE_MATCHES = 5
 _RECORD_COLUMNS = (
