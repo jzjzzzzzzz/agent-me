@@ -311,6 +311,15 @@ def parser() -> argparse.ArgumentParser:
     configure = disclosure.add_parser("configure")
     configure.add_argument("--policy-json", required=True)
     configure.add_argument("--expected-revision", type=int, required=True)
+    equivalents = commands.add_parser(
+        "equivalents", help="Owner-defined words that mean the same, for retrieval"
+    ).add_subparsers(dest="action", required=True)
+    equivalents.add_parser("list")
+    configure = equivalents.add_parser("configure")
+    configure.add_argument(
+        "--policy-json", required=True, help='{"groups": [{"terms": ["move", "搬"]}]}'
+    )
+    configure.add_argument("--expected-revision", type=int, required=True)
     portability = commands.add_parser("portability").add_subparsers(dest="action", required=True)
     for name in ("preview", "import"):
         child = portability.add_parser(name)
@@ -387,6 +396,16 @@ def _execute(args):
             return manager.settings()
         return manager.configure(
             DisclosurePolicy.model_validate_json(args.policy_json), args.expected_revision
+        )
+    if args.command == "equivalents":
+        from .equivalence import EquivalenceManager
+        from .owner_models import EquivalencePolicy
+
+        manager = EquivalenceManager(store)
+        if args.action == "list":
+            return manager.settings()
+        return manager.configure(
+            EquivalencePolicy.model_validate_json(args.policy_json), args.expected_revision
         )
     if args.command == "audit":
         if args.action == "events":
