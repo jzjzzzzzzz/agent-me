@@ -150,6 +150,10 @@ A term made only of framing words, such as "in", matches nothing. The audit
 log records the number of groups, never the terms. Groups are exported (snapshot version 9),
 imported into an empty workspace, and cleared by a workspace purge.
 
+In the web workbench, **Review word pairs** shows the groups one per line, words separated by
+`=` (`move = 搬`), and saves them with the revision it loaded. A line the server would refuse is
+flagged before anything is sent.
+
 The local CLI does the same without an HTTP server:
 
 ```bash

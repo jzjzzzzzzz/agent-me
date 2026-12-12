@@ -3,6 +3,8 @@ import { IdentityReview, type IdentityAction } from "./IdentityReview";
 import { AgencyReview } from "./AgencyReview";
 import type { AgencyData } from "./agencyApi";
 import { ErasureReview } from "./ErasureReview";
+import { EquivalenceReview } from "./EquivalenceReview";
+import type { EquivalenceSettings } from "./equivalenceApi";
 import type { ErasureCatalogue } from "./erasureApi";
 import { MigrationReview, type MigrationData } from "./MigrationReview";
 import { LearningGovernance } from "./LearningGovernance";
@@ -35,6 +37,8 @@ function WorkbenchSession({ token, text, maxQuestionChars, onLock }: {
   const [agency, setAgency] = useState<AgencyData | null>(null);
   const [erasureOpen, setErasureOpen] = useState(false);
   const [erasure, setErasure] = useState<ErasureCatalogue | null>(null);
+  const [equivalenceOpen, setEquivalenceOpen] = useState(false);
+  const [equivalents, setEquivalents] = useState<EquivalenceSettings | null>(null);
   const [migrationOpen, setMigrationOpen] = useState(false);
   const [migration, setMigration] = useState<MigrationData | null>(null);
   const [governanceOpen, setGovernanceOpen] = useState(false);
@@ -106,6 +110,7 @@ function WorkbenchSession({ token, text, maxQuestionChars, onLock }: {
     const identities = identityOpen ? await client.loadIdentity() : null;
     const actions = agencyOpen ? await client.loadAgency() : null;
     const copies = erasureOpen ? await client.loadErasure() : null;
+    const pairs = equivalenceOpen ? await client.loadEquivalents() : null;
     const moving = migrationOpen ? await client.loadMigration() : null;
     const controls = governanceOpen ? await client.loadGovernance() : null;
     if (identities && loaded.entities.some(item => item.owner_id !== identities.owner.owner_id)) throw new PersonalApiError(502, "invalid");
@@ -121,7 +126,7 @@ function WorkbenchSession({ token, text, maxQuestionChars, onLock }: {
     const source = loaded.sources.find(item => item.id === sourceId && item.approved);
     const review = mode === "semantic" && source ? await client.semanticReview(source) : null;
     if (!signal.aborted) {
-      setData(loaded); setIdentity(identities); setAgency(actions); setErasure(copies); setMigration(moving); setGovernance(controls); setSemantic(review); setEpoch(value => value + 1);
+      setData(loaded); setIdentity(identities); setAgency(actions); setErasure(copies); setEquivalents(pairs); setMigration(moving); setGovernance(controls); setSemantic(review); setEpoch(value => value + 1);
       if (sourceId && !loaded.sources.some(item => item.id === sourceId)) { setSourceId(""); setContent(""); }
       if (editing && !loaded.memories.some(item => item.id === editing.id)) { setEditing(null); setEditContent(""); }
       if (deleting && !loaded.memories.some(item => item.id === deleting.id)) setDeleting(null);
@@ -253,6 +258,17 @@ function WorkbenchSession({ token, text, maxQuestionChars, onLock }: {
         }
       }}>{erasureOpen ? text.erasure.close : text.erasure.open}</button>
       {erasureOpen && erasure && <ErasureReview catalogue={erasure} text={text} epoch={epoch} busy={busy} perform={performIdentity} />}
+      <button disabled={busy} aria-expanded={equivalenceOpen} onClick={() => {
+        if (equivalenceOpen) { setEquivalenceOpen(false); setEquivalents(null); }
+        else {
+          setEquivalenceOpen(true);
+          void run(async (client, signal) => {
+            const value = await client.loadEquivalents();
+            if (!signal.aborted) setEquivalents(value);
+          });
+        }
+      }}>{equivalenceOpen ? text.equivalence.close : text.equivalence.open}</button>
+      {equivalenceOpen && equivalents && <EquivalenceReview settings={equivalents} text={text} busy={busy} perform={performIdentity} />}
       <button disabled={busy} aria-expanded={migrationOpen} onClick={() => {
         if (migrationOpen) { setMigrationOpen(false); setMigration(null); }
         else {
