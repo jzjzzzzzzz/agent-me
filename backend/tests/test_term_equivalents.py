@@ -133,3 +133,33 @@ async def test_equivalents_api_requires_the_token_and_a_current_revision(persona
     invalid = {"expected_revision": 2, "policy": {"groups": [{"terms": ["only"]}]}}
     assert (await client.post(path, headers=H, json=invalid)).status_code == 422
     assert EquivalenceManager(Store(config.personal_data_dir)).settings()["revision"] == 2
+
+
+def test_a_term_is_matched_as_whole_words_in_order(tmp_path):
+    equivalents = Equivalents(policy([["New York", "纽约"], ["e-mail", "邮件"], ["in", "里"]]))
+    assert equivalents.expand("Moved to New York", RECORD_MATCHING).endswith(" 纽约")
+    assert equivalents.expand("Visited a new park in York", RECORD_MATCHING) == (
+        "Visited a new park in York"
+    )
+    assert equivalents.expand("York has new parks", RECORD_MATCHING) == "York has new parks"
+    assert equivalents.expand("Answers e-mail daily", RECORD_MATCHING).endswith(" 邮件")
+    # A framing word alone names nothing.
+    assert equivalents.expand("Lives in Berlin", RECORD_MATCHING) == "Lives in Berlin"
+    store = Store(str(tmp_path))
+    item = store.add(Entry(key="notes.trip", content="Visited a new park in York"))
+    store.confirm(item["id"], [], item["revision"])
+    EquivalenceManager(store).configure(policy([["New York", "纽约"]]), 1)
+    assert status(store, "Which park did I visit in 纽约?") == "unknown"
+    assert store.chat_recall("Did I visit a park in 纽约?").matches == ()
+
+
+def test_a_term_that_words_would_change_is_refused():
+    # "C++" would be matched as the word "C", and "I/O" as "I" and "O".
+    for term in ["C++", "I/O", "C#", "a.b", "x@y"]:
+        with pytest.raises(ValidationError):
+            TermEquivalence(terms=[term, "other"])
+    assert TermEquivalence(terms=["e-mail", "O'Brien", "Café"]).terms == [
+        "e-mail",
+        "O'Brien",
+        "Café",
+    ]

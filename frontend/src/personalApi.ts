@@ -275,7 +275,7 @@ export function createPersonalClient(token: string, signal: AbortSignal) {
       const raw = await response.text();
       let header: Record<string, unknown>;
       try { header = strictSnapshotJson(raw); } catch { throw new PersonalApiError(502, "invalid"); }
-      if (header.version !== 8) throw new PersonalApiError(502, "invalid");
+      if (header.version !== 9) throw new PersonalApiError(502, "invalid");
       if (header.owner_id !== destination.owner_id) throw new PersonalApiError(409, "stale");
       return raw;
     },

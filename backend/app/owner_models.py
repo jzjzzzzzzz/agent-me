@@ -138,6 +138,10 @@ def _equivalent_term(value: str) -> str:
         raise ValueError("A term must have 1 to 60 characters")
     if any(unicodedata.category(char)[0] == "C" for char in value):
         raise ValueError("A term cannot contain control characters")
+    # A term is matched as whole words, so "C++" would be matched as "C" and "I/O" as "I" and
+    # "O". Only letters, numbers, combining marks, spaces, hyphens and apostrophes are kept.
+    if any(unicodedata.category(char)[0] not in "LMN" and char not in " -'’" for char in value):
+        raise ValueError("A term can contain only letters, numbers, spaces, - and '")
     return value
 
 

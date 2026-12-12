@@ -133,8 +133,9 @@ The owner can say which words mean the same, such as "move" and 搬, or "launch"
 A record that contains one term of a group is then also matched by the group's other terms, in
 personal retrieval and in private chat recall. With "move"–搬 and "Berlin"–柏林 recorded, "When did I
 move to Berlin?" finds the event 搬到了柏林. A term with Chinese characters is present when
-the record contains it as written; another term is present when the record has all its words,
-inflections folded as in the question ("launch" is in "Launches on 2027-03-01").
+the record contains it as written; another term is present when its words appear in the record
+together and in order, inflections folded as in the question ("launch" is in "Launches on
+2027-03-01"; "New York" is not in "a new park in York").
 
 Only the paired words change. A group adds words to a record; it never removes a word from the
 question, so "When did I move to Paris?" still needs Paris and stays `unknown`, and 下线 is not
@@ -143,7 +144,9 @@ question, so "When did I move to Paris?" still needs Paris and stays `unknown`, 
 `GET /api/v1/personal/retrieval/equivalents` returns `{revision, policy: {groups}}`.
 `POST` with `{expected_revision, policy: {groups: [{terms: [...]}, ...]}}` replaces the groups and
 answers 409 when the revision changed. A group has 2 to 8 distinct terms of at most 60
-characters; there are at most 200 groups. Terms are NFKC-normalized and trimmed. The audit
+characters; there are at most 200 groups. Terms are NFKC-normalized and trimmed, and may contain
+only letters, numbers, spaces, hyphens and apostrophes: "C++" would otherwise be matched as "C".
+A term made only of framing words, such as "in", matches nothing. The audit
 log records the number of groups, never the terms. Groups are exported (snapshot version 9),
 imported into an empty workspace, and cleared by a workspace purge.
 

@@ -17,6 +17,7 @@ from .audit import record
 from .knowledge import TermMatching
 from .memory import MemoryConflict
 from .owner_models import EquivalencePolicy, EquivalenceSettings
+from .text import token_spans
 
 _HAN = re.compile(r"[㐀-鿿豈-﫿]")
 
@@ -83,23 +84,39 @@ class Equivalents:
         """``text`` followed by every term whose group has another term in ``text``.
 
         A term with Chinese characters is present when the text contains it as written,
-        because each character is a term of its own; any other term is present when the
-        text has all of its terms in the same form a question is compared in.
+        because each character is a term of its own. Any other term is present when its
+        words appear in the text together and in order, each compared in the form a
+        question is: "launch" is in "Launches on", "New York" is not in "a new park in York".
         """
         if not self.groups:
             return text
         folded = unicodedata.normalize("NFKC", text).casefold()
-        terms = matching.terms(text)
+        words = _words(text, matching)
         added = []
         for group in self.groups:
-            present = [term for term in group if self._present(term, folded, terms, matching)]
+            present = [term for term in group if self._present(term, folded, words, matching)]
             if present:
                 added.extend(term for term in group if term not in present)
         return " ".join([text, *added]) if added else text
 
     @staticmethod
-    def _present(term: str, folded: str, terms: set[str], matching: TermMatching) -> bool:
+    def _present(term: str, folded: str, words: list[str], matching: TermMatching) -> bool:
         if _HAN.search(term):
             return term.casefold() in folded
-        wanted = matching.terms(term)
-        return bool(wanted) and wanted <= terms
+        wanted = _words(term, matching)
+        # A term made only of framing words, such as "in", names nothing.
+        if not wanted or not matching.terms(term):
+            return False
+        size = len(wanted)
+        return any(words[index : index + size] == wanted for index in range(len(words)))
+
+
+def _words(value: str, matching: TermMatching) -> list[str]:
+    """The words of ``value`` in order, each folded as a question's terms are."""
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    words = []
+    for start, end in token_spans(normalized):
+        token = normalized[start:end]
+        folded = matching.terms(token)
+        words.append(next(iter(folded)) if len(folded) == 1 else token)
+    return words

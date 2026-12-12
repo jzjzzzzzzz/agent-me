@@ -77,7 +77,10 @@ it("rejects changed import receipts and foreign audit metadata", async () => {
   await expect(client().inspectAudit(state, 100)).rejects.toMatchObject({ kind: "stale" });
 });
 it("exports original response bytes without reserializing large revision tokens", async () => {
-  const exportRaw = `{"version":8,"owner_id":${JSON.stringify(state.owner_id)},"large":9007199254740993}`;
+  const exportRaw = `{"version":9,"owner_id":${JSON.stringify(state.owner_id)},"large":9007199254740993}`;
   vi.stubGlobal("fetch", vi.fn(async () => new Response(exportRaw, { status: 200 })));
   expect(await client().exportSnapshot(state)).toBe(exportRaw);
+  // The backend exports version 9; any other version is not this backend's export.
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(exportRaw.replace('"version":9', '"version":8'), { status: 200 })));
+  await expect(client().exportSnapshot(state)).rejects.toMatchObject({ kind: "invalid" });
 });
