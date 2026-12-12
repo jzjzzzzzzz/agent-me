@@ -230,12 +230,14 @@ def rank_chat(
     preference_slots=5,
     enabled=True,
     matching: TermMatching = RECORD_MATCHING,
+    equivalents=None,
 ):
     """Rank already-authorized, current records; never expands which subjects are eligible.
 
     ``matching`` decides how the question's words meet a record's ``key: content``.
     The default folds regular inflections, so "How do I plan projects?" finds "Plans
     projects", while a partial match still needs the question's exact words.
+    ``equivalents`` adds the owner's equivalent terms to each record's words.
     """
     field = field_for_question(question)
     if not enabled:
@@ -275,7 +277,12 @@ def rank_chat(
         score = (
             1.0
             if query.asks_only_for(kind, matching)
-            else _matched_overlap(query.for_kind(kind, matching), pairs, excerpt, matching)
+            else _matched_overlap(
+                query.for_kind(kind, matching),
+                pairs,
+                equivalents.expand(excerpt, matching) if equivalents else excerpt,
+                matching,
+            )
         )
         preference = item["kind"] == "preference"
         if score:

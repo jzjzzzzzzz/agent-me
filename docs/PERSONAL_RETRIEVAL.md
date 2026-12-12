@@ -125,7 +125,27 @@ full history" or "What happened?", lists every episode in scope, newest first, e
 
 The match is lexical. A reworded question ("When did I complete the demo?" for "Finished the demo")
 or a question in another language than the record finds nothing; ask with the record's words or
-its key, or pass `since`/`until`.
+its key, pass `since`/`until`, or pair the words as described next.
+
+### Owner-defined term equivalents
+
+The owner can say which words mean the same, such as "move" and 搬, or "launch" and 上线.
+A record that contains one term of a group is then also matched by the group's other terms, in
+personal retrieval and in private chat recall. With "move"–搬 and "Berlin"–柏林 recorded, "When did I
+move to Berlin?" finds the event 搬到了柏林. A term with Chinese characters is present when
+the record contains it as written; another term is present when the record has all its words,
+inflections folded as in the question ("launch" is in "Launches on 2027-03-01").
+
+Only the paired words change. A group adds words to a record; it never removes a word from the
+question, so "When did I move to Paris?" still needs Paris and stays `unknown`, and 下线 is not
+上线. Nothing is inferred or sent to a provider: without a group the match stays lexical.
+
+`GET /api/v1/personal/retrieval/equivalents` returns `{revision, policy: {groups}}`.
+`POST` with `{expected_revision, policy: {groups: [{terms: [...]}, ...]}}` replaces the groups and
+answers 409 when the revision changed. A group has 2 to 8 distinct terms of at most 60
+characters; there are at most 200 groups. Terms are NFKC-normalized and trimmed. The audit
+log records the number of groups, never the terms. Groups are exported (snapshot version 9),
+imported into an empty workspace, and cleared by a workspace purge.
 
 A fact that declares its validity shows it in the answer: `identity.city: Lives in Berlin (valid
 from 2023-05-01)`, or `(valid 2019-01-01 to 2023-05-01)` for one that ended. "Since when", "until
@@ -239,7 +259,7 @@ The suite contains positive and negative cases; disabling field support, or lett
 list every episode again, is tested to make it fail.
 
 `make evaluate-personal-questions` measures answers in the roadmap's five question categories. It
-asks the Agent [115 labeled questions](../course/fixtures/personal_question_cases.json), in English
+asks the Agent [118 labeled questions](../course/fixtures/personal_question_cases.json), in English
 and Chinese, about one fictional workspace with people, projects, an organization, preferences,
 dated episodes and facts with declared validity. A case names the records and relationships the
 answer must state, any it may also state, the answer state, and text it must contain, such as a
@@ -251,11 +271,11 @@ reported, not required, but answering one with other evidence fails.
 | Category | Direct answered | Unsupported answered | Reworded answered (reported) |
 | --- | ---: | ---: | ---: |
 | factual | 18/18 | 0/13 | 2/2 |
-| temporal | 11/11 | 0/8 | 1/3 |
-| preference | 15/15 | 0/7 | 1/2 |
+| temporal | 11/11 | 0/10 | 3/3 |
+| preference | 15/15 | 0/8 | 2/2 |
 | project | 10/10 | 0/6 | 2/2 |
 | relationship | 11/11 | 0/5 | 2/2 |
-| all | 65/65 | 0/39 | 8/11 |
+| all | 65/65 | 0/42 | 11/11 |
 
 The first measurement, over 93 questions, answered 31 of the 61 direct ones and 6 of the 21
 unsupported ones. Fifteen questions from two independent reviews of these changes were added
@@ -264,11 +284,15 @@ the script's history records each cause as it was fixed. The gate passes when ev
 recorded outcome: a miss is listed in the script with its cause, and the gate fails when a listed
 miss starts to pass or an unlisted case fails. What remains:
 
-- Three of the eleven reworded questions are not answered. Matching is lexical: a question in
-  one language about a record written in the other (我喜欢用什么编辑器 for "Prefers Vim for
-  editing", "When did I move to Berlin?" for 搬到了柏林) finds nothing. Closing that needs
-  owner-defined equivalents or a model-assisted rewrite; neither exists.
-- The eight that are answered rest on short word lists and idioms, not on understanding. "How do
+- Three of the eleven reworded questions ask in one language about a record written in the
+  other: 我喜欢用什么编辑器 for "Prefers Vim for editing", "When did I move to Berlin?" for
+  搬到了柏林, and Orchid 什么时候上线 for "Launches on 2027-03-01". They are answered
+  because the fixture's owner paired five words (move–搬, Berlin–柏林, launch–上线,
+  editor–编辑器, prefer–喜欢用); without those [term equivalents](#owner-defined-term-equivalents)
+  they find nothing. Three unsupported questions check that a pairing does not answer more
+  than it says: "When did I move to Paris?", Orchid 什么时候下线 and 我讨厌用什么编辑器.
+  A model-assisted rewrite, which would need no pairing, does not exist.
+- The other eight rest on short word lists and idioms, not on understanding. "How do
   I take my coffee?" is read as asking how it is liked, and "Is Cedar still active?" as asking
   for the recorded status, which is shown as written ("Paused since autumn") and not turned into
   yes or no. "For a living" and

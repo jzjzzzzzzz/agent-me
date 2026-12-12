@@ -1,6 +1,28 @@
 {
   "version": 1,
   "owner": "alex",
+  "equivalents": [
+    [
+      "move",
+      "搬"
+    ],
+    [
+      "Berlin",
+      "柏林"
+    ],
+    [
+      "launch",
+      "上线"
+    ],
+    [
+      "editor",
+      "编辑器"
+    ],
+    [
+      "prefer",
+      "喜欢用"
+    ]
+  ],
   "entities": [
     {
       "label": "alex",
@@ -1367,6 +1389,22 @@
       "basis": "the role and its start are the owner's, not Sam's"
     },
     {
+      "id": "temporal-unsupported-move-elsewhere",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "When did I move to Paris?",
+      "expect": [],
+      "basis": "move is paired with 搬, but no move to Paris is recorded"
+    },
+    {
+      "id": "temporal-unsupported-zh-offline",
+      "category": "temporal",
+      "phrasing": "unsupported",
+      "question": "Orchid 什么时候下线？",
+      "expect": [],
+      "basis": "上线 is paired with launch; 下线 (taken offline) is not recorded"
+    },
+    {
       "id": "preference-unsupported-like-person",
       "category": "preference",
       "phrasing": "unsupported",
@@ -1469,6 +1507,14 @@
         "coffee"
       ],
       "basis": "'take my' asks how it is liked; the preference says flat white"
+    },
+    {
+      "id": "preference-unsupported-zh-dislike",
+      "category": "preference",
+      "phrasing": "unsupported",
+      "question": "我讨厌用什么编辑器？",
+      "expect": [],
+      "basis": "编辑器 is paired with editor, but no disliked editor is recorded"
     }
   ]
 }

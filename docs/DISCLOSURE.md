@@ -61,7 +61,7 @@ revisions and per-attempt consent. Ambient environment/`.env` is never used by t
 Memory preferences and imported instructions cannot enable disclosure.
 
 Schema/export `8` adds `disclosure_policy`. Migration defaults it to disabled. Portable
-import accepts versions 6/7/8, places prior disclosure grants into inert archives, and
+import accepts versions 6/7/8/9, places prior disclosure grants into inert archives, and
 leaves the live provider policy disabled. SQLite purge resets it as well. Tests inspect
 real HTTP request bodies through `httpx.MockTransport`, including dual opt-in, target
 change, sensitive/entity privacy, record/document selection, revocation and import.

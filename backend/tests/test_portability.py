@@ -249,7 +249,13 @@ def test_version_six_import_and_bounded_count_and_byte_limits(tmp_path, monkeypa
     original, _ = seed(tmp_path / "source")
     snapshot = original.export()
     snapshot["version"] = 6
-    for key in ["audit_events", "import_archives", "ingestion_replay_keys", "disclosure_policy"]:
+    for key in [
+        "audit_events",
+        "import_archives",
+        "ingestion_replay_keys",
+        "disclosure_policy",
+        "term_equivalents",
+    ]:
         del snapshot[key]
     destination = Store(str(tmp_path / "dest"))
     importer = PortableMemory(destination)
@@ -272,6 +278,7 @@ def test_version_seven_snapshot_gets_disabled_disclosure_defaults(tmp_path):
     snapshot = source.export()
     snapshot["version"] = 7
     del snapshot["disclosure_policy"]
+    del snapshot["term_equivalents"]
     destination = Store(str(tmp_path / "destination"))
     portable = PortableMemory(destination)
     preview = portable.preview(snapshot)

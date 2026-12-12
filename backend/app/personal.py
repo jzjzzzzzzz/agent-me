@@ -30,6 +30,7 @@ from .chat_recall import ChatMemoryMatch, field_for_question
 from .config import Settings, get_settings
 from .consolidation import ConsolidationManager
 from .disclosure import DisclosureManager, target_id
+from .equivalence import EquivalenceManager
 from .erasure import ReviewedErasure
 from .erasure_models import (
     ErasureApproval,
@@ -89,6 +90,8 @@ from .owner_models import (
     AuditEvent,
     DisclosurePolicy,
     DisclosureSettings,
+    EquivalencePolicy,
+    EquivalenceSettings,
     ImportArchive,
     ImportDestination,
     ImportPreview,
@@ -176,6 +179,10 @@ class GovernanceConsolidationFilter(ConsolidationFilter):
 
 class ConfigureDisclosure(IdentityReview):
     policy: DisclosurePolicy
+
+
+class ConfigureEquivalents(IdentityReview):
+    policy: EquivalencePolicy
 
 
 class ReviewedDigest(BaseModel):
@@ -443,6 +450,16 @@ def configure_learning(payload: ConfigureLearning, db: Store = Depends(store)):
     return LearningPolicyManager(db).configure(
         payload.policy, payload.expected_revision, expected_owner_id=payload.expected_owner_id
     )
+
+
+@router.get("/retrieval/equivalents", response_model=EquivalenceSettings)
+def term_equivalents(db: Store = Depends(store)):
+    return EquivalenceManager(db).settings()
+
+
+@router.post("/retrieval/equivalents", response_model=EquivalenceSettings)
+def configure_term_equivalents(payload: ConfigureEquivalents, db: Store = Depends(store)):
+    return EquivalenceManager(db).configure(payload.policy, payload.expected_revision)
 
 
 @router.get("/learning/governance", response_model=GovernanceState)

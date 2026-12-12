@@ -232,6 +232,12 @@ Authenticated `/api/v1/personal/agent`, `/tools/permissions`, `/actions`, `/task
 never executes; exact owner approval and live data/permission validation are mandatory.
 See [local agency contracts](AGENCY.md) for complete routes, retry and rollback semantics.
 
+## Retrieval term equivalents
+
+Authenticated `GET`/`POST /api/v1/personal/retrieval/equivalents` read and replace, by revision,
+the owner's groups of words that mean the same, such as "move" and 搬. See
+[owner-defined term equivalents](PERSONAL_RETRIEVAL.md#owner-defined-term-equivalents).
+
 ## Owner learning controls
 
 Authenticated `/api/v1/personal/learning/policy` and `/consolidation` routes configure

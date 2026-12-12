@@ -44,6 +44,11 @@ it("rejects invalid UTF-8 and non-JSON outer whitespace without normalizing it i
   const valid = '\ufeff \r\n{"version":8,"owner_id":"fictional"}\r\n';
   expect((await readSnapshot(file(valid), state, new AbortController().signal)).ownerId).toBe("fictional");
 });
+it("reads a version 9 snapshot, which adds term equivalents, and rejects an unknown version", async () => {
+  const current = '{"version":9,"owner_id":"fictional","term_equivalents":{"revision":1,"policy":{"groups":[]}}}';
+  expect((await readSnapshot(file(current), state, new AbortController().signal)).version).toBe(9);
+  await expect(readSnapshot(file('{"version":10,"owner_id":"fictional"}'), state, new AbortController().signal)).rejects.toMatchObject({ kind: "invalid" });
+});
 it("abandons a late file read on abort", async () => {
   const controller = new AbortController();
   const data = new TextEncoder().encode(snapshot.raw).buffer;

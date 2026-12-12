@@ -10,6 +10,7 @@ import unicodedata
 from datetime import UTC, datetime, timedelta
 
 from . import accountability
+from .equivalence import Equivalents
 from .identity import IdentityStore, canonical_alias
 from .knowledge import RECORD_MATCHING, KnowledgeBase, RecordQuery, TermMatching, record_kind
 from .memory import Store
@@ -612,6 +613,8 @@ class PersonalRetriever:
             word in text for word in _HAN_PREFERENCE_WORDS
         )
         asks_style = any(_contains(text, word) for word in _FACETS.get("style", ()))
+        # The owner's equivalents let "move" meet 搬 in a record; see equivalence.py.
+        equivalents = Equivalents.of(self.store)
         candidates, unlinked = [], set()
         for selected_item in selected:
             item = selected_item["record"]
@@ -635,7 +638,7 @@ class PersonalRetriever:
                 ):
                     continue
                 selected_item = {**selected_item, "effective_belief": item["belief"]}
-            record_text = item["key"] + " " + item["content"]
+            record_text = equivalents.expand(item["key"] + " " + item["content"], self.matching)
             kind = record_kind(item["kind"], item["key"])
             # A word that only names the record's kind ("decide") is met by that kind.
             coverage = (

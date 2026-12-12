@@ -288,7 +288,7 @@ async def test_forgetting_replay_and_portable_import_do_not_restore_disclosure_a
     assert len(requests) == 1
     snapshot = db.export()
     assert (
-        snapshot["version"] == 8 and snapshot["ingestion_runs"][0]["extractor"] == run["extractor"]
+        snapshot["version"] == 9 and snapshot["ingestion_runs"][0]["extractor"] == run["extractor"]
     )
     moved = Store(tmp_path / "moved")
     portable = PortableMemory(moved)

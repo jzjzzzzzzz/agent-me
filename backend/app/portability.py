@@ -228,9 +228,9 @@ class PortableMemory:
         if (
             not isinstance(payload, dict)
             or type(payload.get("version")) is not int
-            or payload["version"] not in {6, 7, 8}
+            or payload["version"] not in {6, 7, 8, 9}
         ):
-            raise MemoryInputError("Supported portable snapshot versions are 6, 7 and 8")
+            raise MemoryInputError("Supported portable snapshot versions are 6, 7, 8 and 9")
         if len(encoded(payload)) > MAX_IMPORT_BYTES:
             raise MemoryInputError("Snapshot exceeds the 16 MiB import limit")
         version = payload["version"]
@@ -262,6 +262,10 @@ class PortableMemory:
             if "disclosure_policy" in raw:
                 raise MemoryInputError("Legacy snapshot cannot contain disclosure extensions")
             raw.update(version=8, disclosure_policy={"revision": 1, "policy": {}})
+        if version < 9:
+            if "term_equivalents" in raw:
+                raise MemoryInputError("Legacy snapshot cannot contain term equivalents")
+            raw.update(version=9, term_equivalents={"revision": 1, "policy": {}})
         lists = [value for value in raw.values() if isinstance(value, list)]
         if (
             any(len(value) > MAX_COLLECTION for value in lists)
@@ -294,11 +298,15 @@ class PortableMemory:
                     "learning_revision",
                     "disclosure_policy",
                     "disclosure_revision",
+                    "term_equivalents",
+                    "term_equivalents_revision",
                 }
                 or key.endswith("_revision")
                 and value != "1"
                 or key.endswith("_policy")
                 and json.loads(value) != {}
+                or key == "term_equivalents"
+                and json.loads(value).get("groups")
             ):
                 raise MemoryConflict("Portable import cannot overwrite configured owner state")
 
@@ -363,6 +371,11 @@ class PortableMemory:
                 "UPDATE workspace SET value=? WHERE key=?",
                 (str(settings["revision"]), key + "_revision"),
             )
+        from .equivalence import write as write_equivalents
+
+        write_equivalents(
+            db, data["term_equivalents"]["policy"], data["term_equivalents"]["revision"]
+        )
         for field, table in [
             ("entries", "entries"),
             ("revisions", "revisions"),
