@@ -2,6 +2,7 @@ import { chatMemoryMessages } from "./chatMemoryMessages";
 import { governanceMessages, type GovernanceMessages } from "./governanceMessages";
 import { migrationMessages, type MigrationMessages } from "./migrationMessages";
 import { erasureMessages, type ErasureMessages } from "./erasureMessages";
+import { equivalenceMessages, type EquivalenceMessages } from "./equivalenceMessages";
 import { agencyMessages, type AgencyMessages } from "./agencyMessages";
 import { semanticMessages, type SemanticMessages } from "./semanticMessages";
 import { identityMessages, type IdentityMessages } from "./identityMessages";
@@ -13,6 +14,7 @@ export type PersonalWorkspaceMessages = {
   governance: GovernanceMessages;
   migration: MigrationMessages;
   erasure: ErasureMessages;
+  equivalence: EquivalenceMessages;
   agency: AgencyMessages;
   review: ReviewMessages;
   identity: IdentityMessages;
@@ -63,6 +65,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["en"],
     migration: migrationMessages["en"],
     erasure: erasureMessages["en"],
+    equivalence: equivalenceMessages["en"],
     agency: agencyMessages["en"],
     review: reviewMessages["en"],
     identity: identityMessages["en"],
@@ -111,6 +114,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["zh-CN"],
     migration: migrationMessages["zh-CN"],
     erasure: erasureMessages["zh-CN"],
+    equivalence: equivalenceMessages["zh-CN"],
     agency: agencyMessages["zh-CN"],
     review: reviewMessages["zh-CN"],
     identity: identityMessages["zh-CN"],
@@ -159,6 +163,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["zh-TW"],
     migration: migrationMessages["zh-TW"],
     erasure: erasureMessages["zh-TW"],
+    equivalence: equivalenceMessages["zh-TW"],
     agency: agencyMessages["zh-TW"],
     review: reviewMessages["zh-TW"],
     identity: identityMessages["zh-TW"],
@@ -207,6 +212,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["ja"],
     migration: migrationMessages["ja"],
     erasure: erasureMessages["ja"],
+    equivalence: equivalenceMessages["ja"],
     agency: agencyMessages["ja"],
     review: reviewMessages["ja"],
     identity: identityMessages["ja"],
@@ -255,6 +261,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["ko"],
     migration: migrationMessages["ko"],
     erasure: erasureMessages["ko"],
+    equivalence: equivalenceMessages["ko"],
     agency: agencyMessages["ko"],
     review: reviewMessages["ko"],
     identity: identityMessages["ko"],
@@ -303,6 +310,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["es"],
     migration: migrationMessages["es"],
     erasure: erasureMessages["es"],
+    equivalence: equivalenceMessages["es"],
     agency: agencyMessages["es"],
     review: reviewMessages["es"],
     identity: identityMessages["es"],
@@ -351,6 +359,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["fr"],
     migration: migrationMessages["fr"],
     erasure: erasureMessages["fr"],
+    equivalence: equivalenceMessages["fr"],
     agency: agencyMessages["fr"],
     review: reviewMessages["fr"],
     identity: identityMessages["fr"],
@@ -399,6 +408,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["de"],
     migration: migrationMessages["de"],
     erasure: erasureMessages["de"],
+    equivalence: equivalenceMessages["de"],
     agency: agencyMessages["de"],
     review: reviewMessages["de"],
     identity: identityMessages["de"],
@@ -447,6 +457,7 @@ export const personalMessages: Record<Locale, PersonalWorkspaceMessages> = {
     governance: governanceMessages["pt-BR"],
     migration: migrationMessages["pt-BR"],
     erasure: erasureMessages["pt-BR"],
+    equivalence: equivalenceMessages["pt-BR"],
     agency: agencyMessages["pt-BR"],
     review: reviewMessages["pt-BR"],
     identity: identityMessages["pt-BR"],

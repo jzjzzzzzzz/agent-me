@@ -3,6 +3,7 @@ import {
   isEvent, isNote, isPermission, isPlan, isTask, rows, toolNames,
   type ActionPlan, type AgencyData, type Invocation, type PermissionInput, type ToolPermission,
 } from "./agencyApi";
+import { isEquivalenceSettings, type EquivalenceGroup, type EquivalenceSettings } from "./equivalenceApi";
 import { isErasureCatalogue, isErasurePreview, isErasureResult, sameErasureRequest, type ErasurePreview, type ErasureRequest } from "./erasureApi";
 import { isAuditRows, isDestination, isImportReceipt, isImportReview, snapshotBody, snapshotFits, strictSnapshotJson, type DestinationState, type ImportReview, type RawSnapshot } from "./migrationApi";
 import { isConsolidationPlan, isGovernanceData, isLearningSettings, isRetentionPlan, isRetentionReview, isRetentionSettings, type ConsolidationFilter, type ConsolidationPlan, type GovernanceData, type LearningPolicy, type RetentionPlan, type RetentionPolicy, type RetentionReview } from "./governanceApi";
@@ -278,6 +279,11 @@ export function createPersonalClient(token: string, signal: AbortSignal) {
       if (header.version !== 9) throw new PersonalApiError(502, "invalid");
       if (header.owner_id !== destination.owner_id) throw new PersonalApiError(409, "stale");
       return raw;
+    },
+    loadEquivalents: () => request("/retrieval/equivalents", isEquivalenceSettings),
+    async saveEquivalents(state: EquivalenceSettings, groups: EquivalenceGroup[]) {
+      const value = await request("/retrieval/equivalents", isEquivalenceSettings, { policy: { groups }, expected_revision: state.revision });
+      if (value.revision !== state.revision + 1) throw new PersonalApiError(502, "invalid"); return value;
     },
     loadErasure: () => request("/owner/erasure/catalogue", isErasureCatalogue),
     async previewErasure(input: ErasureRequest) {
