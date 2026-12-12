@@ -165,7 +165,9 @@ jobs:
 
   windows-powershell:
     runs-on: windows-latest
-    timeout-minutes: 15
+    # The full suite runs serially here and takes 10 to 15 minutes; a 15-minute limit
+    # cancelled healthy runs. The limit is for a hung job, not a slow one.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
