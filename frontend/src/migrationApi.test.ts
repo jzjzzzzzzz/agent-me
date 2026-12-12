@@ -44,6 +44,11 @@ it("rejects invalid UTF-8 and non-JSON outer whitespace without normalizing it i
   const valid = '\ufeff \r\n{"version":8,"owner_id":"fictional"}\r\n';
   expect((await readSnapshot(file(valid), state, new AbortController().signal)).ownerId).toBe("fictional");
 });
+it("reads a version 9 snapshot, which adds term equivalents, and rejects an unknown version", async () => {
+  const current = '{"version":9,"owner_id":"fictional","term_equivalents":{"revision":1,"policy":{"groups":[]}}}';
+  expect((await readSnapshot(file(current), state, new AbortController().signal)).version).toBe(9);
+  await expect(readSnapshot(file('{"version":10,"owner_id":"fictional"}'), state, new AbortController().signal)).rejects.toMatchObject({ kind: "invalid" });
+});
 it("abandons a late file read on abort", async () => {
   const controller = new AbortController();
   const data = new TextEncoder().encode(snapshot.raw).buffer;
@@ -72,7 +77,10 @@ it("rejects changed import receipts and foreign audit metadata", async () => {
   await expect(client().inspectAudit(state, 100)).rejects.toMatchObject({ kind: "stale" });
 });
 it("exports original response bytes without reserializing large revision tokens", async () => {
-  const exportRaw = `{"version":8,"owner_id":${JSON.stringify(state.owner_id)},"large":9007199254740993}`;
+  const exportRaw = `{"version":9,"owner_id":${JSON.stringify(state.owner_id)},"large":9007199254740993}`;
   vi.stubGlobal("fetch", vi.fn(async () => new Response(exportRaw, { status: 200 })));
   expect(await client().exportSnapshot(state)).toBe(exportRaw);
+  // The backend exports version 9; any other version is not this backend's export.
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(exportRaw.replace('"version":9', '"version":8'), { status: 200 })));
+  await expect(client().exportSnapshot(state)).rejects.toMatchObject({ kind: "invalid" });
 });

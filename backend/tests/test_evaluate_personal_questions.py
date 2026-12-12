@@ -32,7 +32,7 @@ def test_personal_question_evaluation_is_repeatable_and_passes_its_gate():
     results = module.evaluate()
 
     assert results == module.evaluate()
-    assert len(results) == 115
+    assert len(results) == 118
     assert module.gate_failures(results) == []
     # A case passes or is a recorded miss; nothing fails silently.
     assert all(
@@ -72,7 +72,7 @@ def test_summary_counts_each_category_and_what_was_answered_without_evidence():
             sum(counts[category][phrasing][index] for category in module.CATEGORIES)
             for index in (0, 1)
         ]
-    assert [counts["all"][phrasing][1] for phrasing in module.PHRASINGS] == [65, 39, 11]
+    assert [counts["all"][phrasing][1] for phrasing in module.PHRASINGS] == [65, 42, 11]
     direct_misses = sum(
         result.phrasing == "direct" and bool(result.known_miss) for result in results
     )
@@ -161,8 +161,22 @@ def test_a_reworded_question_may_go_unanswered_but_not_be_answered_with_other_ev
     module = load_evaluator()
     results = {result.case_id: result for result in module.evaluate()}
 
-    unanswered = results["temporal-reworded-move"]
+    # The owner paired "move" with 搬 and "Berlin" with 柏林, so the English question finds
+    # the Chinese record; without those pairings it is unanswered, which is acceptable.
+    assert results["temporal-reworded-move"].passed
+    unpaired = {
+        result.case_id: result
+        for result in module.evaluate(
+            edited_fixture(module, tmp_path, lambda fixture: fixture.update(equivalents=[]))
+        )
+    }
+    unanswered = unpaired["temporal-reworded-move"]
     assert not unanswered.passed and unanswered.acceptable and unanswered.known_miss is None
+    assert [
+        case_id
+        for case_id, result in unpaired.items()
+        if result.phrasing == "reworded" and not result.passed
+    ] == ["temporal-reworded-move", "temporal-reworded-zh-launch", "preference-reworded-zh-editor"]
     # "For a living" names the role field, and "living" is not looked for elsewhere.
     assert results["factual-reworded-work"].stated == ("role-now",)
     path = edited_fixture(
@@ -296,7 +310,7 @@ def test_reports_share_the_measurement(capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["summary"]["failures"] == []
     assert report["summary"]["all"] == counts["all"]
-    assert len(report["results"]) == 115
+    assert len(report["results"]) == 118
     assert module.main(["--markdown"]) == 0
     markdown = capsys.readouterr().out
     assert "| Category | Direct answered | Unsupported answered |" in markdown

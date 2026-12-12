@@ -41,7 +41,7 @@ class ImportArchive(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
     owner_id: str
-    source_version: Literal[6, 7, 8]
+    source_version: Literal[6, 7, 8, 9]
     snapshot_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     authority: dict[str, list[dict]] = Field(max_length=7)
     created_at: AwareDatetime
@@ -57,7 +57,7 @@ class ImportArchive(BaseModel):
 class ImportPreview(BaseModel):
     model_config = ConfigDict(extra="forbid")
     digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    source_version: Literal[6, 7, 8]
+    source_version: Literal[6, 7, 8, 9]
     owner_id: str
     destination_owner_id: str | None = None
     counts: dict[str, int]
@@ -128,6 +128,47 @@ class DisclosurePolicy(BaseModel):
                 except UnicodeError:
                     raise ValueError("Disclosure scope names must be valid Unicode") from None
         return values
+
+
+def _equivalent_term(value: str) -> str:
+    import unicodedata
+
+    value = unicodedata.normalize("NFKC", value).strip()
+    if not value or len(value) > 60:
+        raise ValueError("A term must have 1 to 60 characters")
+    if any(unicodedata.category(char)[0] == "C" for char in value):
+        raise ValueError("A term cannot contain control characters")
+    # A term is matched as whole words, so "C++" would be matched as "C" and "I/O" as "I" and
+    # "O". Only letters, numbers, combining marks, spaces, hyphens and apostrophes are kept.
+    if any(unicodedata.category(char)[0] not in "LMN" and char not in " -'’" for char in value):
+        raise ValueError("A term can contain only letters, numbers, spaces, - and '")
+    return value
+
+
+class TermEquivalence(BaseModel):
+    """Words the owner says mean the same, such as "move" and 搬."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    terms: list[str] = Field(min_length=2, max_length=8)
+
+    @field_validator("terms")
+    @classmethod
+    def distinct_terms(cls, value):
+        terms = [_equivalent_term(item) for item in value]
+        if len({item.casefold() for item in terms}) != len(terms):
+            raise ValueError("Equivalent terms must differ")
+        return terms
+
+
+class EquivalencePolicy(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    groups: list[TermEquivalence] = Field(default_factory=list, max_length=200)
+
+
+class EquivalenceSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int = Field(ge=1)
+    policy: EquivalencePolicy
 
 
 class DisclosureSettings(BaseModel):

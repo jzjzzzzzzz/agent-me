@@ -319,8 +319,11 @@ class Store:
             from .disclosure import settings as disclosure_settings
 
             disclosure_policy = disclosure_settings(db)
+            from .equivalence import settings as equivalence_settings
+
+            term_equivalents = equivalence_settings(db)
         return {
-            "version": 8,
+            "version": 9,
             "owner_id": owner_id,
             "owner_entity_id": owner_entity[0] if owner_entity else None,
             "entries": entries,
@@ -347,6 +350,7 @@ class Store:
             "import_archives": import_archives,
             "ingestion_replay_keys": replay_keys,
             "disclosure_policy": disclosure_policy,
+            "term_equivalents": term_equivalents,
         }
 
     @staticmethod
@@ -937,6 +941,8 @@ class Store:
             or item["record"]["kind"] != "preference"
             or unicodedata.normalize("NFC", item["record"]["key"]) not in project_keys
         ]
+        from .equivalence import Equivalents
+
         return rank_chat(
             question,
             items,
@@ -945,6 +951,7 @@ class Store:
             preference_slots=_MAX_PREFERENCE_MATCHES,
             enabled=use_memory,
             matching=matching,
+            equivalents=Equivalents.of(self),
         )
 
     def chat_context(self, question, *, project_id=None, allow_sensitive=False, use_memory=True):

@@ -34,7 +34,7 @@ async def test_private_import_preview_digest_apply_and_inert_archives(personal, 
     archives = (await client.get(BASE + "/portability/archives", headers=H)).json()
     assert len(archives) == 1
     exported = MemoryExport.model_validate((await client.get(BASE + "/export", headers=H)).json())
-    assert exported.entries[0].content == "FictionalOrchid" and exported.version == 8
+    assert exported.entries[0].content == "FictionalOrchid" and exported.version == 9
 
 
 async def test_access_audit_redacts_inputs_and_denied_request_details(personal):

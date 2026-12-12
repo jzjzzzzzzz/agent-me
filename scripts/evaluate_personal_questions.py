@@ -31,9 +31,11 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from app.equivalence import EquivalenceManager
 from app.identity import IdentityStore
 from app.memory import Store
 from app.memory_models import EntityInput, Entry, RelationshipInput
+from app.owner_models import EquivalencePolicy, TermEquivalence
 from app.personal_agent import PersonalAgent
 from app.retrieval import PersonalRetriever
 from app.retrieval_models import AskRequest
@@ -161,6 +163,14 @@ def load_cases(path: Path) -> dict[str, Any]:
             )
     if entities & records or entities & edges or records & edges:
         raise ValueError("entity, record and relationship labels must be distinct")
+    groups = data.get("equivalents", [])
+    if not isinstance(groups, list) or not all(
+        isinstance(group, list)
+        and len(group) >= 2
+        and all(isinstance(term, str) and term.strip() for term in group)
+        for group in groups
+    ):
+        raise ValueError("equivalents must be a list of groups of two or more terms")
     cases = data.get("cases")
     if not isinstance(cases, list) or not cases:
         raise ValueError("personal question cases must contain a non-empty case list")
@@ -260,6 +270,16 @@ def _workspace(fixture: dict[str, Any]) -> Iterator[Ask]:
             )
             identity.confirm(new["id"], new["revision"], relationship=True)
             labels[f"relationship/{new['id']}"] = item["label"]
+        # The owner's own word pairings, as the equivalents API would record them.
+        EquivalenceManager(store).configure(
+            EquivalencePolicy(
+                groups=[
+                    TermEquivalence(terms=group)
+                    for group in fixture.get("equivalents", [])
+                ]
+            ),
+            1,
+        )
         agent = PersonalAgent(PersonalRetriever(store))
 
         def ask(question: str) -> tuple[str, tuple[str, ...], str]:
