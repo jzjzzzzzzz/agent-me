@@ -306,7 +306,8 @@ miss starts to pass or an unlisted case fails. What remains:
   editor–编辑器, prefer–喜欢用); without those [term equivalents](#owner-defined-term-equivalents)
   they find nothing. Three unsupported questions check that a pairing does not answer more
   than it says: "When did I move to Paris?", Orchid 什么时候下线 and 我讨厌用什么编辑器.
-  A model-assisted rewrite, which would need no pairing, does not exist.
+  A model-assisted rewrite, which would need no pairing, does not exist; a
+  [proposal for model-suggested word pairs](MODEL_WORD_PAIR_SUGGESTIONS.md) is under review.
 - The other eight rest on short word lists and idioms, not on understanding. "How do
   I take my coffee?" is read as asking how it is liked, and "Is Cedar still active?" as asking
   for the recorded status, which is shown as written ("Paused since autumn") and not turned into
