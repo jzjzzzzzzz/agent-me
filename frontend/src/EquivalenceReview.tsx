@@ -2,15 +2,20 @@ import { useState } from "react";
 import { formatGroups, parseGroups, type EquivalenceSettings } from "./equivalenceApi";
 import type { createPersonalClient } from "./personalApi";
 import type { PersonalWorkspaceMessages } from "./personalMessages";
+import type { SuggestionState } from "./suggestionApi";
+import { SuggestionReview } from "./SuggestionReview";
 
 type Action = (client: ReturnType<typeof createPersonalClient>, signal: AbortSignal) => Promise<void>;
-export function EquivalenceReview({ settings, text, busy, perform }: {
-  settings: EquivalenceSettings; text: PersonalWorkspaceMessages; busy: boolean;
+export function EquivalenceReview({ settings, suggestions, text, busy, perform }: {
+  settings: EquivalenceSettings; suggestions: SuggestionState; text: PersonalWorkspaceMessages; busy: boolean;
   perform: (action: Action, mutation?: boolean) => Promise<void>;
 }) {
   const t = text.equivalence;
   const [raw, setRaw] = useState(formatGroups(settings.policy.groups));
+  const [shown, setShown] = useState(settings.revision);
   const [saved, setSaved] = useState<number | null>(null);
+  // An accepted suggestion changes the groups; show them, so a later save cannot drop it.
+  if (shown !== settings.revision) { setShown(settings.revision); setRaw(formatGroups(settings.policy.groups)); }
   const groups = parseGroups(raw);
   async function save() {
     if (!groups) return;
@@ -30,5 +35,6 @@ export function EquivalenceReview({ settings, text, busy, perform }: {
       <button disabled={busy || !groups}>{t.save}</button>
     </form>
     {saved !== null && <p role="status">{t.saved}: {t.revision} {saved}</p>}
+    <SuggestionReview suggestions={suggestions} equivalents={settings} text={text} busy={busy} perform={perform} />
   </section>;
 }

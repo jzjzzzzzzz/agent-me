@@ -4,6 +4,7 @@ import {
   type ActionPlan, type AgencyData, type Invocation, type PermissionInput, type ToolPermission,
 } from "./agencyApi";
 import { isEquivalenceSettings, type EquivalenceGroup, type EquivalenceSettings } from "./equivalenceApi";
+import { isQuestionTerms, isSuggestionResult, isSuggestionState, type PendingPair, type SuggestionState } from "./suggestionApi";
 import { isErasureCatalogue, isErasurePreview, isErasureResult, sameErasureRequest, type ErasurePreview, type ErasureRequest } from "./erasureApi";
 import { isAuditRows, isDestination, isImportReceipt, isImportReview, snapshotBody, snapshotFits, strictSnapshotJson, type DestinationState, type ImportReview, type RawSnapshot } from "./migrationApi";
 import { isConsolidationPlan, isGovernanceData, isLearningSettings, isRetentionPlan, isRetentionReview, isRetentionSettings, type ConsolidationFilter, type ConsolidationPlan, type GovernanceData, type LearningPolicy, type RetentionPlan, type RetentionPolicy, type RetentionReview } from "./governanceApi";
@@ -284,6 +285,24 @@ export function createPersonalClient(token: string, signal: AbortSignal) {
     async saveEquivalents(state: EquivalenceSettings, groups: EquivalenceGroup[]) {
       const value = await request("/retrieval/equivalents", isEquivalenceSettings, { policy: { groups }, expected_revision: state.revision });
       if (value.revision !== state.revision + 1) throw new PersonalApiError(502, "invalid"); return value;
+    },
+    loadSuggestions: () => request("/retrieval/equivalents/suggestions", isSuggestionState),
+    // Local: returns the words of a question that could be sent, and sends nothing.
+    async suggestionTerms(question: string) { return (await request("/retrieval/equivalents/suggestions/terms", isQuestionTerms, { question })).terms; },
+    // The only call here that reaches the provider, and only with the owner's consent.
+    suggestPairs: (state: SuggestionState, terms: string[], language: string, consent: boolean) =>
+      request("/retrieval/equivalents/suggestions", isSuggestionResult, {
+        terms, language, expected_revision: state.revision, expected_disclosure_revision: state.disclosure_revision,
+        reviewed_target_id: state.target_id, allow_provider: consent,
+      }),
+    async reviewSuggestions(state: SuggestionState, equivalents: EquivalenceSettings, accept: PendingPair[], discard: string[]) {
+      const reviewed = (value: unknown): value is { suggestions: { revision: number; pending: PendingPair[] }; equivalents: EquivalenceSettings } =>
+        object(value) && object(value.suggestions) && isEquivalenceSettings(value.equivalents);
+      const value = await request("/retrieval/equivalents/suggestions/review", reviewed, {
+        expected_revision: state.revision, expected_equivalents_revision: equivalents.revision, accept, discard,
+      });
+      if (value.suggestions.revision !== state.revision + 1) throw new PersonalApiError(502, "invalid");
+      return value;
     },
     loadErasure: () => request("/owner/erasure/catalogue", isErasureCatalogue),
     async previewErasure(input: ErasureRequest) {

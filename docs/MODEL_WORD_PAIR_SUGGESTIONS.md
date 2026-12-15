@@ -78,6 +78,15 @@ bearer token.
 | `POST` with `{terms, language, expected_revision, expected_disclosure_revision, reviewed_target_id, allow_provider}` | Sends the words and stores the suggestions as pending. Returns the pending list with `suggested`, `known` and `dropped` counts. 403 without consent, 409 when a revision changed. |
 | `POST /review` with `{expected_revision, expected_equivalents_revision, accept: [{id, terms?}], discard: [id]}` | Accepts or discards pending suggestions. `terms` replaces a suggestion's words with the owner's correction. Returns `{suggestions, equivalents}`. |
 
+## Web workbench
+
+**Review word pairs** has a **Suggested word pairs** section. Type a question and choose
+**Show the words**, which sends nothing. Edit the list, name the language of your records, tick
+**Send these words to the model provider** and choose **Ask for suggestions**. Editing the
+words clears the tick, so consent always covers the list as shown. Each waiting suggestion can
+be corrected and accepted, or discarded. While suggestions are not permitted, the section says
+so and the send controls are disabled.
+
 ## CLI
 
 The CLI reads the provider from an explicit private file, never from the environment, as
@@ -122,7 +131,6 @@ cli equivalents review --review-json \
 - The suggestions are only as good as the model, and the benchmark uses a mock, so it says
   nothing about any real model's quality.
 - A reply wrapped in a code fence or prose is refused; the provider must return bare JSON.
-- The web workbench does not show suggestions yet. Use the API or CLI.
 - Rejected designs: retrieving directly with a model's rewrite of the question, which could
   answer unsupported questions; and sending record vocabulary to the provider, which would
   disclose what the workspace contains.

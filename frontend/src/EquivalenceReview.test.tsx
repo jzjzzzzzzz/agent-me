@@ -10,6 +10,7 @@ function server() {
   const state = { settings: { revision: 1, policy: { groups: [{ terms: ["move", "搬"] }] } }, stale: false, posts: [] as unknown[] };
   const fetcher = vi.fn(async (url: string, options: RequestInit) => {
     const path = url.replace(/^.*\/personal/, "");
+    if (options.method === "GET" && path === "/retrieval/equivalents/suggestions") return response({ revision: 1, pending: [], configured: false, target_id: null, disclosure_revision: 1, permitted: false, max_terms: 12, max_pending: 50 });
     if (options.method === "GET") return response(path === "/retrieval/equivalents" ? state.settings : []);
     if (path === "/retrieval/equivalents") {
       const body = JSON.parse(options.body as string);
