@@ -52,13 +52,13 @@ export function SuggestionReview({ suggestions, equivalents, text, busy, perform
       <p className="review-hint">{t.wordsHint}</p>
       {!!raw.trim() && !words && <p role="alert">{t.invalid}</p>}
       <label>{t.language}<input maxLength={35} disabled={busy} value={language} onChange={event => setLanguage(event.target.value.trim())} /></label>
-      <label><input type="checkbox" disabled={busy || !suggestions.permitted} checked={consent} onChange={event => setConsent(event.target.checked)} />{t.consent}</label>
+      <label className="review-checkbox"><input type="checkbox" disabled={busy || !suggestions.permitted} checked={consent} onChange={event => setConsent(event.target.checked)} />{t.consent}</label>
       <button disabled={busy || !ready}>{t.send}</button>
     </form>
     {result && <p role="status">{t.suggested}: {result.suggested} · {t.known}: {result.known} · {t.dropped}: {result.dropped}</p>}
     <h5>{t.pending}</h5>
     {!suggestions.pending.length && <p>{t.none}</p>}
-    <ul>{suggestions.pending.map(item => {
+    <ul className="review-list">{suggestions.pending.map(item => {
       const terms = edited(item);
       return <li key={item.id}>
         <label>{t.pair}<input maxLength={600} disabled={busy} value={edits[item.id] ?? item.terms.join(" = ")} onChange={event => setEdits({ ...edits, [item.id]: event.target.value })} /></label>
