@@ -11,7 +11,7 @@ The [migration/audit workbench](MIGRATION_WORKBENCH.md) adds explicit-file brows
 
 ## Digest-reviewed portable import
 
-`PortableMemory.preview(snapshot)` validates a version-9 snapshot (or supported version-6/7/8
+`PortableMemory.preview(snapshot)` validates a version-10 snapshot (or supported version-6/7/8/9
 legacy format) and returns an owner ID, collection counts, exact digest and explicit
 authority dispositions. Preview does not write imported data. `apply(snapshot, digest)`
 requires that reviewed digest and rechecks all destination preconditions under a write lock.
@@ -46,6 +46,9 @@ version 6 did not export them, so its imported runs receive deterministic archiv
 Version 9 adds `term_equivalents`, the owner's
 [word pairings for retrieval](PERSONAL_RETRIEVAL.md#owner-defined-term-equivalents); they are
 data, not authority, so import restores them, and an older snapshot gets none.
+Version 10 adds no field. It marks that a disclosure policy may list the `question` namespace
+for [model-suggested word pairs](MODEL_WORD_PAIR_SUGGESTIONS.md); a version 6 to 9 snapshot that
+claims it is refused. Pending suggestions are not exported.
 Forgetting/deduplication still apply to new explicitly authorized ingestion.
 
 The digest binds reviewed data, not its authenticity. An owner trusting a snapshot is

@@ -1,4 +1,7 @@
-"""Owner-operated CLI. Only explicit `semantic ingest` can call a configured model provider."""
+"""Owner-operated CLI.
+
+Only explicit `semantic ingest` and `equivalents suggest` can call a configured model provider.
+"""
 
 from __future__ import annotations
 
@@ -20,7 +23,13 @@ from .identity import IdentityStore
 from .knowledge import KnowledgeBase
 from .learning import MAX_DOCUMENT_BYTES, LearningPipeline
 from .learning_policy import LearningPolicyManager
-from .memory import MemoryError, MemoryInputError, MemoryNotFound, Store
+from .memory import (
+    MemoryError,
+    MemoryInputError,
+    MemoryNotFound,
+    MemoryPermissionDenied,
+    Store,
+)
 from .memory_models import (
     ConsolidationFilter,
     EntityInput,
@@ -320,6 +329,32 @@ def parser() -> argparse.ArgumentParser:
         "--policy-json", required=True, help='{"groups": [{"terms": ["move", "搬"]}]}'
     )
     configure.add_argument("--expected-revision", type=int, required=True)
+    terms = equivalents.add_parser(
+        "terms", help="The words of a question that could be sent for suggestions; sends nothing"
+    )
+    terms.add_argument("--question", required=True)
+    provider_help = "Explicit private JSON provider configuration; no .env/environment fallback"
+    equivalents.add_parser(
+        "suggestions", help="Pending model-suggested word pairs; sends nothing"
+    ).add_argument("--provider-config", type=Path, help=provider_help)
+    suggest = equivalents.add_parser(
+        "suggest", help="Send reviewed words to the provider and keep its suggestions pending"
+    )
+    suggest.add_argument("--terms-json", required=True, help='["move", "Berlin"]')
+    suggest.add_argument("--language", required=True, help="Language of your records, such as zh")
+    suggest.add_argument("--provider-config", type=Path, required=True, help=provider_help)
+    for name in ("revision", "disclosure-revision"):
+        suggest.add_argument(f"--expected-{name}", type=int, required=True)
+    suggest.add_argument("--reviewed-target-id", required=True)
+    suggest.add_argument(
+        "--allow-provider", action="store_true", help="Consent to sending these words"
+    )
+    equivalents.add_parser("review", help="Accept or discard pending suggestions").add_argument(
+        "--review-json",
+        required=True,
+        help='{"expected_revision": 2, "expected_equivalents_revision": 1, '
+        '"accept": [{"id": "..."}], "discard": []}',
+    )
     portability = commands.add_parser("portability").add_subparsers(dest="action", required=True)
     for name in ("preview", "import"):
         child = portability.add_parser(name)
@@ -382,6 +417,47 @@ def _replacement_versions(values, ids):
     return versions
 
 
+def _suggestions(store, args):
+    import asyncio
+
+    from .owner_models import SuggestionRequest, SuggestionReview
+    from .suggestion import SuggestionManager, question_terms, suggest
+
+    manager = SuggestionManager(store)
+    if args.action == "terms":
+        from .owner_models import QuestionTerms
+
+        return {"terms": question_terms(QuestionTerms(question=args.question).question)}
+    if args.action == "review":
+        return manager.review(SuggestionReview.model_validate_json(args.review_json))
+    if args.action == "suggestions" and args.provider_config is None:
+        return manager.state()
+    from .provider import ProviderError
+    from .semantic_cli import load_provider
+
+    if args.action == "suggest" and not args.allow_provider:
+        raise MemoryPermissionDenied("Word pair suggestions require explicit --allow-provider")
+    config = load_provider(args.provider_config)
+    if args.action == "suggestions":
+        return manager.describe(config)
+    try:
+        terms = json.loads(args.terms_json)
+    except (ValueError, RecursionError):
+        raise MemoryInputError("--terms-json must be a JSON list of words") from None
+    request = SuggestionRequest(
+        terms=terms,
+        language=args.language,
+        expected_revision=args.expected_revision,
+        expected_disclosure_revision=args.expected_disclosure_revision,
+        reviewed_target_id=args.reviewed_target_id,
+        allow_provider=args.allow_provider,
+    )
+    try:
+        return asyncio.run(suggest(store, request, config))
+    except ProviderError as error:
+        raise MemoryInputError(error.code) from None
+
+
 def _execute(args):
     store = Store(args.data_dir)
     learning = LearningPipeline(store)
@@ -404,6 +480,8 @@ def _execute(args):
         manager = EquivalenceManager(store)
         if args.action == "list":
             return manager.settings()
+        if args.action != "configure":
+            return _suggestions(store, args)
         return manager.configure(
             EquivalencePolicy.model_validate_json(args.policy_json), args.expected_revision
         )

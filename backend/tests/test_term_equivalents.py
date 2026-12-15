@@ -90,7 +90,7 @@ def test_equivalents_are_exported_imported_and_erased(tmp_path):
     source = seed(tmp_path / "source")
     EquivalenceManager(source).configure(policy(), 1)
     snapshot = source.export()
-    assert snapshot["version"] == 9
+    assert snapshot["version"] == 10
     assert snapshot["term_equivalents"]["policy"]["groups"][1] == {"terms": ["Berlin", "柏林"]}
     destination = Store(str(tmp_path / "destination"))
     portable = PortableMemory(destination)

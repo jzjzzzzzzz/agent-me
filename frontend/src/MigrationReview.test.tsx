@@ -14,7 +14,7 @@ function server() {
     if (options.method === "GET") {
       if (path === "/portability/state") return response({ owner_id: state.owner, empty: state.empty, max_snapshot_bytes: 16 * 1024 * 1024, max_request_body_bytes: state.limit });
       if (path.startsWith("/audit?")) return response(raw.snapshot.audit_events.slice(0, 2).map(row => ({ ...row, owner_id: state.owner })));
-      if (path === "/export") return response({ ...raw.snapshot, version: 9, owner_id: state.owner });
+      if (path === "/export") return response({ ...raw.snapshot, version: 10, owner_id: state.owner });
       return response([]);
     }
     if (path === "/portability/preview") return state.empty ? response(raw.preview) : response({ detail: "Destination not empty" }, 409);

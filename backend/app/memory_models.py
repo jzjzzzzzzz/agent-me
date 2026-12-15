@@ -453,7 +453,7 @@ class ConsolidationPlan(BaseModel):
 
 class MemoryExport(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    version: Literal[9] = 9
+    version: Literal[10] = 10
     owner_id: str
     owner_entity_id: str | None = None
     entries: list[MemoryRecord]

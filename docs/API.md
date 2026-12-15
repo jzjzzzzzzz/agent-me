@@ -238,6 +238,12 @@ Authenticated `GET`/`POST /api/v1/personal/retrieval/equivalents` read and repla
 the owner's groups of words that mean the same, such as "move" and 搬. See
 [owner-defined term equivalents](PERSONAL_RETRIEVAL.md#owner-defined-term-equivalents).
 
+Four routes under `/api/v1/personal/retrieval/equivalents/suggestions` let a model propose
+groups that stay pending until the owner accepts them: `GET` (pending suggestions and what
+consent is in place), `POST /terms` (a question's content words, local), `POST` (send reviewed
+words; needs the `question` disclosure namespace and `allow_provider: true`) and `POST /review`
+(accept or discard). See [model-suggested word pairs](MODEL_WORD_PAIR_SUGGESTIONS.md).
+
 ## Owner learning controls
 
 Authenticated `/api/v1/personal/learning/policy` and `/consolidation` routes configure

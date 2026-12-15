@@ -147,8 +147,12 @@ answers 409 when the revision changed. A group has 2 to 8 distinct terms of at m
 characters; there are at most 200 groups. Terms are NFKC-normalized and trimmed, and may contain
 only letters, numbers, spaces, hyphens and apostrophes: "C++" would otherwise be matched as "C".
 A term made only of framing words, such as "in", matches nothing. The audit
-log records the number of groups, never the terms. Groups are exported (snapshot version 9),
+log records the number of groups, never the terms. Groups are exported (since snapshot version 9),
 imported into an empty workspace, and cleared by a workspace purge.
+
+A model can propose pairs for the owner to review. This is off by default, sends only words the
+owner reviewed, and keeps every suggestion pending until the owner accepts it. See
+[model-suggested word pairs](MODEL_WORD_PAIR_SUGGESTIONS.md).
 
 In the web workbench, **Review word pairs** shows the groups one per line, words separated by
 `=` (`move = 搬`), and saves them with the revision it loaded. A line the server would refuse is
@@ -306,7 +310,9 @@ miss starts to pass or an unlisted case fails. What remains:
   editor–编辑器, prefer–喜欢用); without those [term equivalents](#owner-defined-term-equivalents)
   they find nothing. Three unsupported questions check that a pairing does not answer more
   than it says: "When did I move to Paris?", Orchid 什么时候下线 and 我讨厌用什么编辑器.
-  A model-assisted rewrite, which would need no pairing, does not exist.
+  A model can [suggest pairs](MODEL_WORD_PAIR_SUGGESTIONS.md) for the owner to review, but a
+  suggestion answers nothing until the owner accepts it. A model-assisted rewrite, which would
+  need no pairing, does not exist.
 - The other eight rest on short word lists and idioms, not on understanding. "How do
   I take my coffee?" is read as asking how it is liked, and "Is Cedar still active?" as asking
   for the recorded status, which is shown as written ("Paused since autumn") and not turned into

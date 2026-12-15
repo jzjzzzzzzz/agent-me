@@ -1,12 +1,12 @@
 export type DestinationState = { owner_id: string; empty: boolean; max_snapshot_bytes: number; max_request_body_bytes: number };
 export type ImportReview = {
-  digest: string; source_version: 6 | 7 | 8 | 9; owner_id: string; destination_owner_id: string;
+  digest: string; source_version: 6 | 7 | 8 | 9 | 10; owner_id: string; destination_owner_id: string;
   counts: Record<string, number>; tool_permissions_restored: false; executable_plans_restored: false;
   learning_sources_require_review: true; provider_permissions_restored: false;
 };
 export type ImportReceipt = ImportReview & { imported: true; archive_id: string };
 export type AuditEvent = { id: string; owner_id: string; actor: "core" | "api" | "cli"; operation: string; outcome: "succeeded" | "denied" | "failed"; counts: Record<string, number>; created_at: string };
-export type RawSnapshot = { raw: string; ownerId: string; version: 6 | 7 | 8 | 9; bytes: number };
+export type RawSnapshot = { raw: string; ownerId: string; version: 6 | 7 | 8 | 9 | 10; bytes: number };
 export class SnapshotFileError extends Error { constructor(readonly kind: "invalid" | "tooLarge" | "readFailed") { super(kind); } }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -16,7 +16,7 @@ const counts = (v: unknown): v is Record<string, number> => object(v) && Object.
 export const isDestination = (v: unknown): v is DestinationState => object(v) && text(v.owner_id) && typeof v.empty === "boolean" &&
   count(v.max_snapshot_bytes) && v.max_snapshot_bytes >= 1 && v.max_snapshot_bytes <= 16 * 1024 * 1024 &&
   count(v.max_request_body_bytes) && v.max_request_body_bytes >= 1024 && v.max_request_body_bytes <= 10_000_000;
-export const isImportReview = (v: unknown): v is ImportReview => object(v) && hash(v.digest) && [6, 7, 8, 9].includes(v.source_version as number) &&
+export const isImportReview = (v: unknown): v is ImportReview => object(v) && hash(v.digest) && [6, 7, 8, 9, 10].includes(v.source_version as number) &&
   text(v.owner_id) && text(v.destination_owner_id) && counts(v.counts) && v.tool_permissions_restored === false && v.executable_plans_restored === false && v.learning_sources_require_review === true && v.provider_permissions_restored === false;
 export const isImportReceipt = (v: unknown): v is ImportReceipt => object(v) && v.imported === true && text(v.archive_id) && isImportReview(v);
 export const isAuditRows = (v: unknown): v is AuditEvent[] => Array.isArray(v) && v.length <= 1000 && v.every(row => object(row) &&
@@ -81,9 +81,9 @@ export async function readSnapshot(file: File, state: DestinationState, signal: 
     raw = decoded.slice(start, end);
   } catch { throw new SnapshotFileError("invalid"); }
   const header = strictSnapshotJson(raw);
-  if (![6, 7, 8, 9].includes(header.version as number) || !text(header.owner_id)) throw new SnapshotFileError("invalid");
+  if (![6, 7, 8, 9, 10].includes(header.version as number) || !text(header.owner_id)) throw new SnapshotFileError("invalid");
   // Keep original numeric tokens: re-serializing JSON.parse would round large revision integers.
-  const snapshot: RawSnapshot = { raw, ownerId: header.owner_id, version: header.version as 6 | 7 | 8 | 9, bytes: data.byteLength };
+  const snapshot: RawSnapshot = { raw, ownerId: header.owner_id, version: header.version as 6 | 7 | 8 | 9 | 10, bytes: data.byteLength };
   if (!snapshotFits(snapshot, state)) throw new SnapshotFileError("tooLarge");
   return snapshot;
 }

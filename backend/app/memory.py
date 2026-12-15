@@ -25,7 +25,9 @@ from .text import normalized_tokens
 
 # 9: version 8 databases made before `source_lineage` existed run the idempotent migration
 # again, which creates it.
-_SCHEMA_VERSION = 9
+# 10: no table changed. A disclosure policy can now list the "question" namespace, which
+# an older application cannot read, so it must refuse the database instead of failing on it.
+_SCHEMA_VERSION = 10
 _MAX_MATCHES = 20
 _MAX_PREFERENCE_MATCHES = 5
 _RECORD_COLUMNS = (
@@ -323,7 +325,7 @@ class Store:
 
             term_equivalents = equivalence_settings(db)
         return {
-            "version": 9,
+            "version": 10,
             "owner_id": owner_id,
             "owner_entity_id": owner_entity[0] if owner_entity else None,
             "entries": entries,
