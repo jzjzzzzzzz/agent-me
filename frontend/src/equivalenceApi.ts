@@ -8,6 +8,8 @@ const MAX_TERM = 60;
 const WORDS = /^[\p{L}\p{M}\p{N} \-'’]+$/u;
 const plainObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const term = (value: unknown): value is string => typeof value === "string" && value.length > 0 && [...value].length <= MAX_TERM;
+// A term the server accepts as typed: it refuses "C++", which would be matched as "C".
+export const validTerm = (value: unknown): value is string => term(value) && WORDS.test(value);
 const group = (value: unknown): value is EquivalenceGroup => plainObject(value) && Object.keys(value).length === 1 &&
   Array.isArray(value.terms) && value.terms.length >= 2 && value.terms.length <= MAX_TERMS && value.terms.every(term);
 
