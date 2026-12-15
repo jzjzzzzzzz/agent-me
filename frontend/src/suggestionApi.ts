@@ -1,5 +1,5 @@
 // Word pairs a model suggested. They are pending until the owner accepts them.
-import { validTerm } from "./equivalenceApi";
+import { fold, validTerm } from "./equivalenceApi";
 
 export type PendingPair = { id: string; terms: string[] };
 export type SuggestionState = {
@@ -36,5 +36,5 @@ export const isLanguage = (value: string) => /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){
 export function parseWords(raw: string, most: number): string[] | null {
   const words = raw.split(/[,，\n]/).map(item => item.normalize("NFKC").trim()).filter(Boolean);
   if (!words.length || words.length > most || !words.every(validTerm)) return null;
-  return new Set(words.map(item => item.toLocaleLowerCase())).size === words.length ? words : null;
+  return new Set(words.map(fold)).size === words.length ? words : null;
 }

@@ -17,6 +17,10 @@ export const isEquivalenceSettings = (value: unknown): value is EquivalenceSetti
   Number.isSafeInteger(value.revision) && (value.revision as number) >= 1 && plainObject(value.policy) &&
   Array.isArray(value.policy.groups) && value.policy.groups.length <= MAX_GROUPS && value.policy.groups.every(group);
 
+// The server compares with casefold; upper then lower is the closest locale-independent match
+// ("Straße" and "STRASSE" are the same term).
+export const fold = (value: string) => value.toUpperCase().toLowerCase();
+
 // One group per line; terms on a line are separated by "=".
 export const formatGroups = (groups: EquivalenceGroup[]) => groups.map(item => item.terms.join(" = ")).join("\n");
 
@@ -29,7 +33,7 @@ export function parseGroups(raw: string): EquivalenceGroup[] | null {
     const terms = line.split("=").map(item => item.normalize("NFKC").trim());
     // The server matches whole words, so it refuses "C++" (which would match "C").
     if (terms.length < 2 || terms.length > MAX_TERMS || !terms.every(item => term(item) && WORDS.test(item))) return null;
-    if (new Set(terms.map(item => item.toLocaleLowerCase())).size !== terms.length) return null;
+    if (new Set(terms.map(fold)).size !== terms.length) return null;
     groups.push({ terms });
   }
   return groups.length <= MAX_GROUPS ? groups : null;
