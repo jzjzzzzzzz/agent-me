@@ -11,7 +11,7 @@ The [migration/audit workbench](MIGRATION_WORKBENCH.md) adds explicit-file brows
 
 ## Digest-reviewed portable import
 
-`PortableMemory.preview(snapshot)` validates a version-9 snapshot (or supported version-6/7/8
+`PortableMemory.preview(snapshot)` validates a version-10 snapshot (or supported version-6/7/8/9
 legacy format) and returns an owner ID, collection counts, exact digest and explicit
 authority dispositions. Preview does not write imported data. `apply(snapshot, digest)`
 requires that reviewed digest and rechecks all destination preconditions under a write lock.

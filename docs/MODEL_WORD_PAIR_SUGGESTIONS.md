@@ -43,8 +43,11 @@ All of these must hold, or nothing is sent:
 - The request sets `allow_provider: true` (CLI: `--allow-provider`).
 - Fewer than 50 suggestions are waiting for review.
 
-The audit log records that a request was authorized or denied and how many words, suggestions
-and dropped items there were. It never records a word.
+If the policy or the pending suggestions change while the provider is answering, the reply is
+not kept. The words had already been sent by then; revoking stops later requests.
+
+The audit log records that a request was authorized or denied, how many words, suggestions
+and dropped items there were, and when a reply was refused. It never records a word.
 
 ## The reply is untrusted
 
@@ -55,6 +58,8 @@ and counted when it:
 - names a word that was not sent, or repeats one;
 - has no equivalents, more than three, or one that is not text;
 - has a term the owner could not have typed, such as `C++` or a sentence of instructions;
+- has an invisible character, such as a variation selector, that would make a pair look like
+  another one or like nothing;
 - has other fields.
 
 A suggestion the owner already has, as a pair or as a pending suggestion, is counted as known
@@ -79,13 +84,13 @@ The CLI reads the provider from an explicit private file, never from the environ
 `semantic ingest` does.
 
 ```bash
-CLI="PYTHONPATH=backend .venv/bin/python -m app.agent_cli --data-dir /tmp/agent-me-demo"
-$CLI equivalents terms --question "When did I move to Berlin?"
-$CLI equivalents suggestions --provider-config provider.json   # target ID, revisions, permitted
-$CLI equivalents suggest --terms-json '["move", "Berlin"]' --language zh \
+cli() { PYTHONPATH=backend .venv/bin/python -m app.agent_cli --data-dir /tmp/agent-me-demo "$@"; }
+cli equivalents terms --question "When did I move to Berlin?"
+cli equivalents suggestions --provider-config provider.json   # target ID, revisions, permitted
+cli equivalents suggest --terms-json '["move", "Berlin"]' --language zh \
   --provider-config provider.json --expected-revision 1 --expected-disclosure-revision 2 \
   --reviewed-target-id <target_id> --allow-provider
-$CLI equivalents review --review-json \
+cli equivalents review --review-json \
   '{"expected_revision": 2, "expected_equivalents_revision": 1, "accept": [{"id": "<id>"}]}'
 ```
 

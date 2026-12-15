@@ -34,6 +34,7 @@ from .owner_models import (
     SuggestionReview,
     SuggestionState,
     TermEquivalence,
+    _equivalent_term,
 )
 from .provider import ProviderError, request_completion
 from .text import HAN_FILLERS, _is_han, token_spans, without_han_question_words
@@ -87,10 +88,30 @@ def question_terms(question: str, matching: TermMatching = RECORD_MATCHING) -> l
     close()
     seen, distinct = set(), []
     for term in terms:
-        if term.casefold() not in seen:
+        # A word a request would refuse, such as one over 60 characters, is not offered.
+        if term.casefold() not in seen and _plain(term):
             seen.add(term.casefold())
             distinct.append(term)
     return distinct
+
+
+def _plain(term: str) -> bool:
+    """Whether a term reads as it is stored: a typed term with nothing invisible in it.
+
+    A variation selector, a filler letter or a term made only of combining marks would
+    look like another term, or like nothing, when the owner reviews it.
+    """
+    try:
+        if _equivalent_term(term) != term:
+            return False
+    except ValueError:
+        return False
+    return any(unicodedata.category(char)[0] in "LN" for char in term) and not any(
+        0xFE00 <= ord(char) <= 0xFE0F
+        or 0xE0100 <= ord(char) <= 0xE01EF
+        or ord(char) in {0x115F, 0x1160, 0x3164, 0xFFA0}
+        for char in term
+    )
 
 
 def _unique_fields(pairs):
@@ -129,8 +150,12 @@ def suggested_groups(response: str, terms: list[str]) -> tuple[list[list[str]], 
                 or any(not isinstance(value, str) for value in equivalents)
             ):
                 raise ValueError
-            original = sent.pop(unicodedata.normalize("NFKC", term).strip().casefold())
-            groups.append(TermEquivalence(terms=[original, *equivalents]).terms)
+            folded = unicodedata.normalize("NFKC", term).strip().casefold()
+            group = TermEquivalence(terms=[sent[folded], *equivalents]).terms
+            if not all(_plain(value) for value in group):
+                raise ValueError
+            del sent[folded]  # a word is used once, by its first valid item
+            groups.append(group)
         except (ValueError, KeyError, ValidationError):
             dropped += 1
     return groups, dropped
@@ -196,14 +221,15 @@ class SuggestionManager:
         with self.store.connect() as db:
             db.execute("BEGIN")
             disclosure = disclosure_settings(db)
+            current = state(db)
             try:
                 self._grant(db, target, disclosure["revision"])
             except MemoryError:
                 permitted = False
             else:
-                permitted = True
+                permitted = len(current["pending"]) < MAX_PENDING
             return {
-                **state(db),
+                **current,
                 "configured": configured,
                 "target_id": target,
                 "disclosure_revision": disclosure["revision"],
@@ -234,13 +260,25 @@ class SuggestionManager:
             raise failure
         return owner
 
-    def keep(self, owner: str, groups: list[list[str]], dropped: int):
-        """Store new suggestions as pending. Nothing here changes what retrieval matches."""
+    def keep(self, owner: str, groups: list[list[str]], dropped: int, *, reviewed=None):
+        """Store new suggestions as pending. Nothing here changes what retrieval matches.
+
+        ``reviewed`` is the target and request that were authorized. If the owner withdrew
+        consent or reviewed suggestions while the provider answered, the reply is not kept.
+        """
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if _owner(db) != owner:
                 raise MemoryConflict("Workspace changed during provider delivery")
             current = state(db)
+            if reviewed:
+                target, request = reviewed
+                try:
+                    self._grant(db, target, request.expected_disclosure_revision)
+                except MemoryError:
+                    raise MemoryConflict("Disclosure policy changed during delivery") from None
+                if current["revision"] != request.expected_revision:
+                    raise MemoryConflict("Suggestions changed during delivery")
             pending = current["pending"]
             known = {
                 _identity(group["terms"])
@@ -302,19 +340,20 @@ class SuggestionManager:
             return {"suggestions": state(db), "equivalents": equivalence_settings(db)}
 
 
+def _content(request: SuggestionRequest) -> str:
+    return json.dumps({"language": request.language, "terms": request.terms}, ensure_ascii=False)
+
+
 async def propose(
     settings: Settings,
     request: SuggestionRequest,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> str:
     """Only the fixed instructions, the language code and the reviewed words are sent."""
-    content = json.dumps({"language": request.language, "terms": request.terms}, ensure_ascii=False)
-    if len(INSTRUCTIONS) + len(content) > settings.max_context_chars:
-        raise MemoryInputError("The words exceed the configured provider context budget")
     return await request_completion(
         messages=[
             {"role": "system", "content": INSTRUCTIONS},
-            {"role": "user", "content": content},
+            {"role": "user", "content": _content(request)},
         ],
         settings=settings,
         transport=transport,
@@ -330,7 +369,8 @@ async def suggest(store, request: SuggestionRequest, settings: Settings, *, tran
     target = target_id(config.llm_base_url, config.llm_model)
     if config.provider_state != "openai-compatible" or target != request.reviewed_target_id:
         raise MemoryPermissionDenied("Review the currently configured provider target")
-    if len(INSTRUCTIONS) + len(json.dumps(request.terms)) > config.max_context_chars:
+    # Checked before consent is recorded, so the audit never counts words that did not leave.
+    if len(INSTRUCTIONS) + len(_content(request)) > config.max_context_chars:
         raise MemoryInputError("The words exceed the configured provider context budget")
     manager = SuggestionManager(store)
     owner = await run_in_threadpool(manager.authorize, target, request)
@@ -339,5 +379,10 @@ async def suggest(store, request: SuggestionRequest, settings: Settings, *, tran
     except ProviderError:
         await run_in_threadpool(AuditLog(store).record, "equivalence.suggest_provider", "failed")
         raise
-    groups, dropped = suggested_groups(response, request.terms)
-    return await run_in_threadpool(manager.keep, owner, groups, dropped)
+    try:
+        groups, dropped = suggested_groups(response, request.terms)
+    except MemoryInputError:
+        # The words left and the reply was refused: the log shows both.
+        await run_in_threadpool(AuditLog(store).record, "equivalence.suggest", "failed")
+        raise
+    return await run_in_threadpool(manager.keep, owner, groups, dropped, reviewed=(target, request))

@@ -648,8 +648,11 @@ def test_cli_suggests_word_pairs_only_with_consent_and_reviews_them(tmp_path, ca
         target,
     ]
     # Without the flag, and without a policy that allows questions, nothing is sent.
-    assert call(tmp_path, capsys, *suggest)[0] == 2
-    assert call(tmp_path, capsys, *suggest, "--allow-provider")[0] == 2
+    status, error = call(tmp_path, capsys, *suggest)
+    assert status == 2 and "--allow-provider" in json.dumps(error)
+    unreviewed = [item if item != "2" else "1" for item in suggest]
+    status, error = call(tmp_path, capsys, *unreviewed, "--allow-provider")
+    assert status == 2 and "disclosure boundary" in json.dumps(error)
     policy = json.dumps({"enabled": True, "target_id": target, "namespaces": ["question"]})
     configure = ["disclosure", "configure", "--expected-revision", "1", "--policy-json", policy]
     assert call(tmp_path, capsys, *configure)[0] == 0

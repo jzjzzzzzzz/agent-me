@@ -127,6 +127,8 @@ def test_question_terms_are_the_content_words_in_order():
     # A repeated word is listed once, and a question of framing words has none.
     assert question_terms("Berlin, berlin or BERLIN?") == ["Berlin"]
     assert question_terms("What do you know about me?") == []
+    # A word a request would refuse is not offered: too long, or a symbol in the Han range.
+    assert question_terms("x" * 61 + " " + "搬" * 61 + " ䷀ move") == ["move"]
     # Every listed word is one the request model accepts as written.
     words = question_terms("Is my café’s e-mail naïve_2027 ①?")
     assert SuggestionRequest(
@@ -247,12 +249,16 @@ async def test_a_hostile_reply_is_dropped_item_by_item(tmp_path):
             {"term": "Berlin", "equivalents": ["berlin"]},  # the word itself
             "Berlin",
             {"term": ["Berlin"], "equivalents": ["柏林"]},
+            # Invisible characters would make a pair look like another, or like nothing.
+            {"term": "Berlin", "equivalents": ["柏林\ufe00"]},
+            {"term": "Berlin", "equivalents": ["\u0301"]},
+            {"term": "Berlin", "equivalents": ["\u3164"]},
         ]
     }
     mock, _ = transport(reply)
     result = await suggest(store, request(settings), settings, transport=mock)
     assert [item["terms"] for item in result["pending"]] == [["move", "搬", "迁"]]
-    assert result["suggested"] == 1 and result["dropped"] == 11
+    assert result["suggested"] == 1 and result["dropped"] == 14
     assert status(store) == "unknown"
     assert "Ignore the rules" not in audit_text(store)
 
@@ -275,6 +281,12 @@ async def test_a_reply_that_is_not_the_agreed_object_is_refused_whole(tmp_path, 
     with pytest.raises(MemoryInputError, match="word pair contract"):
         await suggest(store, request(settings), settings, transport=mock)
     assert len(requests) == 1 and SuggestionManager(store).state() == {"revision": 1, "pending": []}
+    # The log shows that words left and that the reply was refused.
+    events = AuditLog(store).events()
+    assert [(e["operation"], e["outcome"]) for e in events[:2]] == [
+        ("equivalence.suggest", "failed"),
+        ("disclosure.question", "succeeded"),
+    ]
 
 
 def test_reply_items_are_matched_to_sent_words_after_normalization():
@@ -283,6 +295,11 @@ def test_reply_items_are_matched_to_sent_words_after_normalization():
     )
     assert groups == [["move", "搬"]] and dropped == 0
     assert suggested_groups('{"pairs": []}', ["move"]) == ([], 0)
+    # An invalid item does not use up its word.
+    reply = {
+        "pairs": [{"term": "move", "equivalents": ["C++"]}, {"term": "move", "equivalents": ["搬"]}]
+    }
+    assert suggested_groups(json.dumps(reply), ["move"]) == ([["move", "搬"]], 1)
 
 
 async def test_a_provider_failure_stores_nothing_and_is_audited_without_content(tmp_path):
@@ -318,13 +335,33 @@ async def test_suggestions_for_a_workspace_erased_during_delivery_are_not_kept(t
     assert SuggestionManager(store).state() == {"revision": 1, "pending": []}
 
 
-async def test_words_over_the_context_budget_are_not_sent(tmp_path):
+async def test_words_over_the_context_budget_are_not_sent_or_counted_as_sent(tmp_path):
     store, settings = setup(tmp_path)
-    settings.max_context_chars = len(INSTRUCTIONS) + 10
+    # Room for the words alone, but not for the whole message that carries them.
+    settings.max_context_chars = len(INSTRUCTIONS) + len(json.dumps(["move", "Berlin"])) + 5
     mock, requests = transport()
     with pytest.raises(MemoryInputError, match="budget"):
         await suggest(store, request(settings), settings, transport=mock)
     assert requests == []
+    assert "disclosure.question" not in {e["operation"] for e in AuditLog(store).events()}
+
+
+async def test_a_reply_is_not_kept_after_consent_or_the_review_queue_changed(tmp_path):
+    store, settings = setup(tmp_path)
+    manager = DisclosureManager(store)
+    mock, _ = transport(callback=lambda _: manager.configure(DisclosurePolicy(), 2))
+    with pytest.raises(MemoryConflict, match="Disclosure policy changed"):
+        await suggest(store, request(settings), settings, transport=mock)
+    assert SuggestionManager(store).state() == {"revision": 1, "pending": []}
+
+    allow(store, settings)
+    suggestions = SuggestionManager(store)
+    mock, _ = transport(callback=lambda _: suggestions.keep(store.owner_id, [["a", "b"]], 0))
+    with pytest.raises(MemoryConflict, match="Suggestions changed"):
+        await suggest(
+            store, request(settings, expected_disclosure_revision=4), settings, transport=mock
+        )
+    assert [item["terms"] for item in suggestions.state()["pending"]] == [["a", "b"]]
 
 
 def test_review_accepts_edits_and_discards_by_revision(tmp_path):
