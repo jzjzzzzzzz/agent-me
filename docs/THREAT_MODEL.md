@@ -24,7 +24,11 @@ token, constant-time comparison, bounded bodies and no-store responses. The inde
 core and ordinary local CLI commands do not load HTTP configuration or provider credentials.
 The opt-in [semantic CLI adapter](SEMANTIC_LEARNING.md#explicit-file-local-cli) reads only a named,
 bounded private provider JSON file, never ambient `.env`/environment settings. Only `semantic ingest`
-can deliver the exact reviewed source with target/revision/content hashes and per-attempt consent.
+can deliver the exact reviewed source with target/revision/content hashes and per-attempt consent,
+and only `equivalents suggest` can deliver the owner-reviewed words of a question, with the
+target, the revisions and per-attempt consent
+([model-suggested word pairs](MODEL_WORD_PAIR_SUGGESTIONS.md)). A suggestion in the reply is
+untrusted and stays pending until the owner accepts it.
 Local caller/configuration-file access is trusted owner authority, not delegated network permission;
 the workspace's enabled source-scoped disclosure policy remains separately required.
 

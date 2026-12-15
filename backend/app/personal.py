@@ -96,8 +96,11 @@ from .owner_models import (
     ImportDestination,
     ImportPreview,
     ImportResult,
+    QuestionTerms,
     RevisionDelete,
     SourceDelete,
+    SuggestionRequest,
+    SuggestionReview,
     WorkspacePurge,
 )
 from .personal_agent import ClaimVerifier, PersonalAgent
@@ -114,6 +117,7 @@ from .retrieval_models import (
 )
 from .semantic_learning import ingest_semantic, review_semantic
 from .semantic_models import SemanticIngestion
+from .suggestion import SuggestionManager, question_terms, suggest
 
 router = APIRouter(prefix="/api/v1/personal", tags=["private twin"])
 
@@ -460,6 +464,31 @@ def term_equivalents(db: Store = Depends(store)):
 @router.post("/retrieval/equivalents", response_model=EquivalenceSettings)
 def configure_term_equivalents(payload: ConfigureEquivalents, db: Store = Depends(store)):
     return EquivalenceManager(db).configure(payload.policy, payload.expected_revision)
+
+
+@router.get("/retrieval/equivalents/suggestions")
+def term_suggestions(config: Settings = Depends(authorize), db: Store = Depends(store)):
+    return SuggestionManager(db).describe(config)
+
+
+@router.post("/retrieval/equivalents/suggestions/terms")
+def suggestion_terms(payload: QuestionTerms, _: Settings = Depends(authorize)):
+    """The words of a question that could be sent. Local: nothing leaves the machine."""
+    return {"terms": question_terms(payload.question)}
+
+
+@router.post("/retrieval/equivalents/suggestions")
+async def suggest_term_equivalents(
+    payload: SuggestionRequest,
+    config: Settings = Depends(authorize),
+    db: Store = Depends(store),
+):
+    return await suggest(db, payload, config)
+
+
+@router.post("/retrieval/equivalents/suggestions/review")
+def review_term_suggestions(payload: SuggestionReview, db: Store = Depends(store)):
+    return SuggestionManager(db).review(payload)
 
 
 @router.get("/learning/governance", response_model=GovernanceState)

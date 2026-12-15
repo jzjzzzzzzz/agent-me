@@ -228,9 +228,9 @@ class PortableMemory:
         if (
             not isinstance(payload, dict)
             or type(payload.get("version")) is not int
-            or payload["version"] not in {6, 7, 8, 9}
+            or payload["version"] not in {6, 7, 8, 9, 10}
         ):
-            raise MemoryInputError("Supported portable snapshot versions are 6, 7, 8 and 9")
+            raise MemoryInputError("Supported portable snapshot versions are 6 to 10")
         if len(encoded(payload)) > MAX_IMPORT_BYTES:
             raise MemoryInputError("Snapshot exceeds the 16 MiB import limit")
         version = payload["version"]
@@ -266,6 +266,14 @@ class PortableMemory:
             if "term_equivalents" in raw:
                 raise MemoryInputError("Legacy snapshot cannot contain term equivalents")
             raw.update(version=9, term_equivalents={"revision": 1, "policy": {}})
+        if version < 10:
+            # Version 10 added the "question" disclosure namespace and nothing else.
+            disclosure = raw.get("disclosure_policy")
+            policy = disclosure.get("policy") if isinstance(disclosure, dict) else None
+            namespaces = policy.get("namespaces") if isinstance(policy, dict) else None
+            if isinstance(namespaces, list) and "question" in namespaces:
+                raise MemoryInputError("Legacy snapshot cannot allow question disclosure")
+            raw["version"] = 10
         lists = [value for value in raw.values() if isinstance(value, list)]
         if (
             any(len(value) > MAX_COLLECTION for value in lists)
@@ -300,6 +308,7 @@ class PortableMemory:
                     "disclosure_revision",
                     "term_equivalents",
                     "term_equivalents_revision",
+                    "term_suggestions",
                 }
                 or key.endswith("_revision")
                 and value != "1"
@@ -307,6 +316,8 @@ class PortableMemory:
                 and json.loads(value) != {}
                 or key == "term_equivalents"
                 and json.loads(value).get("groups")
+                or key == "term_suggestions"
+                and json.loads(value).get("pending")
             ):
                 raise MemoryConflict("Portable import cannot overwrite configured owner state")
 

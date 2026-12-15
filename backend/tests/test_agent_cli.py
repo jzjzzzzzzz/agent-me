@@ -182,7 +182,7 @@ def test_cli_learning_review_recall_and_private_export(tmp_path, capsys):
     )
     destination = tmp_path / "private-export.json"
     assert call(tmp_path, capsys, "export", str(destination))[0] == 0
-    assert json.loads(destination.read_text(encoding="utf-8"))["version"] == 9
+    assert json.loads(destination.read_text(encoding="utf-8"))["version"] == 10
     if os.name == "posix":
         assert destination.stat().st_mode & 0o777 == 0o600
     before = destination.read_bytes()
@@ -600,3 +600,71 @@ def test_cli_lists_and_replaces_term_equivalents_by_revision(tmp_path, capsys):
     )
     assert status == 2 and "C++" not in json.dumps(error)
     assert call(tmp_path, capsys, "equivalents", "list")[1]["revision"] == 2
+
+
+def test_cli_suggests_word_pairs_only_with_consent_and_reviews_them(tmp_path, capsys, monkeypatch):
+    import app.suggestion as suggestion
+    from app.disclosure import target_id
+
+    assert call(tmp_path, capsys, "equivalents", "terms", "--question", "When did I move?") == (
+        0,
+        {"terms": ["move"]},
+    )
+    assert call(tmp_path, capsys, "equivalents", "suggestions") == (
+        0,
+        {"revision": 1, "pending": []},
+    )
+    provider = tmp_path / "provider.json"
+    endpoint, model = "https://provider.fixture.invalid/v1", "fictional-model"
+    provider.write_text(
+        json.dumps({"llm_base_url": endpoint, "llm_model": model, "llm_api_key": "fixture-key"})
+    )
+    target = target_id(endpoint, model)
+    described = call(
+        tmp_path, capsys, "equivalents", "suggestions", "--provider-config", str(provider)
+    )
+    assert described[1]["target_id"] == target and described[1]["permitted"] is False
+    sent = []
+
+    async def completion(*, messages, settings, transport=None):
+        sent.append(messages)
+        return json.dumps({"pairs": [{"term": "move", "equivalents": ["搬"]}]})
+
+    monkeypatch.setattr(suggestion, "request_completion", completion)
+    suggest = [
+        "equivalents",
+        "suggest",
+        "--terms-json",
+        '["move"]',
+        "--language",
+        "zh",
+        "--provider-config",
+        str(provider),
+        "--expected-revision",
+        "1",
+        "--expected-disclosure-revision",
+        "2",
+        "--reviewed-target-id",
+        target,
+    ]
+    # Without the flag, and without a policy that allows questions, nothing is sent.
+    assert call(tmp_path, capsys, *suggest)[0] == 2
+    assert call(tmp_path, capsys, *suggest, "--allow-provider")[0] == 2
+    policy = json.dumps({"enabled": True, "target_id": target, "namespaces": ["question"]})
+    configure = ["disclosure", "configure", "--expected-revision", "1", "--policy-json", policy]
+    assert call(tmp_path, capsys, *configure)[0] == 0
+    assert sent == []
+    status, suggested = call(tmp_path, capsys, *suggest, "--allow-provider")
+    assert status == 0 and len(sent) == 1
+    assert [item["terms"] for item in suggested["pending"]] == [["move", "搬"]]
+    assert call(tmp_path, capsys, "equivalents", "list")[1]["policy"] == {"groups": []}
+    review = json.dumps(
+        {
+            "expected_revision": 2,
+            "expected_equivalents_revision": 1,
+            "accept": [{"id": suggested["pending"][0]["id"]}],
+        }
+    )
+    status, reviewed = call(tmp_path, capsys, "equivalents", "review", "--review-json", review)
+    assert status == 0 and reviewed["suggestions"]["pending"] == []
+    assert reviewed["equivalents"]["policy"] == {"groups": [{"terms": ["move", "搬"]}]}

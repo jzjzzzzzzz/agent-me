@@ -296,7 +296,7 @@ def test_a_version_8_database_without_source_lineage_is_migrated_and_can_delete(
         connection.execute("PRAGMA user_version=8")
     store = Store(str(tmp_path))
     with sqlite3.connect(store.path) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 9
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 10
     assert store.owner_id == owner
     assert [entry["id"] for entry in store.entries()] == [item["id"]]
     assert store.delete(item["id"]) == {"deleted": True}

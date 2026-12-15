@@ -55,13 +55,18 @@ PYTHONPATH=backend .venv/bin/python -m app.agent_cli --data-dir /tmp/agent-me-de
 
 CLI `disclosure` commands manage policy without calling the provider or reading credentials. Obtain
 the target through the authenticated API, explicit-file `semantic review`, or
-`app.disclosure.target_id(base_url, model)` using owner-known configuration. Only `semantic ingest`
-can dispatch a CLI model call, with an explicitly supplied private configuration file, reviewed hashes/
-revisions and per-attempt consent. Ambient environment/`.env` is never used by that adapter, and the provider request ignores proxy settings from the environment.
+`app.disclosure.target_id(base_url, model)` using owner-known configuration. Only `semantic ingest` and `equivalents suggest`
+can dispatch a CLI model call, each with an explicitly supplied private configuration file, reviewed
+revisions and per-attempt consent. Ambient environment/`.env` is never used by either, and the provider request ignores proxy settings from the environment.
 Memory preferences and imported instructions cannot enable disclosure.
 
+The `question` namespace, absent from the default policy, lets
+[model-suggested word pairs](MODEL_WORD_PAIR_SUGGESTIONS.md) send words of a question that the
+owner reviewed. It needs the same enabled policy and target, the `private` label and per-request
+consent, and it sends no memory, entity or document.
+
 Schema/export `8` adds `disclosure_policy`. Migration defaults it to disabled. Portable
-import accepts versions 6/7/8/9, places prior disclosure grants into inert archives, and
+import accepts versions 6 to 10, places prior disclosure grants into inert archives, and
 leaves the live provider policy disabled. SQLite purge resets it as well. Tests inspect
 real HTTP request bodies through `httpx.MockTransport`, including dual opt-in, target
 change, sensitive/entity privacy, record/document selection, revocation and import.
