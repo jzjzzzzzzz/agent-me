@@ -82,10 +82,12 @@ bearer token.
 
 **Review word pairs** has a **Suggested word pairs** section. Type a question and choose
 **Show the words**, which sends nothing. Edit the list, name the language of your records, tick
-**Send these words to the model provider** and choose **Ask for suggestions**. Editing the
-words clears the tick, so consent always covers the list as shown. Each waiting suggestion can
-be corrected and accepted, or discarded. While suggestions are not permitted, the section says
-so and the send controls are disabled.
+**Send these words to the model provider** and choose **Ask for suggestions**. The tick covers
+exactly the words, language, provider target and disclosure policy on screen when you gave it:
+changing any of them clears it, and so does every send, whether it succeeds or fails. Each
+waiting suggestion can be corrected and accepted, or discarded. Accepting is disabled while
+the word pair box above has unsaved text, because accepting reloads that box. While
+suggestions are not permitted, the section says so and the send controls are disabled.
 
 ## CLI
 
