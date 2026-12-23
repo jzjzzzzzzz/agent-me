@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends
 
-from . import decisions, proactive, reflection
+from . import decisions, planning, proactive, reflection
 from .memory import Store
 from .memory_models import MemoryMutation, MemoryRecord
 from .personal import store
@@ -59,6 +59,11 @@ def check_inbox(payload: proactive.Review, db: Store = Depends(store)):
 @router.post("/inbox/feedback", response_model=proactive.Delivery)
 def respond(payload: proactive.Respond, db: Store = Depends(store)):
     return proactive.process(db, payload)
+
+
+@router.get("/agenda", response_model=list[planning.AgendaItem])
+def read_agenda(db: Store = Depends(store)):
+    return planning.agenda(db)
 
 
 @router.get("/tools/registry")

@@ -820,6 +820,31 @@ class Store:
                 db.execute("UPDATE turns SET content=? WHERE id=?", (answer, assistant_id))
             return answer, capture
 
+    @staticmethod
+    def blocked_sources(db) -> set[str]:
+        """Include copied/restored evidence descended from revoked sources."""
+        return {
+            row[0]
+            for row in db.execute("""
+            WITH RECURSIVE blocked(id) AS (
+                SELECT memory_id FROM (
+                    SELECT memory_id,source_id FROM origins
+                    UNION SELECT memory_id,source_id FROM source_lineage
+                ) l LEFT JOIN sources s ON l.source_id=s.id
+                WHERE s.id IS NULL OR s.approved=0
+                UNION SELECT r.id FROM revisions r LEFT JOIN sources s
+                  ON s.id=substr(r.source,8)
+                  WHERE r.source LIKE 'source:%' AND (s.id IS NULL OR s.approved=0)
+                UNION SELECT r.id FROM revisions r WHERE r.source LIKE 'task:%'
+                  AND NOT EXISTS (SELECT 1 FROM tasks t WHERE
+                    r.source='task:'||t.id||'@'||json_extract(t.data_json,'$.revision')
+                    AND json_extract(t.data_json,'$.status')='completed')
+                UNION SELECT r.id FROM revisions r JOIN blocked b
+                  ON substr(r.source,1,length(b.id)+8)='memory:'||b.id||'@'
+            ) SELECT id FROM blocked
+        """)
+        }
+
     def select(
         self,
         query: TemporalQuery,
@@ -836,20 +861,7 @@ class Store:
             if adaptive_kinds is not None:
                 sql += " WHERE kind IN (" + ",".join("?" for _ in adaptive_kinds) + ")"
                 # Adaptive recall additionally honors revoked learning sources across restores.
-                denied = {
-                    row[0]
-                    for row in db.execute("""
-                    WITH RECURSIVE blocked(id) AS (
-                        SELECT memory_id FROM (
-                            SELECT memory_id,source_id FROM origins
-                            UNION SELECT memory_id,source_id FROM source_lineage
-                        ) l LEFT JOIN sources s ON l.source_id=s.id
-                        WHERE s.id IS NULL OR s.approved=0
-                        UNION SELECT r.id FROM revisions r JOIN blocked b
-                          ON substr(r.source,1,length(b.id)+8)='memory:'||b.id||'@'
-                    ) SELECT id FROM blocked
-                """)
-                }
+                denied = self.blocked_sources(db)
             current = {
                 row["id"]: dict(row)
                 for row in db.execute(sql + " ORDER BY rowid", adaptive_kinds or ())

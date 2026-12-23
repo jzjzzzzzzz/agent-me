@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from datetime import UTC, datetime
 from random import Random
 from typing import Annotated, Literal
@@ -11,7 +12,7 @@ from uuid import uuid4
 from pydantic import AwareDatetime, Field, ValidationError, model_validator
 
 from .chat_recall import canonical_key
-from .history import Contract
+from .history import Contract, HistoryRequest, HistoryTrace, HistoryUtility, gate
 from .knowledge import RECORD_MATCHING
 from .memory import Entry, MemoryConflict, MemoryInputError, MemoryNotFound, Store
 from .memory_models import TemporalQuery
@@ -69,6 +70,7 @@ class Historical(Contract):
 
 
 class Compare(Choice):
+    use_memory: bool = Field(True, strict=True)
     method: Literal["random", "frequency", "nearest", "weighted", "pairwise"] = "weighted"
     exclude: list[Option] = Field(default_factory=list, max_length=8)
     target_id: str | None = Field(None, min_length=1, max_length=100)
@@ -84,11 +86,14 @@ class Compare(Choice):
 
 class Estimate(Contract):
     status: Literal["recommendation", "abstain"]
-    reason: Literal["ranked", "no_eligible_history", "tie", "no_feasible_choice", "weak_support"]
+    reason: Literal[
+        "no_history", "ranked", "no_eligible_history", "tie", "no_feasible_choice", "weak_support"
+    ]
     ranking: list[Option] = Field(default_factory=list)
     confidence: float = 0.0
     evidence: list[str] = Field(default_factory=list)
     method: str
+    history_trace: HistoryTrace | None = None
 
 
 def entry(key: str, record: Recorded) -> Entry:
@@ -178,6 +183,8 @@ def rank(query: Compare, records: list[Historical]) -> Estimate:
     def abstain(reason):
         return Estimate(status="abstain", method=query.method, reason=reason)
 
+    if not query.use_memory:
+        return abstain("no_history")
     if not allowed:
         return abstain("no_feasible_choice")
     if query.method == "random":
@@ -246,5 +253,23 @@ def rank(query: Compare, records: list[Historical]) -> Estimate:
     )
 
 
+def gated_rank(query: Compare, load: Callable[[], list[Historical]]) -> Estimate:
+    """Only a structured comparison may consult the decision corpus."""
+    trace = gate(query.context, HistoryRequest(task="compare", use_memory=query.use_memory))
+    retrieve = bool(trace.categories) and query.method != "random"
+    if not retrieve and query.method != "random":
+        query = query.model_copy(update={"use_memory": False})
+    result = rank(query, load() if retrieve else [])
+    trace = trace.model_copy(
+        update={
+            "retrieved": retrieve,
+            "utility": HistoryUtility(
+                influence=bool(result.evidence), clarification=trace.utility.clarification
+            ),
+        }
+    )
+    return result.model_copy(update={"history_trace": trace})
+
+
 def compare(store: Store, query: Compare) -> Estimate:
-    return rank(query, history(store, query.project_id, query.before))
+    return gated_rank(query, lambda: history(store, query.project_id, query.before))

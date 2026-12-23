@@ -111,3 +111,28 @@ async def test_chat_ask_and_verification(personal):
             base + endpoint, headers=headers, json={**payload, "history": {"use_memory": False}}
         )
         assert r.status_code == 200 and not r.json()["evidence"]
+
+
+def test_project_alias_cannot_fall_back_to_another_project(tmp_path):
+    db = Store(tmp_path)
+    people = IdentityStore(db)
+    project = people.add(EntityInput(kind="project", name="Garden", aliases=["园林"]))
+    people.confirm(project["id"], 1)
+    add(db, "Global")
+    add(db, "Scoped", entity_id=project["id"])
+    assert "Scoped" in ask(db, entity_alias="园林").answer
+    result = ask(db, entity_alias="Missing")
+    assert not result.evidence and result.history_trace.utility.clarification
+    assert "Global" not in result.model_dump_json()
+
+
+def test_project_does_not_inherit_unscoped_decisions(tmp_path):
+    db = Store(tmp_path)
+    p = IdentityStore(db)
+    project = p.add(EntityInput(kind="project", name="Oasis"))["id"]
+    p.confirm(project, 1)
+    item = db.add(Entry(kind="decision", key="decisions.budget", content="Unscoped"))
+    db.confirm(item["id"], [])
+    agent = PersonalAgent(PersonalRetriever(db))
+    result = agent.ask(AskRequest(question="Budget", entity_id=project, history={}))
+    assert "Unscoped" not in result.model_dump_json() and not result.evidence

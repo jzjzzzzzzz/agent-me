@@ -13,15 +13,18 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 from tempfile import TemporaryDirectory
 from time import perf_counter
+from unittest.mock import patch
+from uuid import UUID
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.adaptive import Experiment, HistoryRun
-from app.decisions import Compare, Historical, Recorded, rank
+from app.decisions import Compare, Historical, Recorded, gated_rank
 from app.equivalence import EquivalenceManager
+from app.hybrid import HybridIndex
 from app.identity import IdentityStore
 from app.memory import Entry, Store
 from app.memory_models import EntityInput
@@ -85,7 +88,10 @@ def ranks(ranked, relevant):
     if not relevant:
         return {"precision_at_k": None, "recall_at_k": None, "mrr": None, "ndcg": None}
     hit = [i for i, name in enumerate(ranked[:K]) if name in relevant]
-    gain = lambda i: 1 / math.log2(i + 2)
+
+    def gain(i):
+        return 1 / math.log2(i + 2)
+
     return {
         "precision_at_k": len(hit) / K,
         "recall_at_k": len(hit) / len(relevant),
@@ -132,9 +138,10 @@ def measure(store, fixture, ids, projects, case, policy, config):
         "instruction": opts.get("instruction", q) in answer.answer and not cited,
         "abstain": abstain and not cited,
     }[expected]
-    tokens = lambda text: len(
-        re.findall(r"[\u3400-\u9fff]|[a-zA-Z0-9_]+|[^\w\s]", text)
-    )
+
+    def tokens(text):
+        return len(re.findall(r"[\u3400-\u9fff]|[a-zA-Z0-9_]+|[^\w\s]", text))
+
     return dict(
         case=label,
         need=need,
@@ -230,7 +237,14 @@ def decisions():
             )
         )
     table = {}
-    for method in ("random", "frequency", "nearest", "weighted", "pairwise"):
+    for method in (
+        "no_decisions",
+        "random",
+        "frequency",
+        "nearest",
+        "weighted",
+        "pairwise",
+    ):
         predictions = []
         correct = []
         abstentions = []
@@ -240,10 +254,11 @@ def decisions():
                 alternatives=alts,
                 constraints=constraints,
                 before=split + timedelta(days=i),
-                method=method,
+                method=method if method != "no_decisions" else "weighted",
+                use_memory=method != "no_decisions",
                 seed=SEED + i,
             )
-            result = rank(query, past)
+            result = gated_rank(query, lambda: past)
             predicted = result.ranking[0] if result.ranking else None
             predictions.append(predicted)
             if target is None:
@@ -289,7 +304,60 @@ def dashboard(report):
     }
 
 
+def performance(store):
+    # Exercise the same ephemeral index as the draft/verification path.
+    docs = {str(i): (1, f"project sample {i} local planning notes") for i in range(256)}
+    index = HybridIndex()
+
+    def run():
+        start = perf_counter()
+        index.rank("planning", docs, store, hybrid=True, exact=False)
+        return (perf_counter() - start) * 1000
+
+    cold = run()
+    warm = [run() for _ in range(10)]
+    if index.updated:
+        raise RuntimeError("Unchanged records were re-encoded")
+    docs["2"] = (2, "changed")
+    del docs["3"]
+    changed = run()
+    if index.updated != 1 or "3" in index.rows:
+        raise RuntimeError("Invalidation regression")
+    return {
+        "documents": 256,
+        "cold_ms": cold,
+        "warm_median_ms": median(warm),
+        "warm_runs": len(warm),
+        "one_change_one_removal_ms": changed,
+        "changed_encodings": index.updated,
+    }
+
+
+class FixtureClock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(2026, 6, 1, 12, tzinfo=UTC).astimezone(tz)
+
+
 def evaluate():
+    # v2 breaks equal-score ties by identifier. Scope deterministic IDs and time
+    # to the isolated runner only, never the application or the owner's database.
+    rng = random.Random(SEED)
+
+    def identity():
+        return UUID(int=rng.getrandbits(128), version=4)
+
+    with (
+        patch("app.memory.uuid4", identity),
+        patch("app.identity.uuid4", identity),
+        patch("app.memory.datetime", FixtureClock),
+        patch("app.identity.datetime", FixtureClock),
+        patch("app.retrieval.datetime", FixtureClock),
+    ):
+        return run_fixture()
+
+
+def run_fixture():
     fixture = json.loads(FIXTURE.read_text(encoding="utf8"))
     cases = fixture["cases"]
     if len({x[0] for x in cases}) != len(cases):
@@ -298,6 +366,7 @@ def evaluate():
     with TemporaryDirectory() as folder:
         store = Store(folder)
         ids, projects = setup(store, fixture)
+        perf = performance(store)
         for name, (policy, config) in MODES.items():
             rows = [
                 measure(store, fixture, ids, projects, c, policy, config) for c in cases
@@ -308,12 +377,22 @@ def evaluate():
                 "config": {"policy": policy, **asdict(config)},
             }
     return {
+        "performance": perf,
         "choices": decisions(),
+        "decision_experiment": {
+            "split": "2025-06-01T00:00:00Z",
+            "past": 6,
+            "answerable": 6,
+            "insufficient": 1,
+            "temporal_adaptive": "no_decisions",
+            "temporal_adaptive_with_decisions": "weighted",
+        },
         "interventions": interventions(fixture),
         "fixture": sha256(
             FIXTURE.read_bytes() + FIXTURE.with_name("choices.json").read_bytes()
         ).hexdigest(),
         "seed": SEED,
+        "clock": FixtureClock.now(UTC).isoformat(),
         "k": K,
         "synthetic": True,
         "version": fixture["version"],
@@ -333,6 +412,12 @@ def main():
             json.dumps(dashboard(report), indent=2, ensure_ascii=False) + "\n",
             encoding="utf8",
         )
+    elif dashboard(report) != json.loads(
+        (ROOT / "frontend/src/adaptiveResults.json").read_text("utf8")
+    ):
+        raise SystemExit(
+            "Stale dashboard: inspect results before regenerating --dashboard"
+        )
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / "adaptive.json").write_text(
@@ -347,6 +432,15 @@ def main():
             writer.writeheader()
             for mode, data in report["results"].items():
                 writer.writerow({"mode": mode, **data["metrics"]})
+        with (args.out / "choices.csv").open(
+            "w", encoding="utf8", newline=""
+        ) as stream:
+            writer = csv.DictWriter(
+                stream, fieldnames=["method", *report["choices"]["weighted"]]
+            )
+            writer.writeheader()
+            for method, row in report["choices"].items():
+                writer.writerow({"method": method, **row})
     for name, data in report["results"].items():
         print(
             name,

@@ -26,3 +26,12 @@ P3 checkpoint: five inbox/tool tests; 40 Playwright tests passed in desktop and 
 Chrome projects, including record → review → compare, opt-in, dashboard and history trace.
 N/O reminders and chronological rankings now run on fictional inputs. No predictive win
 over simple frequency on this small split. Coverage is for these vertical slices only.
+
+P4 engineering checkpoint:
+- [x] The same held-out fixture reproduces with a fixed clock and seeded UUID tie breaks;
+  running an isolated copy of b570f78 matched all 29 control outcomes (one disabled).
+- [x] Added the comparison agent intent, approved project aliases, read-only agenda, verified
+  import graph integrity and blocked revoked evidence before approved tool execution.
+- [x] Scoped the private UI to a lazy chunk; added tests of Chinese explanations, locking,
+  local reports, dismissals, corrections and review. CI runs the offline benchmark.
+- [x] Added five authorized, offline schema adapters with fictional contract tests.

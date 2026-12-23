@@ -127,3 +127,87 @@ async def test_registry_and_inbox_are_private(personal):
         r = await client.get(path, headers=h)
         assert r.status_code == 200 and "no-store" in r.headers["cache-control"]
     assert len(r.json()) == 3 and all(tool["approval"] == "exact_digest" for tool in r.json())
+
+
+def test_agenda_portability_erasure_and_cycles(tmp_path):
+    from app.memory import MemoryInputError
+    from app.planning import agenda
+    from app.portability import PortableMemory
+
+    db = Store(tmp_path / "a")
+    a = Agency(db)
+    a.configure("tasks.create", PermissionInput(enabled=True), 1)
+    when = "2032-10-05T18:00:00Z"
+    first = execute(a, "tasks.create", title="Gather", priority="high", due_at=when)["result"]["id"]
+    second = execute(a, "tasks.create", title="Draft", depends_on=[first], due_at=when)["result"][
+        "id"
+    ]
+    rows = agenda(db)
+    assert [r.status for r in rows] == ["ready", "blocked"]
+    assert rows[0].conflict and rows[1].waiting == 1
+    with pytest.raises(MemoryConflict):
+        OwnerControl(db).delete_output("tasks", first, 1)
+    new = Store(tmp_path / "b")
+    importer = PortableMemory(new)
+    snapshot = MemoryExport.model_validate(db.export()).model_dump(mode="json")
+    preview = importer.preview(snapshot)
+    importer.apply(snapshot, preview["digest"])
+    assert agenda(new) == rows
+    snapshot["tasks"][0]["depends_on"] = [second]
+    with pytest.raises(MemoryInputError, match="Cyclic"):
+        PortableMemory(Store(tmp_path / "c")).preview(snapshot)
+
+
+def test_rolled_back_completion_cannot_teach_a_claim(tmp_path):
+    from app.memory_models import TemporalQuery
+
+    db = Store(tmp_path)
+    a = Agency(db)
+    for name in ("tasks.create", "tasks.complete"):
+        a.configure(name, PermissionInput(enabled=True), 1)
+    task = execute(a, "tasks.create", title="Submit draft")["result"]["id"]
+    done = execute(a, "tasks.complete", task_id=task, expected_revision=1)
+    obs = propose_signal(
+        db,
+        Signal(
+            origin="completed_task",
+            task_id=task,
+            task_revision=2,
+            key="events.submit",
+            quote="Submit draft",
+            kind="event",
+        ),
+    )
+    db.confirm(obs.id, [])
+    cutoff = datetime.now(UTC)
+    assert db.select(TemporalQuery(), adaptive_kinds=("event",))
+    a.rollback(done["id"])
+    assert not db.select(TemporalQuery(known_at=cutoff), adaptive_kinds=("event",))
+
+
+def test_revocation_between_review_and_execution_blocks_effect(tmp_path):
+    from app.learning import LearningPipeline
+    from app.memory_models import IngestionInput, SourceInput
+
+    db = Store(tmp_path)
+    pipeline = LearningPipeline(db)
+    source = pipeline.register(SourceInput(kind="document", name="Brief"))
+    pipeline.approve(source["id"])
+    pipeline.ingest(source["id"], IngestionInput(mode="fields", content="fact topic: Travel"))
+    memory = db.entries()[0]["id"]
+    db.confirm(memory, [])
+    a = Agency(db)
+    a.configure("tasks.create", PermissionInput(enabled=True), 1)
+    plan = a.plan(
+        ToolInvocation(
+            tool="tasks.create",
+            arguments={"title": "Outline"},
+            idempotency_key=uuid4().hex,
+            source_ids=[memory],
+        )
+    )
+    a.approve(plan["id"], plan["revision"], plan["digest"])
+    pipeline.approve(source["id"], approved=False)
+    with pytest.raises(MemoryConflict, match="authorized"):
+        a.execute(plan["id"])
+    assert not a.tasks()

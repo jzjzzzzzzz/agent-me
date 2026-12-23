@@ -186,12 +186,18 @@ def events(db, now):
             )
         else:
             yield event("task", t, t["updated_at"], project)
+    denied = Store.blocked_sources(db)
     for r in db.execute(
         "SELECT * FROM entries WHERE status!='superseded' AND sensitivity!='sensitive'"
     ):
         item = dict(r)
         scope = r["entity_id"]
-        if scope not in allowed or r["owner_id"] != owner or not active_at(item, now):
+        if (
+            r["id"] in denied
+            or scope not in allowed
+            or r["owner_id"] != owner
+            or not active_at(item, now)
+        ):
             continue
         if scope in activity:
             activity[scope] = max(activity[scope], utc(r["updated_at"]))

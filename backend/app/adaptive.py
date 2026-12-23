@@ -17,6 +17,7 @@ from .history import (
     gate,
 )
 from .hybrid import HybridIndex
+from .identity import IdentityStore
 from .memory import MemoryInputError
 from .memory_models import TemporalQuery
 from .retrieval import PersonalRetriever, context_record, evidence
@@ -141,9 +142,23 @@ class HistoryRun:
         return result
 
     def _select(self, req):
-        if self.alias or req.since or req.until:
-            raise MemoryInputError("Use a project ID and a point in time for adaptive history")
+        if req.since or req.until:
+            raise MemoryInputError("Use a point in time for adaptive history")
         store = self.base.store
+        if self.alias:
+            subject = IdentityStore(store).resolve(
+                self.alias, kind="project", allow_sensitive=req.allow_sensitive
+            )
+            if subject["status"] != "resolved" or (
+                self.project and self.project != subject["matches"][0]["id"]
+            ):
+                self.ranked = []
+                self.index.rows.clear()
+                self.trace = self.trace.model_copy(
+                    update={"selected": (), "utility": HistoryUtility(clarification=True)}
+                )
+                return empty("ambiguous")
+            self.project = subject["matches"][0]["id"]
         kinds = set()
         for group in self.trace.categories:
             kinds.update(
@@ -172,6 +187,10 @@ class HistoryRun:
         documents = {}
         for row in rows:
             r = row["record"]
+            # A project search may fall back to owner profile defaults, not to
+            # unrelated unscoped episodes or choices.
+            if category(r, self.project) not in self.trace.categories:
+                continue
             if r["key"].startswith("decisions.v3."):
                 continue  # use the typed ranking path, not unstructured JSON
             key = canonical_key(r["key"])
@@ -308,19 +327,12 @@ class HistoryRun:
                 presentation="plain",
                 history_trace=self.trace,
             )
+        result = PersonalAgent(self).ask(original)
         if self.options.policy == "existing":
-            start = perf_counter()
-            result = PersonalAgent(self.base).ask(original)
-            self.ranked = [e.path for e in result.evidence]
             self.trace = self.trace.model_copy(
-                update={
-                    "retrieved": True,
-                    "retrieval_ms": (perf_counter() - start) * 1000,
-                    "utility": HistoryUtility(influence=bool(result.claims)),
-                }
+                update={"utility": HistoryUtility(influence=bool(result.claims))}
             )
         else:
-            result = PersonalAgent(self).ask(original)
             AuditLog(self.base.store).record(
                 "adaptive.ask", counts={"evidence": len(result.evidence)}
             )

@@ -151,6 +151,8 @@ class Agency:
         source_ids = sorted(set(request.source_ids) | set(target["source_ids"] if target else []))
         if len(source_ids) > 20:
             raise MemoryInputError("Combined action sources exceed the registered source limit")
+        if source_ids and self.store.blocked_sources(db).intersection(source_ids):
+            raise MemoryConflict("Action evidence is no longer authorized")
         for item_id in source_ids:
             row = db.execute("SELECT * FROM entries WHERE id=?", (item_id,)).fetchone()
             if (

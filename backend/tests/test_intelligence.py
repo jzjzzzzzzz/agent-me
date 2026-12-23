@@ -141,3 +141,63 @@ async def test_private_endpoints(personal):
             json={"origin": "assistant", "key": "identity.name", "quote": "ModelGuess"},
         )
     ).status_code == 422
+
+
+def test_never_read_decisions_when_disabled(tmp_path, monkeypatch):
+    db = Store(tmp_path)
+    monkeypatch.setattr(db, "select", lambda *a, **k: pytest.fail("Unexpected read"))
+    q = Compare(context="Compute", alternatives=["A", "B"], use_memory=False)
+    result = compare(db, q)
+    assert result.status == "abstain" and not result.history_trace.retrieved
+
+
+async def test_comparison_is_not_an_action(personal):
+    client, settings = personal
+    db = Store(settings.personal_data_dir)
+    item = propose(db, decision())
+    db.confirm(item["id"], [])
+    h = {"Authorization": "Bearer " + "t" * 40}
+    resp = await client.post(
+        "/api/v1/personal/agent",
+        headers=h,
+        json={
+            "intent": {
+                "kind": "compare",
+                "request": {"context": "Local database", "alternatives": ["SQLite", "Postgres"]},
+            }
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["kind"] == "decision_estimate"
+    result = resp.json()["result"]
+    assert result["ranking"][0] == "SQLite" and result["history_trace"]["retrieved"]
+    assert not db.export()["action_plans"]
+
+
+def test_reviewed_timeline_does_not_reinstate_revoked_sources(tmp_path):
+    db = Store(tmp_path)
+    pipeline = LearningPipeline(db)
+    source = pipeline.register(SourceInput(kind="document", name="Old"))
+    pipeline.approve(source["id"])
+    pipeline.ingest(source["id"], IngestionInput(mode="fields", content="preference style: haiku"))
+    db.confirm(db.entries()[0]["id"], [])
+    assert timeline(db)[0].value == "haiku"
+    pipeline.approve(source["id"], approved=False)
+    assert not timeline(db)
+
+
+def test_decision_feedback_never_crosses_projects(tmp_path):
+    from app.identity import IdentityStore
+    from app.memory_models import EntityInput
+
+    db = Store(tmp_path)
+    identity = IdentityStore(db)
+    a, b = [identity.add(EntityInput(kind="project", name=key))["id"] for key in ("Rain", "Sun")]
+    for key in (a, b):
+        identity.confirm(key, 1)
+    item = propose(db, decision(project_id=a))
+    db.confirm(item["id"], [])
+    query = Compare(context="Local database", alternatives=["SQLite", "Postgres"], project_id=b)
+    assert not history(db, b) and not history(db)
+    assert compare(db, query).status == "abstain"
+    assert compare(db, query.model_copy(update={"project_id": a})).ranking[0] == "SQLite"

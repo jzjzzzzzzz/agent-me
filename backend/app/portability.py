@@ -9,6 +9,7 @@ import hashlib
 import json
 import unicodedata
 from datetime import UTC, datetime
+from graphlib import CycleError, TopologicalSorter
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -158,6 +159,21 @@ def validate_integrity(data):
                     if name in {"revisions", "entity_revisions", "relationship_revisions"}
                     else ("id",),
                 )
+    tasks = {item["id"]: item for item in data["tasks"]}
+    edges = {key: t.get("depends_on", []) for key, t in tasks.items()}
+    for key, dependencies in edges.items():
+        task = tasks[key]
+        if len(set(dependencies)) != len(dependencies) or any(
+            x not in tasks
+            or tasks[x]["project_id"] != task["project_id"]
+            or (task["status"] == "completed" and tasks[x]["status"] != "completed")
+            for x in dependencies
+        ):
+            raise MemoryInputError("Invalid snapshot task dependency")
+    try:
+        TopologicalSorter(edges).prepare()
+    except CycleError:
+        raise MemoryInputError("Cyclic task dependencies") from None
     histories(data["entries"], data["revisions"])
     histories(data["entities"], data["entity_revisions"])
     histories(data["relationships"], data["relationship_revisions"])

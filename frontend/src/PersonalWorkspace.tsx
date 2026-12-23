@@ -1,4 +1,4 @@
-import { FormEvent, useId, useState } from "react";
+import { FormEvent, useId, useRef, useState } from "react";
 import { HistoryPanel, Intelligence, type HistoryTrace } from "./Intelligence";
 import { ReviewWorkbench } from "./ReviewWorkbench";
 import type { PersonalWorkspaceMessages } from "./personalMessages";
@@ -59,6 +59,7 @@ export function PersonalWorkspace({
 }) {
   const questionLimit = Math.min(maxQuestionChars, 8000);
   const memoryPanel = useId();
+  const generation = useRef(0);
   const chatText = text.chatMemory;
   const [workbenchOpen, setWorkbenchOpen] = useState(false);
   const [token, setToken] = useState("");
@@ -116,8 +117,9 @@ export function PersonalWorkspace({
     return data;
   }
   async function refresh() {
+    const epoch = generation.current;
     const [items, turns] = await Promise.all([request("/entries"), request("/history")]);
-    setEntries(items); setHistory(turns);
+    if (generation.current === epoch) { setEntries(items); setHistory(turns); }
   }
   async function run(action: () => Promise<void>) {
     setBusy(true); setError(null);
@@ -132,6 +134,7 @@ export function PersonalWorkspace({
     }
   }
   function lock() {
+    generation.current++;
     setPanel(false); setAdaptive(false); setTrace(null); setInstruction("");
     setWorkbenchOpen(false); setToken(""); setUnlocked(false); setEntries([]); setHistory([]);
     setContent(""); setQuestion(""); setConflict(null); setError(null); setEditing(null); setEditingRevision(undefined);
@@ -196,6 +199,7 @@ export function PersonalWorkspace({
     event.preventDefault();
     await run(async () => {
       await request(editing ? `/entries/${editing}/edit` : "/entries", { kind, key, content, ...(editing ? { expected_revision: editingRevision } : {}) });
+      setPanel(false); setTrace(null); setSources([]);
       setContent(""); setEditing(null); await refresh();
     });
   }
@@ -244,7 +248,7 @@ export function PersonalWorkspace({
         <div className="memory-actions">
           {entry.status === "pending" && <button aria-label={memoryActionName(text.confirm, entry.key, index + 1, text.memoryItem)} disabled={busy} onClick={() => void run(async () => { setConflict(null); await request(`/entries/${entry.id}/confirm`, { replace_ids: [], expected_revision: entry.revision }); await refresh(); })}>{text.confirm}</button>}
           <button aria-label={memoryActionName(text.edit, entry.key, index + 1, text.memoryItem)} disabled={busy} onClick={() => { setEditing(entry.id); setEditingRevision(entry.revision); setKind(entry.kind); setKey(entry.key); setContent(entry.content); }}>{text.edit}</button>
-          <button aria-label={memoryActionName(text.delete, entry.key, index + 1, text.memoryItem)} disabled={busy} onClick={() => void run(async () => { await request(`/entries/${entry.id}/delete`, { expected_revision: entry.revision }); setConflict(null); await refresh(); })}>{text.delete}</button>
+          <button aria-label={memoryActionName(text.delete, entry.key, index + 1, text.memoryItem)} disabled={busy} onClick={() => void run(async () => { await request(`/entries/${entry.id}/delete`, { expected_revision: entry.revision }); setConflict(null); setTrace(null); setSources([]); setPanel(false); await refresh(); })}>{text.delete}</button>
         </div>
       </li>)}</ul>
       {conflict && <aside role="alert"><p>{text.replacePrompt}</p>

@@ -133,19 +133,22 @@ def timeline(store: Store, project_id: str | None = None) -> list[Moment]:
         _, owner = store._chat_subjects(db, project_id, False)
         if owner and store._entity(db, owner)["sensitivity"] == "sensitive":
             owner = None
+        denied = store.blocked_sources(db)
         for row in db.execute("""
-            SELECT r.* FROM revisions r JOIN entries e ON e.id=r.id
+            SELECT r.*,e.revision AS current_revision FROM revisions r JOIN entries e ON e.id=r.id
             WHERE r.kind='preference' AND e.kind=r.kind AND e.entity_id IS r.entity_id
             AND r.sensitivity!='sensitive' AND e.sensitivity!='sensitive'
             AND r.status IN ('confirmed','superseded')
             ORDER BY r.updated_at DESC,r.rowid DESC
         """):
             item = dict(row)
-            if item["entity_id"] not in {None, owner, project_id}:
+            if item["id"] in denied or item["entity_id"] not in {None, owner, project_id}:
                 continue
             state = item["belief"]
             if item["status"] == "superseded":
                 state = "superseded"
+            elif item["revision"] != item["current_revision"]:
+                state = "historical"
             elif not active_at(item, now):
                 state = (
                     "expired"
