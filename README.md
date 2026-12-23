@@ -26,13 +26,13 @@ It is not just a chatbot that knows facts about you. It is an open-source, inspe
 
 ![Agent-Me: an open-source, inspectable AI Agent Twin](docs/assets/agent-me-social-preview.png)
 
-**Experimental branch, not a v3 release.** Follow [private setup](docs/PERSONAL.md),
+**Optional experimental features, not a v3 release.** Follow [private setup](docs/PERSONAL.md),
 then unlock the workspace and open **Personal intelligence** or select **Adaptive history**
 in private chat. Both are local. History use, candidate review, recommendations and effect
 approval are separate decisions. See [architecture and API examples](docs/V3_ARCHITECTURE.md),
 [implementation ledger](docs/V3_IMPLEMENTATION.md) and [offline evaluation](docs/V3_EVALUATION.md).
 
-**实验分支，尚未发布。** 按[私有部署指南](docs/PERSONAL.md)解锁后，打开“个人智能”或在私有聊天勾选“自适应记忆”。建议默认关闭，执行工具仍需单独审核。运行 `make evaluate-adaptive` 可复现虚构样本评估。
+**以下是可选实验功能，并非 v3 正式版。** 按[私有部署指南](docs/PERSONAL.md)解锁后，打开“个人智能”或在私有聊天勾选“自适应记忆”。建议默认关闭，执行工具仍需单独审核。运行 `make evaluate-adaptive` 可复现虚构样本评估。
 
 ## What is Agent-Me?
 

@@ -1,6 +1,7 @@
 # Agent-Me v3 implementation ledger
 
-Branch: feat/agent-me-v3-adaptive-intelligence. Base: b570f78. No release or main merge.
+Implementation branch: feat/agent-me-v3-adaptive-intelligence. Audit base: b570f78.
+Integration review: [#258](https://github.com/jzjzzzzzzz/agent-me/pull/258).
 - [x] P0: 359-file inventory, docs, API, schema, workflows, tests and repository state reviewed.
   No open issues; #254 release, #256 semver and #257 Vite open at audit. See V3_EVALUATION.
 - [x] P1: show zero personal lookups for disabled/skip, independent filtering, explicit overrides,
@@ -61,8 +62,14 @@ cd frontend && npm run build && npx playwright install chromium && npm run test:
 For locally installed Google Chrome, use `AGENT_ME_E2E_CHROME=1 make e2e` from the root instead.
 Do not run browser tests against an owner server.
 
-**Reviewable experimental branch; not a stable v3 release.** Package versions intentionally
-remain at 2.2.0. No automated release, merge, provider disclosure, or authority expansion.
+**Opt-in research preview; not a stable v3 release.** The audited baseline was 2.2.0.
+The integrated tree uses the 2.3.0 package markers from #254, with the dependency fixes
+from #256 and #257. This change does not publish a release or enable execution authority.
+
+The [GitHub-hosted preview CI](https://github.com/jzjzzzzzzz/agent-me/actions/runs/51225862223)
+also exercised the Compose build, readiness and smoke tests. The integrated 2.3.0 tree
+passed the same local Python suites (1,325 each), 386 Vitest cases, 42 Playwright cases,
+version consistency, audit, lint, build and the offline benchmark.
 
 - **Implemented and locally verified:** scoped local recall, live claim checks, preference
   timeline, explicit signals and review, structured choices, opt-in inbox, typed local tool
@@ -72,9 +79,9 @@ remain at 2.2.0. No automated release, merge, provider disclosure, or authority 
   human simulation, generalization, learned semantics or continuous model training.
 - **Implemented but not verified with external systems:** optional trusted scorer/encoder
   and reranker interfaces, and five offline row adapters. Only controlled inputs tested.
-- **Blocked or not exercised:** Docker daemon unavailable; image build/runtime unverified.
-  External data runs require authorization and version-specific scoring. No hosted CI,
-  provider-dependent or device-farm run was initiated.
+- **Not exercised locally:** the Docker daemon was unavailable; use the hosted container
+  job above for that check. External data runs require authorization and version-specific
+  scoring. No provider-dependent or device-farm run was initiated.
 - **Next work:** evaluate unseen workspaces, independent turn-level usefulness ratings and
   calibration. Can bilingual matches pass utility without admitting off-topic choices?
   Does feedback help when alternatives differ? What interruption budget helps actual owners?

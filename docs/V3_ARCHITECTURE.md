@@ -68,7 +68,7 @@ Knowledge, choice estimates, timeline and learning are typed private routes, not
 authority. The client opens these views only in the unlocked workspace and releases requests
 on unmount. Evaluation is a checked-in snapshot generated exclusively from fictional fixtures.
 
-## How to exercise the branch
+## How to try the preview
 
 Use [private setup](PERSONAL.md) in an isolated directory. Keep public mode off the path
 to the owner database. No new environment variables, credentials or services are required.
