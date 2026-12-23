@@ -28,3 +28,22 @@ situation precedence; resolve a same-slot disagreement by clarification. Use kno
 historical revisions, as_of for validity. No transcript mining. Re-run selection before claim
 emission. Metadata contains counts, categories, scores and declared confidence, not excerpts.
 Use the legacy path for aliases, interval queries, relationship and accountability questions.
+
+## P2: ranking, corrections and provenance
+
+HybridIndex reconciles an ephemeral record set between drafting and verification. It removes
+ineligible records, checks revision, text and equivalent groups, fuses bounded lexical/BM25/
+subword cosine rankings with reciprocal rank fusion (k=60). Approved bilingual pairs expand
+record words. The hashed encoder is orthographic, not learned semantic understanding. A local
+encoder and reranker are injectable. Vector-only hits cannot authorize statements. Whole
+values, not paraphrases, fit the final budget. No index survives a request.
+
+Decision observations are validated JSON in ordinary pending decision entries with unique
+decisions.v3.* keys. Confirmation, deletion, editing and export use the original lifecycle.
+Feedback creates another pending revision. The ranker filters target ID, project, observation
+and occurrence cutoffs, sensitive data and later feedback. Hard exclusions are separate from
+soft constraint overlap. Confidence is a margin heuristic; ranking never writes a memory.
+Learning signals quote an owner's feedback, correction, project update or an exact completed
+task title. Duplicates cannot raise confidence. Unknown is not estimated as certainty.
+The same learning policy restricts candidate capture. Use existing review, exact consolidation,
+retention and forgetting. Timeline is an owner inspection of reviewed revisions, not authority.

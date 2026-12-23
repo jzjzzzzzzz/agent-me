@@ -723,6 +723,13 @@ class Store:
         return owner, binding[0] if binding else None
 
     def _capture_turn(self, db, turn_id, candidate):
+        from .learning_policy import matches_prefix, settings
+
+        policy = settings(db)["policy"]
+        if "conversation" not in policy["source_kinds"] or matches_prefix(
+            candidate.key, policy["blocked_key_prefixes"]
+        ):
+            raise MemoryPermissionDenied("Conversation learning is disabled for this field")
         entry_data = candidate.model_dump()
         entity = self._entity(db, candidate.entity_id)
         label = {"public": 0, "private": 1, "sensitive": 2}
@@ -732,6 +739,8 @@ class Store:
         candidate = candidate.model_copy(
             update={"sensitivity": "sensitive" if minimum_label == 2 else "private"}
         )
+        if candidate.sensitivity not in policy["labels"]:
+            raise MemoryPermissionDenied("Learning label is disabled")
         digest = record_digest(entry_data)
         if db.execute(
             "SELECT 1 FROM forgotten WHERE digest IN (?, ?)",

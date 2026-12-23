@@ -11,6 +11,7 @@ from .audit import AuditLog
 from .collaboration import CollaborationOrchestrator
 from .config import Settings, get_settings
 from .followup_retrieval import retrieve_chat_context
+from .intelligence import router as intelligence_router
 from .knowledge import KnowledgeBase, KnowledgeLoadError
 from .memory import (
     MemoryConflict,
@@ -46,6 +47,7 @@ app = FastAPI(
 
 
 app.include_router(personal_router)
+app.include_router(intelligence_router)
 settings = get_settings()
 app.add_middleware(RequestBodyLimitMiddleware, settings=settings)
 app.add_middleware(

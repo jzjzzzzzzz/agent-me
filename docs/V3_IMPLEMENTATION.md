@@ -16,3 +16,8 @@ override, expiration, prior revision and deletion. A–M frozen fictional fixtur
 post-filter ablations runnable with scripts/evaluate_adaptive.py. Proactive cases N/O and
 decision ranking are reserved for their actual runtimes. Dependency refresh passed npm audit,
 typecheck and 382 existing frontend tests.
+
+P2 checkpoint: six new tests passed for decisions/feedback, negative scope and poisoning,
+learning controls, revocation and vector cache changes, authenticated private routes.
+- [x] Local hybrid, decision comparison, signal proposals and preference timeline integrated.
+- [ ] Chronological comparison, reminders and product checks tracked below.
