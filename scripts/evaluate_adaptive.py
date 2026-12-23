@@ -10,6 +10,8 @@ import re
 import sys
 from argparse import ArgumentParser
 from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from statistics import mean
 from tempfile import TemporaryDirectory
@@ -18,11 +20,13 @@ from time import perf_counter
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.adaptive import Experiment, HistoryRun
+from app.decisions import Compare, Historical, Recorded, rank
 from app.equivalence import EquivalenceManager
 from app.identity import IdentityStore
 from app.memory import Entry, Store
 from app.memory_models import EntityInput
 from app.owner_models import EquivalencePolicy
+from app.proactive import Event, ExecutionPolicy, Inbox, recommend
 from app.retrieval import AskRequest, PersonalRetriever
 
 FIXTURE = ROOT / "course/fixtures/adaptive/holdout.json"
@@ -198,6 +202,93 @@ def metrics(rows):
     )
 
 
+def decisions():
+    data = json.loads(FIXTURE.with_name("choices.json").read_text(encoding="utf8"))
+    split = datetime(2025, 6, 1, tzinfo=UTC)
+    past = []
+    for i, (context, alts, selected, constraints, why, outcome) in enumerate(
+        data["past"]
+    ):
+        at = split - timedelta(days=70 - 3 * i)
+        choice = Recorded(
+            context=context,
+            alternatives=alts,
+            selected=selected,
+            constraints=constraints,
+            rationale=why,
+            timestamp=at,
+            outcome=outcome,
+            feedback_at=at + timedelta(days=1),
+        )
+        past.append(
+            Historical(
+                id=f"obs-{i}",
+                revision=2,
+                observed_at=at + timedelta(days=2),
+                decision=choice,
+                rejected=[x for x in alts if x != selected],
+            )
+        )
+    table = {}
+    for method in ("random", "frequency", "nearest", "weighted", "pairwise"):
+        predictions = []
+        correct = []
+        abstentions = []
+        for i, (context, alts, constraints, target) in enumerate(data["held_out"]):
+            query = Compare(
+                context=context,
+                alternatives=alts,
+                constraints=constraints,
+                before=split + timedelta(days=i),
+                method=method,
+                seed=SEED + i,
+            )
+            result = rank(query, past)
+            predicted = result.ranking[0] if result.ranking else None
+            predictions.append(predicted)
+            if target is None:
+                abstentions.append(int(predicted is None))
+            else:
+                correct.append(int(predicted == target))
+        table[method] = {
+            "n": len(correct),
+            "ranking_accuracy": mean(correct),
+            "ci95": interval(correct),
+            "abstention": mean(abstentions),
+            "predictions": predictions,
+        }
+    return table
+
+
+def interventions(fixture):
+    now = datetime(2025, 1, 1, 12, tzinfo=UTC)
+    state = Inbox(policy=ExecutionPolicy(enabled=True))
+    checks = []
+    for key, kind, hours, expected in fixture["interventions"]:
+        event = Event(trigger=kind, reference=key, revision=1, hours=hours)
+        checks.append(
+            {
+                "case": key,
+                "expected": expected,
+                "delivered": bool(recommend([event], state, now)),
+            }
+        )
+    return checks
+
+
+def dashboard(report):
+    keys = ("gate_f1", "recall_at_k", "utility", "privacy")
+    return {
+        "fixture": report["fixture"],
+        "size": len(report["results"]["none"]["cases"]),
+        "rows": [
+            {"mode": mode, **{k: result["metrics"][k] for k in keys}}
+            for mode, result in report["results"].items()
+        ],
+        "choices": {k: x["ranking_accuracy"] for k, x in report["choices"].items()},
+    }
+
+
 def evaluate():
     fixture = json.loads(FIXTURE.read_text(encoding="utf8"))
     cases = fixture["cases"]
@@ -217,6 +308,11 @@ def evaluate():
                 "config": {"policy": policy, **asdict(config)},
             }
     return {
+        "choices": decisions(),
+        "interventions": interventions(fixture),
+        "fixture": sha256(
+            FIXTURE.read_bytes() + FIXTURE.with_name("choices.json").read_bytes()
+        ).hexdigest(),
         "seed": SEED,
         "k": K,
         "synthetic": True,
@@ -228,8 +324,15 @@ def evaluate():
 def main():
     parser = ArgumentParser()
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--dashboard", action="store_true")
     args = parser.parse_args()
     report = evaluate()
+    if args.dashboard:
+        path = ROOT / "frontend/src/adaptiveResults.json"
+        path.write_text(
+            json.dumps(dashboard(report), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf8",
+        )
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / "adaptive.json").write_text(
@@ -252,6 +355,8 @@ def main():
                 for k in ("gate_f1", "utility", "privacy", "stale")
             },
         )
+    if any(x["expected"] != x["delivered"] for x in report["interventions"]):
+        raise SystemExit("Intervention regression")
     if any(d["metrics"]["privacy"] for d in report["results"].values()):
         raise SystemExit("Privacy regression")
     if report["results"]["temporal"]["metrics"]["stale"]:

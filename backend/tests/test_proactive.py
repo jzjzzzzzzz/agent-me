@@ -1,0 +1,129 @@
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+
+from app.agency import Agency
+from app.agency_models import PermissionInput, ToolInvocation
+from app.memory import Entry, MemoryConflict, Store
+from app.memory_models import MemoryExport
+from app.owner_control import OwnerControl
+from app.owner_models import WorkspacePurge
+from app.proactive import (
+    Configure,
+    Event,
+    ExecutionPolicy,
+    Inbox,
+    Respond,
+    Review,
+    process,
+    recommend,
+)
+from app.reflection import Signal, propose_signal
+from app.registry import REGISTRY
+
+
+def execute(a, name, **args):
+    plan = a.plan(ToolInvocation(tool=name, arguments=args, idempotency_key=uuid4().hex))
+    a.approve(plan["id"], plan["revision"], plan["digest"])
+    return a.execute(plan["id"])
+
+
+def test_prerequisite_and_priority(tmp_path):
+    store = Store(tmp_path)
+    a = Agency(store)
+    for name in ("tasks.create", "tasks.complete"):
+        a.configure(name, PermissionInput(enabled=True), 1)
+    task = execute(a, "tasks.create", title="Collect data", priority="high")["result"]["id"]
+    dep = execute(a, "tasks.create", title="Fit", depends_on=[task])["result"]["id"]
+    assert a.tasks()[0]["priority"] == "high"
+    with pytest.raises(MemoryConflict):
+        execute(a, "tasks.complete", task_id=dep, expected_revision=1)
+    done = execute(a, "tasks.complete", task_id=task, expected_revision=1)
+    execute(a, "tasks.complete", task_id=dep, expected_revision=1)
+    with pytest.raises(MemoryConflict):
+        a.rollback(done["id"])
+    assert MemoryExport.model_validate(store.export()).tasks[0].priority == "high"
+    signal = Signal(
+        origin="completed_task",
+        task_id=task,
+        task_revision=2,
+        kind="event",
+        quote="Collect data",
+        key="events.data",
+    )
+    assert propose_signal(store, signal).outcome == "created"
+    assert propose_signal(store, signal).outcome == "duplicate"
+
+
+def test_policy_delivery_and_feedback(tmp_path):
+    store = Store(tmp_path)
+    store.add(Entry(kind="preference", key="style", content="short"))
+    store.add(Entry(kind="preference", key="style", content="private", sensitivity="sensitive"))
+    hour = datetime.now(UTC) + timedelta(seconds=2)
+    key = {"owner_id": store.owner_id}
+    assert not process(store, Review(**key, revision=1)).recommendations
+    policy = ExecutionPolicy(enabled=True, quiet_start=0, quiet_end=0, daily_limit=2)
+    process(store, Configure(**key, revision=1, policy=policy))
+    scan = Review(**key, revision=2)
+    shown = process(store, scan, clock=hour)
+    assert len(shown.recommendations) == 1
+    with pytest.raises(MemoryConflict):
+        process(store, scan)
+    receipt = shown.recommendations[0]
+    assert not process(store, Review(**key, revision=3), clock=hour).recommendations
+    process(
+        store,
+        Respond(**key, revision=3, id=receipt.id, feedback="snooze", snooze_hours=2),
+        clock=hour,
+    )
+    assert not process(
+        store, Review(**key, revision=4), clock=hour + timedelta(hours=1)
+    ).recommendations
+    again = process(store, Review(**key, revision=4), clock=hour + timedelta(hours=3))
+    assert again.recommendations
+    process(store, Respond(**key, revision=5, id=receipt.id, feedback="dismiss"), clock=hour)
+    assert not process(
+        store, Review(**key, revision=6), clock=hour + timedelta(days=5)
+    ).recommendations
+    assert not Agency(store).plans()
+    OwnerControl(store).purge(
+        WorkspacePurge(expected_owner_id=key["owner_id"], confirmation="erase-personal-workspace")
+    )
+    assert process(store).state == Inbox()
+
+
+def test_quiet_hours_and_project_rules():
+    now = datetime(2026, 1, 3, 23, tzinfo=UTC)
+    event = Event(trigger="conflict", reference="x", revision=1, hours=1, project_id="p")
+    policy = ExecutionPolicy(enabled=True)
+    assert not recommend([event], Inbox(policy=policy), now)
+    day = now + timedelta(hours=12)
+    assert len(recommend([event, event], Inbox(policy=policy), day)) == 1
+    assert not recommend([event.model_copy(update={"confidence": 0.2})], Inbox(policy=policy), day)
+    assert not recommend(
+        [event], Inbox(policy=ExecutionPolicy(enabled=True, muted_projects=["p"])), day
+    )
+
+
+def test_timeout_rolls_back_real_effect(tmp_path, monkeypatch):
+    a = Agency(Store(tmp_path))
+    a.configure("notes.create", PermissionInput(enabled=True), 1)
+    from dataclasses import replace
+
+    monkeypatch.setitem(
+        REGISTRY, "notes.create", replace(REGISTRY["notes.create"], timeout_seconds=0)
+    )
+    failed = execute(a, "notes.create", title="Ideas", content="One")
+    assert failed["status"] == "failed" and not a.notes()
+
+
+async def test_registry_and_inbox_are_private(personal):
+    client, _ = personal
+    h = {"Authorization": "Bearer " + "t" * 40}
+    for name in ("inbox", "tools/registry"):
+        path = "/api/v1/personal/" + name
+        assert (await client.get(path)).status_code == 401
+        r = await client.get(path, headers=h)
+        assert r.status_code == 200 and "no-store" in r.headers["cache-control"]
+    assert len(r.json()) == 3 and all(tool["approval"] == "exact_digest" for tool in r.json())

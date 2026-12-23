@@ -47,3 +47,21 @@ Learning signals quote an owner's feedback, correction, project update or an exa
 task title. Duplicates cannot raise confidence. Unknown is not estimated as certainty.
 The same learning policy restricts candidate capture. Use existing review, exact consolidation,
 retention and forgetting. Timeline is an owner inspection of reviewed revisions, not authority.
+
+## P3: owner-only delivery and effects
+
+The owner explicitly pulls an inbox scan. Derive local events from current rows, evaluate
+conditions and a rolling 24-hour quota under BEGIN IMMEDIATE, then persist bounded fingerprint
+receipts and policy in workspace/inbox.v1. No background workers, OS notifications, provider
+calls or execution permissions. Mutations bind owner ID and inbox revision. Same start/end
+disables quiet hours; offset is fixed at configuration time. Feedback applies to the latest
+delivery for that event revision. Only reset of the entire workspace clears local settings.
+They are intentionally absent from portable archives; re-enable on another installation.
+
+Registry metadata describes three existing transactional effects, not an arbitrary plugin
+loader. Planning and execution recheck capability and scope. Optional task priority and
+same-project prerequisites are part of the reviewed payload. Validate result and guard
+elapsed time before commit; SQLite progress checks are cooperative, not a process sandbox.
+Knowledge, choice estimates, timeline and learning are typed private routes, not execution
+authority. The client opens these views only in the unlocked workspace and releases requests
+on unmount. Evaluation is a checked-in snapshot generated exclusively from fictional fixtures.

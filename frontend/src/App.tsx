@@ -46,6 +46,14 @@ export function App() {
   const [comparing, setComparing] = useState(false);
   const comparisonController = useRef<AbortController | null>(null);
   const busy = loading || comparing;
+  const compareFocus = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!busy && compareFocus.current) {
+      // Disabling a focused button can move keyboard focus to the document body.
+      if (document.activeElement === document.body) compareFocus.current.focus();
+      compareFocus.current = null;
+    }
+  }, [busy]);
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [workflowMode, setWorkflowMode] = useState<WorkflowMode>(initialWorkflowMode);
   const text = messages[locale];
@@ -225,7 +233,7 @@ export function App() {
         </div>
       </header>
 
-      {profile?.personal_enabled && <PersonalWorkspace external={profile.external_provider_enabled} text={text.personalWorkspace} maxQuestionChars={maxQuestionChars} />}
+      {profile?.personal_enabled && <PersonalWorkspace zh={locale.startsWith("zh")} external={profile.external_provider_enabled} text={text.personalWorkspace} maxQuestionChars={maxQuestionChars} />}
 
       <form onSubmit={submit} aria-busy={busy}>
         <fieldset className="workflow-picker">
@@ -295,7 +303,10 @@ export function App() {
           </span>
         </div>
         <div className="comparison-action">
-          <button type="button" disabled={!question.trim() || busy} onClick={() => compare(question)} aria-describedby="compare-help">
+          <button type="button" disabled={!question.trim() || busy} onClick={event => {
+            if (event.currentTarget === document.activeElement) compareFocus.current = event.currentTarget;
+            void compare(question);
+          }} aria-describedby="compare-help">
             {text.compareWorkflows}
           </button>
           <p id="compare-help" className="workflow-hint">{text.compareHelp}</p>

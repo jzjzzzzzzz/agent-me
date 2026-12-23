@@ -2,10 +2,11 @@
 
 from fastapi import APIRouter, Depends
 
-from . import decisions, reflection
+from . import decisions, proactive, reflection
 from .memory import Store
 from .memory_models import MemoryMutation, MemoryRecord
 from .personal import store
+from .registry import REGISTRY
 
 router = APIRouter(prefix="/api/v1/personal", tags=["adaptive workspace"])
 
@@ -38,3 +39,28 @@ def signal(payload: reflection.Signal, db: Store = Depends(store)):
 @router.get("/timeline", response_model=list[reflection.Moment])
 def timeline(project_id: str | None = None, db: Store = Depends(store)):
     return reflection.timeline(db, project_id)
+
+
+@router.get("/inbox", response_model=proactive.Delivery)
+def inbox(db: Store = Depends(store)):
+    return proactive.process(db)
+
+
+@router.post("/inbox/policy", response_model=proactive.Delivery)
+def configure_inbox(payload: proactive.Configure, db: Store = Depends(store)):
+    return proactive.process(db, payload)
+
+
+@router.post("/inbox/check", response_model=proactive.Delivery)
+def check_inbox(payload: proactive.Review, db: Store = Depends(store)):
+    return proactive.process(db, payload)
+
+
+@router.post("/inbox/feedback", response_model=proactive.Delivery)
+def respond(payload: proactive.Respond, db: Store = Depends(store)):
+    return proactive.process(db, payload)
+
+
+@router.get("/tools/registry")
+def registry(db: Store = Depends(store)):
+    return [tool.describe() for tool in REGISTRY.values()]

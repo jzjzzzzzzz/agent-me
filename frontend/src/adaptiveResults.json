@@ -1,0 +1,83 @@
+{
+  "fixture": "4af10d0b98108fedb8efad4fbbc3ad40f6ce5acd4669d94c5cb93c0bf65bf257",
+  "size": 29,
+  "rows": [
+    {
+      "mode": "none",
+      "gate_f1": 0.0,
+      "recall_at_k": 0.0,
+      "utility": 0.3793103448275862,
+      "privacy": 0
+    },
+    {
+      "mode": "always",
+      "gate_f1": 0.8333333333333334,
+      "recall_at_k": 1.0,
+      "utility": 0.6896551724137931,
+      "privacy": 0
+    },
+    {
+      "mode": "existing",
+      "gate_f1": 0.8333333333333334,
+      "recall_at_k": 0.8571428571428571,
+      "utility": 0.4827586206896552,
+      "privacy": 0
+    },
+    {
+      "mode": "adaptive",
+      "gate_f1": 1.0,
+      "recall_at_k": 1.0,
+      "utility": 0.7931034482758621,
+      "privacy": 0
+    },
+    {
+      "mode": "temporal",
+      "gate_f1": 1.0,
+      "recall_at_k": 1.0,
+      "utility": 0.9310344827586207,
+      "privacy": 0
+    },
+    {
+      "mode": "learned",
+      "gate_f1": 1.0,
+      "recall_at_k": 1.0,
+      "utility": 0.9310344827586207,
+      "privacy": 0
+    },
+    {
+      "mode": "no_hybrid",
+      "gate_f1": 1.0,
+      "recall_at_k": 0.9285714285714286,
+      "utility": 0.9310344827586207,
+      "privacy": 0
+    },
+    {
+      "mode": "no_post",
+      "gate_f1": 1.0,
+      "recall_at_k": 1.0,
+      "utility": 0.9655172413793104,
+      "privacy": 0
+    },
+    {
+      "mode": "no_threshold",
+      "gate_f1": 1.0,
+      "recall_at_k": 1.0,
+      "utility": 0.896551724137931,
+      "privacy": 0
+    },
+    {
+      "mode": "no_consolidation",
+      "gate_f1": 1.0,
+      "recall_at_k": 1.0,
+      "utility": 0.9310344827586207,
+      "privacy": 0
+    }
+  ],
+  "choices": {
+    "random": 0.3333333333333333,
+    "frequency": 0.6666666666666666,
+    "nearest": 0.6666666666666666,
+    "weighted": 0.6666666666666666,
+    "pairwise": 0.6666666666666666
+  }
+}

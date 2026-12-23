@@ -1,4 +1,5 @@
 import { FormEvent, useId, useState } from "react";
+import { HistoryPanel, Intelligence, type HistoryTrace } from "./Intelligence";
 import { ReviewWorkbench } from "./ReviewWorkbench";
 import type { PersonalWorkspaceMessages } from "./personalMessages";
 
@@ -50,11 +51,11 @@ function displayRole(role: string, text: PersonalWorkspaceMessages) {
 export function PersonalWorkspace({
   external,
   text,
-  maxQuestionChars = 8000,
+  maxQuestionChars = 8000, zh = false,
 }: {
   external: boolean;
   text: PersonalWorkspaceMessages;
-  maxQuestionChars?: number;
+  maxQuestionChars?: number; zh?: boolean;
 }) {
   const questionLimit = Math.min(maxQuestionChars, 8000);
   const memoryPanel = useId();
@@ -73,6 +74,10 @@ export function PersonalWorkspace({
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [projectId, setProjectId] = useState("");
   const [suggest, setSuggest] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const [adaptive, setAdaptive] = useState(false);
+  const [trace, setTrace] = useState<HistoryTrace | null>(null);
+  const [instruction, setInstruction] = useState("");
   const [useMemory, setUseMemory] = useState(true);
   const [allowSensitive, setAllowSensitive] = useState(false);
   const [allowProvider, setAllowProvider] = useState(false);
@@ -127,6 +132,7 @@ export function PersonalWorkspace({
     }
   }
   function lock() {
+    setPanel(false); setAdaptive(false); setTrace(null); setInstruction("");
     setWorkbenchOpen(false); setToken(""); setUnlocked(false); setEntries([]); setHistory([]);
     setContent(""); setQuestion(""); setConflict(null); setError(null); setEditing(null); setEditingRevision(undefined);
     setProjects(null); setProjectId(""); setSuggest(false); setUseMemory(true); setAllowSensitive(false);
@@ -145,20 +151,22 @@ export function PersonalWorkspace({
     if (busy || question.length > questionLimit) return;
     setCaptureOutcome(null);
     setSources([]);
-    const oneTimeProvider = external && allowProvider;
+    setTrace(null);
+    const oneTimeProvider = !adaptive && external && allowProvider;
     setAllowProvider(false);
     setAllowSensitive(false);
     await run(async () => {
       const result = await request("/chat", {
         question,
+        ...(adaptive ? { history: { policy: "adaptive", instruction: instruction.trim() || null } } : {}),
         ...(projectId ? { project_id: projectId } : {}),
         ...(suggest ? { suggest_memory: true } : {}),
         ...(!useMemory ? { use_memory: false } : {}),
         ...(allowSensitive ? { allow_sensitive: true } : {}),
         ...(oneTimeProvider ? { allow_provider: true } : {}),
-      }) as { sources?: ChatSource[]; capture?: { outcome: CaptureOutcome } };
+      }) as { sources?: ChatSource[]; history_trace?: HistoryTrace; capture?: { outcome: CaptureOutcome } };
       setQuestion("");
-      setSources(result.sources ?? []);
+      setSources(result.sources ?? []); setTrace(result.history_trace ?? null); setInstruction("");
       setCaptureOutcome(result.capture?.outcome ?? null);
       await refresh();
     });
@@ -209,6 +217,10 @@ export function PersonalWorkspace({
     </form> : <>
       <button disabled={busy} onClick={lock}>{text.lock}</button>
       <button disabled={busy} aria-expanded={workbenchOpen} onClick={() => { setWorkbenchOpen(!workbenchOpen); if (workbenchOpen) void run(async () => { await refresh(); if (projects) await loadProjects(); }); }}>{workbenchOpen ? text.review.close : text.review.open}</button>
+      {!workbenchOpen && <button disabled={busy} aria-expanded={panel} onClick={() => setPanel(!panel)}>
+        {zh ? "个人智能" : "Personal intelligence"}</button>}
+      {!workbenchOpen && panel && <Intelligence token={token} zh={zh} onLock={lock}
+        onChanged={refresh} openReview={() => { setWorkbenchOpen(true); setPanel(false); }} />}
       {workbenchOpen && <ReviewWorkbench token={token} text={text} maxQuestionChars={questionLimit} onLock={lock} />}
       <div hidden={workbenchOpen}>
       <h3 id={memoryPanel}>{text.profileTitle}</h3>
@@ -282,12 +294,17 @@ export function PersonalWorkspace({
           <p>{source.excerpt}</p>
         </li>)}</ul>
       </details>}
+      {trace && <HistoryPanel trace={trace} zh={zh} target={memoryPanel}/>}
       <form onSubmit={sendChat}>
+        <label className="review-checkbox">{zh ? "自适应记忆（仅本地）" : "Adaptive history (local only)"}
+          <input type="checkbox" checked={adaptive} onChange={event => { setAdaptive(event.target.checked); setAllowProvider(false); setInstruction(""); }}/></label>
+        {adaptive && <label>{zh ? "仅本次使用的指令" : "Instruction for this turn only"}
+          <input value={instruction} maxLength={500} onChange={event => setInstruction(event.target.value)} /></label>}
         <label>{chatText.scope}<select value={projectId} onChange={event => { setProjectId(event.target.value); setAllowSensitive(false); }}>{projectOptions()}</select></label>
         <label className="review-checkbox">{chatText.useMemory}<input type="checkbox" checked={useMemory} onChange={event => setUseMemory(event.target.checked)} /></label>
         <label className="review-checkbox">{chatText.suggest}<input type="checkbox" checked={suggest} onChange={event => setSuggest(event.target.checked)} /></label>
         <label className="review-checkbox">{chatText.sensitive}<input type="checkbox" checked={allowSensitive} onChange={event => setAllowSensitive(event.target.checked)} /></label>
-        {external && <label className="review-checkbox">{chatText.provider}<input type="checkbox" checked={allowProvider} onChange={event => setAllowProvider(event.target.checked)} /></label>}
+        {external && !adaptive && <label className="review-checkbox">{chatText.provider}<input type="checkbox" checked={allowProvider} onChange={event => setAllowProvider(event.target.checked)} /></label>}
         <label>{text.privateQuestion}<textarea required maxLength={questionLimit} value={question} onChange={event => setQuestion(event.target.value)} /></label>
         <button disabled={busy || question.length > questionLimit}>{text.send}</button>
       </form>

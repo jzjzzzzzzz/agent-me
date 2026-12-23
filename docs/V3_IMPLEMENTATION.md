@@ -5,9 +5,9 @@ Branch: feat/agent-me-v3-adaptive-intelligence. Base: b570f78. No release or mai
   No open issues; #254 release, #256 semver and #257 Vite open at audit. See V3_EVALUATION.
 - [x] P1: show zero personal lookups for disabled/skip, independent filtering, explicit overrides,
   scope and two time axes; exercise both private chat and personal ask, benchmark A–O.
-- [ ] P2: evaluate hybrid ranking vs existing; prove deletion and project isolation; require
+- [x] P2: evaluate hybrid ranking vs existing; prove deletion and project isolation; require
   review before use; exclude future and target choices and post-cutoff feedback.
-- [ ] P3: prove local-only opt-in, cooldown and dismissal, tools with explicit approval,
+- [x] P3: prove local-only opt-in, cooldown and dismissal, tools with explicit approval,
   real bilingual client requests and mobile/desktop browser checks.
 - [ ] P4: run unchanged gates plus new tests, reproducible artifacts and assess limitations.
 
@@ -20,4 +20,9 @@ typecheck and 382 existing frontend tests.
 P2 checkpoint: six new tests passed for decisions/feedback, negative scope and poisoning,
 learning controls, revocation and vector cache changes, authenticated private routes.
 - [x] Local hybrid, decision comparison, signal proposals and preference timeline integrated.
-- [ ] Chronological comparison, reminders and product checks tracked below.
+- [x] Chronological comparison, reminders and product checks tracked below.
+
+P3 checkpoint: five inbox/tool tests; 40 Playwright tests passed in desktop and mobile
+Chrome projects, including record → review → compare, opt-in, dashboard and history trace.
+N/O reminders and chronological rankings now run on fictional inputs. No predictive win
+over simple frequency on this small split. Coverage is for these vertical slices only.
