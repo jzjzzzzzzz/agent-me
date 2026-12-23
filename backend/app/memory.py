@@ -811,13 +811,40 @@ class Store:
                 db.execute("UPDATE turns SET content=? WHERE id=?", (answer, assistant_id))
             return answer, capture
 
-    def select(self, query: TemporalQuery, *, chat_scope: bool = False):
+    def select(
+        self,
+        query: TemporalQuery,
+        *,
+        chat_scope: bool = False,
+        adaptive_kinds: tuple[str, ...] | None = None,
+    ):
         now = datetime.now(UTC)
         as_of, known_at = utc(query.as_of) or now, utc(query.known_at) or now
         with self.connect() as db:
             db.execute("BEGIN")
+            sql = "SELECT * FROM entries"
+            denied = set()
+            if adaptive_kinds is not None:
+                sql += " WHERE kind IN (" + ",".join("?" for _ in adaptive_kinds) + ")"
+                # Adaptive recall additionally honors revoked learning sources across restores.
+                denied = {
+                    row[0]
+                    for row in db.execute("""
+                    WITH RECURSIVE blocked(id) AS (
+                        SELECT memory_id FROM (
+                            SELECT memory_id,source_id FROM origins
+                            UNION SELECT memory_id,source_id FROM source_lineage
+                        ) l LEFT JOIN sources s ON l.source_id=s.id
+                        WHERE s.id IS NULL OR s.approved=0
+                        UNION SELECT r.id FROM revisions r JOIN blocked b
+                          ON substr(r.source,1,length(b.id)+8)='memory:'||b.id||'@'
+                    ) SELECT id FROM blocked
+                """)
+                }
             current = {
-                row["id"]: dict(row) for row in db.execute("SELECT * FROM entries ORDER BY rowid")
+                row["id"]: dict(row)
+                for row in db.execute(sql + " ORDER BY rowid", adaptive_kinds or ())
+                if row["id"] not in denied
             }
             if chat_scope:
                 owner_id, owner_entity = self._chat_subjects(
@@ -843,6 +870,11 @@ class Store:
         selected = []
         for raw in chosen.values():
             item = {field: raw[field] for field in _RECORD_COLUMNS.split(",")}
+            if adaptive_kinds is not None and (
+                item["kind"] not in adaptive_kinds
+                or current[item["id"]]["entity_id"] != item["entity_id"]
+            ):
+                continue
             if item["status"] != "confirmed" or item["owner_id"] != owner_id:
                 continue
             if chat_scope:

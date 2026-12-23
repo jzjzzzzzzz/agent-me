@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .history import HistoryRequest, HistoryTrace
 from .memory_models import Belief, Sensitivity, valid_unicode
 
 Intent = Literal[
@@ -36,6 +37,7 @@ EvidenceKind = Literal[
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=8000)
+    history: HistoryRequest | None = None
     intent: Intent = "auto"
     entity_id: str | None = Field(default=None, min_length=1, max_length=100)
     entity_alias: str | None = Field(default=None, min_length=1, max_length=160)
@@ -143,6 +145,7 @@ class VerifyRequest(BaseModel):
 
 class PersonalAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+    history_trace: HistoryTrace | None = None
     run_id: str
     mode: Literal["personal-grounded-local"] = "personal-grounded-local"
     intent: Intent

@@ -3,10 +3,16 @@
 Branch: feat/agent-me-v3-adaptive-intelligence. Base: b570f78. No release or main merge.
 - [x] P0: 359-file inventory, docs, API, schema, workflows, tests and repository state reviewed.
   No open issues; #254 release, #256 semver and #257 Vite open at audit. See V3_EVALUATION.
-- [ ] P1: show zero personal lookups for disabled/skip, independent filtering, explicit overrides,
+- [x] P1: show zero personal lookups for disabled/skip, independent filtering, explicit overrides,
   scope and two time axes; exercise both private chat and personal ask, benchmark A–O.
 - [ ] P2: evaluate hybrid ranking vs existing; prove deletion and project isolation; require
   review before use; exclude future and target choices and post-cutoff feedback.
 - [ ] P3: prove local-only opt-in, cooldown and dismissal, tools with explicit approval,
   real bilingual client requests and mobile/desktop browser checks.
 - [ ] P4: run unchanged gates plus new tests, reproducible artifacts and assess limitations.
+
+P1 checkpoint: 7 new offline tests passed including API, preflight spy, project/situation
+override, expiration, prior revision and deletion. A–M frozen fictional fixture, gate and
+post-filter ablations runnable with scripts/evaluate_adaptive.py. Proactive cases N/O and
+decision ranking are reserved for their actual runtimes. Dependency refresh passed npm audit,
+typecheck and 382 existing frontend tests.

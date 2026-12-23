@@ -10,3 +10,21 @@ Missing at baseline: a no-lookup routing decision before retrieval, a distinct a
 filter, evaluation of interruptions and unnecessary recall, choice outcome modelling and
 an interactive view of those decisions. Do not reinterpret retrieval score as factual confidence.
 Keep new functionality local, opt-in and measurable independently from legacy behavior.
+
+## P1: bounded local history
+
+Private chat, ask, agent.ask, retrieve and verify accept optional nested history controls.
+Omitting history preserves the v2 contracts. With history, recall is local, not a generative
+model: NO_HISTORY returns an explicit skip, SESSION_ONLY echoes the current instruction without
+learning it. Write commands are still separate local proposals. The adaptive policy sees only
+request features including task, cost, scope and dates. A learned toy logistic model trains
+on separate feature examples; a trusted Python scorer can replace it without reading records.
+The HTTP model policy fails closed without a scorer. Never and use_memory=false preempt lookup.
+Always/existing are comparison policies, not recommended defaults.
+
+Only confirmed current-owner or selected-project records can compete. A preference key plus
+optional @situation suffix selects an override. Apply UTC validity, confidence, project then
+situation precedence; resolve a same-slot disagreement by clarification. Use known_at for
+historical revisions, as_of for validity. No transcript mining. Re-run selection before claim
+emission. Metadata contains counts, categories, scores and declared confidence, not excerpts.
+Use the legacy path for aliases, interval queries, relationship and accountability questions.

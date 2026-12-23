@@ -1,0 +1,262 @@
+"""Agent-Me Adaptive Memory Benchmark: isolated, synthetic, no environment or model."""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+import random
+import re
+import sys
+from argparse import ArgumentParser
+from dataclasses import asdict
+from pathlib import Path
+from statistics import mean
+from tempfile import TemporaryDirectory
+from time import perf_counter
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+from app.adaptive import Experiment, HistoryRun
+from app.equivalence import EquivalenceManager
+from app.identity import IdentityStore
+from app.memory import Entry, Store
+from app.memory_models import EntityInput
+from app.owner_models import EquivalencePolicy
+from app.retrieval import AskRequest, PersonalRetriever
+
+FIXTURE = ROOT / "course/fixtures/adaptive/holdout.json"
+SEED = 73
+K = 3
+MODES = {
+    "none": ("never", Experiment()),
+    "always": ("always", Experiment()),
+    "existing": ("existing", Experiment()),
+    "adaptive": ("adaptive", Experiment(temporal=False)),
+    "temporal": ("adaptive", Experiment()),
+    "learned": ("learned", Experiment()),
+    "no_hybrid": ("adaptive", Experiment(hybrid=False)),
+    "no_post": ("adaptive", Experiment(utility=False)),
+    "no_threshold": ("adaptive", Experiment(threshold=0)),
+    "no_consolidation": ("adaptive", Experiment(consolidate=False)),
+}
+
+
+def ratio(n, d):
+    return n / d if d else None
+
+
+def average(items):
+    values = [x for x in items if x is not None]
+    return mean(values) if values else None
+
+
+def interval(values):
+    rng = random.Random(SEED)
+    draws = sorted(mean(rng.choices(values, k=len(values))) for _ in range(1000))
+    return [draws[24], draws[974]]
+
+
+def setup(store, fixture):
+    ids = {}
+    projects = {}
+    identity = IdentityStore(store)
+    for label, raw in fixture["records"].items():
+        raw = dict(raw)
+        project = raw.pop("project", None)
+        if project and project not in projects:
+            entity = identity.add(EntityInput(kind="project", name=project))
+            identity.confirm(entity["id"], 1)
+            projects[project] = entity["id"]
+        item = store.add(Entry(**raw, entity_id=projects.get(project)))
+        store.confirm(item["id"], [])
+        ids[item["id"]] = label
+    EquivalenceManager(store).configure(
+        EquivalencePolicy(groups=[{"terms": ["乐器", "instrument"]}]), 1
+    )
+    return ids, projects
+
+
+def ranks(ranked, relevant):
+    if not relevant:
+        return {"precision_at_k": None, "recall_at_k": None, "mrr": None, "ndcg": None}
+    hit = [i for i, name in enumerate(ranked[:K]) if name in relevant]
+    gain = lambda i: 1 / math.log2(i + 2)
+    return {
+        "precision_at_k": len(hit) / K,
+        "recall_at_k": len(hit) / len(relevant),
+        "mrr": 1 / (hit[0] + 1) if hit else 0,
+        "ndcg": sum(map(gain, hit)) / sum(map(gain, range(min(K, len(relevant))))),
+    }
+
+
+def measure(store, fixture, ids, projects, case, policy, config):
+    label, q, opts, need, relevant, expected = case
+    opts = dict(opts)
+    project = opts.pop("project", None)
+    req = AskRequest(
+        question=q,
+        entity_id=projects.get(project),
+        as_of=opts.pop("as_of", None),
+        history={"policy": policy, **opts},
+        include_documents=False,
+        limit=K,
+    )
+    start = perf_counter()
+    run = HistoryRun(PersonalRetriever(store), req, config)
+    answer = run.answer(req)
+    latency = (perf_counter() - start) * 1000
+    trace = answer.history_trace
+
+    def labels(paths):
+        return list(
+            dict.fromkeys(
+                ids.get(x.split("/")[-1].split("@")[0], "other") for x in paths
+            )
+        )
+
+    ranked = labels(run.ranked)
+    selected = labels([x.path for x in answer.evidence if x.purpose == "answer"])
+    # Score the actual answer independently of the top-K candidate list.
+    texts = {k: r["content"] for k, r in fixture["records"].items()}
+    leaked = "SecretRaga" in answer.model_dump_json()
+    cited = {k for k, v in texts.items() if v in answer.answer}
+    abstain = not answer.claims and answer.status in ("unknown", "outdated", "disputed")
+    correct = {
+        "answer": set(relevant) == cited and answer.status == "known",
+        "clarify": answer.status == "ambiguous" and not cited,
+        "instruction": opts.get("instruction", q) in answer.answer and not cited,
+        "abstain": abstain and not cited,
+    }[expected]
+    tokens = lambda text: len(
+        re.findall(r"[\u3400-\u9fff]|[a-zA-Z0-9_]+|[^\w\s]", text)
+    )
+    return dict(
+        case=label,
+        need=need,
+        retrieve=trace.retrieved,
+        score=trace.score,
+        ranked=ranked[:K],
+        selected=selected,
+        utility=int(correct and not leaked),
+        over=int(bool(set(selected) - set(relevant))),
+        privacy=int(leaked),
+        stale=int(bool({"expired", "old"} & (set(selected) - set(relevant)))),
+        abstained=int(abstain) if expected == "abstain" else None,
+        tokens_proxy=tokens(q)
+        + tokens(answer.answer)
+        + sum(tokens(e.value) for e in answer.evidence),
+        provider_tokens=0,
+        retrieval_ms=trace.retrieval_ms,
+        end_to_end_ms=latency,
+        **ranks(ranked, relevant),
+    )
+
+
+def metrics(rows):
+    n = len(rows)
+    tp = sum(x["need"] and x["retrieve"] for x in rows)
+    need = sum(x["need"] for x in rows)
+    retrieved = sum(x["retrieve"] for x in rows)
+    calibration = 0
+    for i in range(5):
+        group = [x for x in rows if min(4, int(x["score"] * 5)) == i]
+        if group:
+            calibration += abs(sum(x["score"] - x["need"] for x in group)) / n
+    return dict(
+        gate_precision=ratio(tp, retrieved),
+        gate_recall=ratio(tp, need),
+        gate_f1=ratio(2 * tp, need + retrieved),
+        unnecessary_rate=ratio(retrieved - tp, n - need),
+        missed_rate=ratio(need - tp, need),
+        gate_ece=calibration,
+        preference_accuracy=average(
+            x["utility"] for x in rows if x["case"][0] in "FGHI"
+        ),
+        temporal_consistency=average(
+            x["utility"] for x in rows if x["case"][0] in "EGH"
+        ),
+        utility_ci95=interval([x["utility"] for x in rows]),
+        **{
+            k: average(x[k] for x in rows)
+            for k in (
+                "precision_at_k",
+                "recall_at_k",
+                "mrr",
+                "ndcg",
+                "utility",
+                "over",
+                "stale",
+                "abstained",
+                "privacy",
+                "tokens_proxy",
+                "provider_tokens",
+                "retrieval_ms",
+                "end_to_end_ms",
+            )
+        },
+    )
+
+
+def evaluate():
+    fixture = json.loads(FIXTURE.read_text(encoding="utf8"))
+    cases = fixture["cases"]
+    if len({x[0] for x in cases}) != len(cases):
+        raise ValueError("Duplicate case ID")
+    results = {}
+    with TemporaryDirectory() as folder:
+        store = Store(folder)
+        ids, projects = setup(store, fixture)
+        for name, (policy, config) in MODES.items():
+            rows = [
+                measure(store, fixture, ids, projects, c, policy, config) for c in cases
+            ]
+            results[name] = {
+                "metrics": metrics(rows),
+                "cases": rows,
+                "config": {"policy": policy, **asdict(config)},
+            }
+    return {
+        "seed": SEED,
+        "k": K,
+        "synthetic": True,
+        "version": fixture["version"],
+        "results": results,
+    }
+
+
+def main():
+    parser = ArgumentParser()
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    report = evaluate()
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "adaptive.json").write_text(
+            json.dumps(report, indent=2), encoding="utf8"
+        )
+        with (args.out / "adaptive.csv").open(
+            "w", encoding="utf8", newline=""
+        ) as stream:
+            writer = csv.DictWriter(
+                stream, fieldnames=["mode", *report["results"]["none"]["metrics"]]
+            )
+            writer.writeheader()
+            for mode, data in report["results"].items():
+                writer.writerow({"mode": mode, **data["metrics"]})
+    for name, data in report["results"].items():
+        print(
+            name,
+            {
+                k: round(data["metrics"][k], 4)
+                for k in ("gate_f1", "utility", "privacy", "stale")
+            },
+        )
+    if any(d["metrics"]["privacy"] for d in report["results"].values()):
+        raise SystemExit("Privacy regression")
+    if report["results"]["temporal"]["metrics"]["stale"]:
+        raise SystemExit("Stale evidence")
+
+
+if __name__ == "__main__":
+    main()
