@@ -68,6 +68,10 @@ class PersonalAgent:
         self.verifier = ClaimVerifier(retriever)
 
     def ask(self, request: AskRequest):
+        if request.history is not None:
+            from .adaptive import adaptive_answer
+
+            return adaptive_answer(self.retriever, request)
         retrieved = self.retriever.retrieve(request)
         drafts = [_claim(item) for item in retrieved.evidence if item.purpose == "answer"]
         authority = self.retriever.retrieve(request)

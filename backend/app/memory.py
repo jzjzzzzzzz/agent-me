@@ -723,6 +723,13 @@ class Store:
         return owner, binding[0] if binding else None
 
     def _capture_turn(self, db, turn_id, candidate):
+        from .learning_policy import matches_prefix, settings
+
+        policy = settings(db)["policy"]
+        if "conversation" not in policy["source_kinds"] or matches_prefix(
+            candidate.key, policy["blocked_key_prefixes"]
+        ):
+            raise MemoryPermissionDenied("Conversation learning is disabled for this field")
         entry_data = candidate.model_dump()
         entity = self._entity(db, candidate.entity_id)
         label = {"public": 0, "private": 1, "sensitive": 2}
@@ -732,6 +739,8 @@ class Store:
         candidate = candidate.model_copy(
             update={"sensitivity": "sensitive" if minimum_label == 2 else "private"}
         )
+        if candidate.sensitivity not in policy["labels"]:
+            raise MemoryPermissionDenied("Learning label is disabled")
         digest = record_digest(entry_data)
         if db.execute(
             "SELECT 1 FROM forgotten WHERE digest IN (?, ?)",
@@ -811,13 +820,52 @@ class Store:
                 db.execute("UPDATE turns SET content=? WHERE id=?", (answer, assistant_id))
             return answer, capture
 
-    def select(self, query: TemporalQuery, *, chat_scope: bool = False):
+    @staticmethod
+    def blocked_sources(db) -> set[str]:
+        """Include copied/restored evidence descended from revoked sources."""
+        return {
+            row[0]
+            for row in db.execute("""
+            WITH RECURSIVE blocked(id) AS (
+                SELECT memory_id FROM (
+                    SELECT memory_id,source_id FROM origins
+                    UNION SELECT memory_id,source_id FROM source_lineage
+                ) l LEFT JOIN sources s ON l.source_id=s.id
+                WHERE s.id IS NULL OR s.approved=0
+                UNION SELECT r.id FROM revisions r LEFT JOIN sources s
+                  ON s.id=substr(r.source,8)
+                  WHERE r.source LIKE 'source:%' AND (s.id IS NULL OR s.approved=0)
+                UNION SELECT r.id FROM revisions r WHERE r.source LIKE 'task:%'
+                  AND NOT EXISTS (SELECT 1 FROM tasks t WHERE
+                    r.source='task:'||t.id||'@'||json_extract(t.data_json,'$.revision')
+                    AND json_extract(t.data_json,'$.status')='completed')
+                UNION SELECT r.id FROM revisions r JOIN blocked b
+                  ON substr(r.source,1,length(b.id)+8)='memory:'||b.id||'@'
+            ) SELECT id FROM blocked
+        """)
+        }
+
+    def select(
+        self,
+        query: TemporalQuery,
+        *,
+        chat_scope: bool = False,
+        adaptive_kinds: tuple[str, ...] | None = None,
+    ):
         now = datetime.now(UTC)
         as_of, known_at = utc(query.as_of) or now, utc(query.known_at) or now
         with self.connect() as db:
             db.execute("BEGIN")
+            sql = "SELECT * FROM entries"
+            denied = set()
+            if adaptive_kinds is not None:
+                sql += " WHERE kind IN (" + ",".join("?" for _ in adaptive_kinds) + ")"
+                # Adaptive recall additionally honors revoked learning sources across restores.
+                denied = self.blocked_sources(db)
             current = {
-                row["id"]: dict(row) for row in db.execute("SELECT * FROM entries ORDER BY rowid")
+                row["id"]: dict(row)
+                for row in db.execute(sql + " ORDER BY rowid", adaptive_kinds or ())
+                if row["id"] not in denied
             }
             if chat_scope:
                 owner_id, owner_entity = self._chat_subjects(
@@ -843,6 +891,11 @@ class Store:
         selected = []
         for raw in chosen.values():
             item = {field: raw[field] for field in _RECORD_COLUMNS.split(",")}
+            if adaptive_kinds is not None and (
+                item["kind"] not in adaptive_kinds
+                or current[item["id"]]["entity_id"] != item["entity_id"]
+            ):
+                continue
             if item["status"] != "confirmed" or item["owner_id"] != owner_id:
                 continue
             if chat_scope:

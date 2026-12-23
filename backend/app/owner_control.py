@@ -41,6 +41,10 @@ class OwnerControl:
 
     @classmethod
     def _erase_output(cls, db, table, item_id, created_by):
+        if table == "tasks" and any(
+            item_id in row.get("depends_on", []) for row in records(db, "tasks")
+        ):
+            raise MemoryConflict("Erase dependent tasks first")
         for plan in records(db, "action_plans"):
             result = plan.get("result") or {}
             if (

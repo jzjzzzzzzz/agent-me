@@ -50,6 +50,9 @@ export function AgencyReview({ data, agency, text, busy, epoch, perform }: {
   const [tool, setTool] = useState<ToolName>("tasks.create");
   const [intent, setIntent] = useState<"recommend" | "act">("recommend");
   const [title, setTitle] = useState("");
+  const [priority, setPriority] = useState<"normal" | "high" | "low">("normal");
+  const [requires, setRequires] = useState("");
+  const chinese = /[\u3400-\u9fff]/.test(text.title);
   const [description, setDescription] = useState("");
   const [content, setContent] = useState("");
   const [due, setDue] = useState("");
@@ -87,7 +90,7 @@ export function AgencyReview({ data, agency, text, busy, epoch, perform }: {
     event.preventDefault(); if (!validForm) return;
     const argumentsValue: Invocation["arguments"] = tool === "tasks.complete" ? { task_id: task!.id, expected_revision: task!.revision }
       : tool === "notes.create" ? { title: title.trim(), content: content.trim(), project_id: project || null }
-        : { title: title.trim(), description: description.trim(), project_id: project || null, due_at: due ? new Date(due).toISOString() : null };
+        : { ...(priority !== "normal" ? {priority} : {}), ...(requires ? {depends_on:[requires]} : {}), title: title.trim(), description: description.trim(), project_id: project || null, due_at: due ? new Date(due).toISOString() : null };
     const invocation: Invocation = { tool, arguments: argumentsValue, source_ids: [...sources], sensitivity, intent, idempotency_key: key };
     await perform(async client => { await client.createAction(invocation, agency.owner_id); }, true);
     // Keep the exact draft/key on success and failure, including uncertain receipts.
@@ -132,7 +135,15 @@ export function AgencyReview({ data, agency, text, busy, epoch, perform }: {
         <label>{text.review.sensitivity}<select disabled={busy} value={sensitivity} onChange={event => setSensitivity(event.target.value as Sensitivity)}>{labels.map(label => <option key={label}>{label}</option>)}</select></label>
         {tool === "tasks.complete" ? <label>{t.outputs}<select disabled={busy} value={taskId} onChange={event => setTaskId(event.target.value)}><option value="">—</option>{agency.tasks.map(item => <option key={item.id} value={item.id}>{item.title} · {item.id} @ {item.revision} · {item.status}</option>)}</select></label>
           : <><label>{t.taskTitle}<input disabled={busy} value={title} maxLength={160} required onChange={event => setTitle(event.target.value)} /></label>
-            <label>{t.project}<select disabled={busy} value={project} onChange={event => setProject(event.target.value)}><option value="">{text.review.unscoped}</option>{projects.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}</select></label>
+            <label>{t.project}<select disabled={busy} value={project} onChange={event => { setProject(event.target.value); setRequires(""); }}><option value="">{text.review.unscoped}</option>{projects.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}</select></label>
+            {tool === "tasks.create" && <>
+              <label>{chinese ? "优先级" : "Priority"}<select disabled={busy} value={priority} onChange={e=>setPriority(e.target.value as typeof priority)}>
+                <option value="normal">{chinese?"普通":"Normal"}</option><option value="high">{chinese?"高":"High"}</option><option value="low">{chinese?"低":"Low"}</option>
+              </select></label>
+              <label>{chinese ? "前置任务" : "Prerequisite"}<select disabled={busy} value={requires} onChange={e=>setRequires(e.target.value)}>
+                <option value="">{chinese?"无":"None"}</option>{agency.tasks.filter(task => task.project_id === (project || null)).map(task => <option key={task.id} value={task.id}>{task.title}</option>)}
+              </select></label>
+            </>}
             {tool === "tasks.create" && <label>{t.dueTime}<input type="datetime-local" disabled={busy} value={due} onChange={event => setDue(event.target.value)} /></label>}
           </>}
       </div>

@@ -5,26 +5,21 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC, datetime
+from time import monotonic
 from uuid import uuid4
 
 from pydantic import ValidationError
 
 from .agency_models import (
-    NoteCreateArgs,
     PermissionInput,
-    TaskCompleteArgs,
-    TaskCreateArgs,
     ToolInvocation,
 )
 from .identity_schema import records
 from .memory import MemoryConflict, MemoryInputError, MemoryNotFound, MemoryPermissionDenied, Store
 from .memory_time import active_at
+from .registry import REGISTRY
 
-SPECS = {
-    "tasks.create": (TaskCreateArgs, "workspace_tasks"),
-    "tasks.complete": (TaskCompleteArgs, "workspace_tasks"),
-    "notes.create": (NoteCreateArgs, "workspace_notes"),
-}
+SPECS = {key: (spec.input_model, spec.capability) for key, spec in REGISTRY.items()}
 LEVEL = {"public": 0, "private": 1, "sensitive": 2}
 
 
@@ -139,10 +134,25 @@ class Agency:
             labels.append(target["sensitivity"])
             if target.get("project_id"):
                 entity_ids.add(target["project_id"])
+        task = target or arguments
+        dependencies = task.get("depends_on", [])
+        if len(set(dependencies)) != len(dependencies):
+            raise MemoryInputError("Task prerequisites must be distinct")
+        for required in dependencies:
+            dependency = self._object(db, "tasks", required)
+            if dependency["owner_id"] != self._owner(db) or dependency["project_id"] != task.get(
+                "project_id"
+            ):
+                raise MemoryPermissionDenied("Dependency outside project scope")
+            labels.append(dependency["sensitivity"])
+            if target and dependency["status"] != "completed":
+                raise MemoryConflict("Complete all prerequisite tasks first")
         # Updates inherit target lineage; omitting source_ids cannot bypass a subject/label scope.
         source_ids = sorted(set(request.source_ids) | set(target["source_ids"] if target else []))
         if len(source_ids) > 20:
             raise MemoryInputError("Combined action sources exceed the registered source limit")
+        if source_ids and self.store.blocked_sources(db).intersection(source_ids):
+            raise MemoryConflict("Action evidence is no longer authorized")
         for item_id in source_ids:
             row = db.execute("SELECT * FROM entries WHERE id=?", (item_id,)).fetchone()
             if (
@@ -356,7 +366,16 @@ class Agency:
                     raise MemoryConflict("Bounded retry limit reached; review a new operation")
                 self._fresh(db, item)
                 attempted = True
-                result, undo = self._apply_tool(db, item)
+                spec = REGISTRY[item["invocation"]["tool"]]
+                deadline = monotonic() + spec.timeout_seconds
+                db.set_progress_handler(lambda: int(monotonic() > deadline), 500)
+                try:
+                    result, undo = self._apply_tool(db, item)
+                    result = spec.output_model.model_validate(result).model_dump()
+                    if monotonic() > deadline:
+                        raise TimeoutError("Local action budget exceeded")
+                finally:
+                    db.set_progress_handler(None, 0)
                 item.update(
                     status="completed",
                     result=result,
@@ -409,6 +428,13 @@ class Agency:
             target = self._object(db, table, result["id"])
             if target["owner_id"] != item["owner_id"] or target["revision"] != result["revision"]:
                 raise MemoryConflict("Action output changed; rollback cannot overwrite it")
+            if result["changed"] and table == "tasks":
+                for other in records(db, "tasks"):
+                    if target["id"] in other.get("depends_on", []) and (
+                        item["invocation"]["tool"] == "tasks.create"
+                        or other["status"] == "completed"
+                    ):
+                        raise MemoryConflict("Undo dependent work first")
             if result["changed"]:
                 if item["invocation"]["tool"] == "tasks.complete":
                     target.update(

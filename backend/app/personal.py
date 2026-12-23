@@ -40,6 +40,7 @@ from .erasure_models import (
     ErasureResult,
 )
 from .governance import GovernanceState, LearningGovernance, RetentionApproval, RetentionReview
+from .history import HistoryRequest
 from .identity import IdentityStore
 from .knowledge import Document, KnowledgeBase, Match
 from .learning import LearningPipeline
@@ -127,6 +128,7 @@ class PersonalChat(BaseModel):
     question: str = Field(min_length=1, max_length=8000)
     allow_sensitive: bool = Field(default=False, strict=True)
     allow_provider: bool = Field(default=False, strict=True)
+    history: HistoryRequest | None = None
     suggest_memory: bool = Field(default=False, strict=True)
     use_memory: bool = Field(default=True, strict=True)
     project_id: str | None = Field(default=None, min_length=1, max_length=100)
@@ -899,6 +901,40 @@ async def chat(
             proposal=proposal,
         )
         return {"answer": answer, "mode": "memory-review", "sources": [], "capture": capture}
+
+    if payload.history:
+        options = payload.history.model_copy(
+            update={"use_memory": payload.use_memory and payload.history.use_memory}
+        )
+        query = AskRequest(
+            question=payload.question,
+            history=options,
+            entity_id=payload.project_id,
+            allow_sensitive=payload.allow_sensitive,
+            include_documents=False,
+        )
+        agent = PersonalAgent(personal_retriever(db, config, unbound_is_owner=True))
+        result = await run_in_threadpool(agent.ask, bounded_request(query, config))
+        answer, capture = await run_in_threadpool(
+            db.save_chat,
+            payload.question,
+            result.answer,
+            expected_owner_id=workspace_owner,
+            project_id=payload.project_id,
+            allow_sensitive=payload.allow_sensitive,
+            proposal=proposal,
+        )
+        return {
+            "answer": answer,
+            "mode": "adaptive-local",
+            "history_trace": result.history_trace,
+            "sources": [
+                {"path": e.path, "excerpt": e.value, "revision": e.revision}
+                for e in result.evidence
+            ],
+            "capture": capture,
+            "personal": {"intent": result.intent, "status": result.status},
+        }
 
     if payload.use_memory:
         # Questions about the twin's own records, and questions about when something

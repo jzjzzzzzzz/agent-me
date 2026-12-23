@@ -49,6 +49,8 @@ jobs:
         run: .venv/bin/python scripts/evaluate_agency.py
       - name: Evaluate portable owner control and audit
         run: .venv/bin/python scripts/evaluate_owner_control.py
+      - name: Evaluate adaptive memory on isolated fictional fixtures
+        run: .venv/bin/python scripts/evaluate_adaptive.py
       - name: Evaluate longitudinal metrics
         run: .venv/bin/python scripts/evaluate_longitudinal.py --json
       - name: Publish baseline evaluation summary

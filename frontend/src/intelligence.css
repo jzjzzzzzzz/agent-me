@@ -1,0 +1,269 @@
+.personal-workspace .intelligence {
+  --ink: #0e1730;
+  --teal: #00786c;
+  color: var(--ink);
+  border-block: 1px solid #cbd5e1;
+  background: white;
+  padding: 26px 0 34px;
+  margin: 22px auto 30px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.intelligence fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.intel-head,
+.intel-row,
+.intel-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.intel-head,
+.intel-row {
+  justify-content: space-between;
+}
+.intelligence h3 {
+  margin: 0;
+  font-size: 27px;
+  letter-spacing: -0.6px;
+}
+.intelligence h4 {
+  font-size: 22px;
+  letter-spacing: -0.45px;
+  margin: 26px 0 4px;
+}
+.intelligence p,
+.intelligence small,
+.intelligence time {
+  color: #4b5565;
+  margin: 0 0 16px;
+}
+.intelligence small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  margin: 0;
+}
+.intelligence time,
+.intel-row p {
+  margin: 0;
+}
+.intelligence button {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: none;
+  border: 1px solid #94a3b8;
+  border-radius: 5px;
+  padding: 9px 15px;
+  font: 600 14px/1.3 system-ui;
+  margin: 0;
+  min-height: 39px;
+}
+.intelligence button.primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: white;
+}
+.intelligence button:disabled {
+  opacity: 0.55;
+}
+.intelligence button:hover:not(:disabled) {
+  filter: brightness(0.93);
+  transform: none;
+}
+.intelligence nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 1px solid #94a3b8;
+  margin: 16px 0;
+}
+.intelligence nav button,
+.intelligence .intel-head button {
+  border-radius: 0;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.intelligence nav button[aria-pressed="true"] {
+  color: var(--teal);
+  border-color: var(--teal);
+  font-weight: 700;
+}
+.intelligence .intel-head button {
+  color: var(--teal);
+  font-weight: 700;
+  padding: 0;
+}
+.intelligence form label {
+  display: grid;
+  grid-template-columns: 135px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.intelligence form input,
+.intelligence form select {
+  font: 400 15px system-ui;
+  border: 1px solid #a8b4c2;
+  border-radius: 5px;
+  background: white;
+  width: 100%;
+  padding: 9px 12px;
+}
+.intelligence form input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--teal);
+}
+.intelligence hr {
+  border: 0;
+  border-top: 1px solid #b8c3d0;
+  margin: 29px 0 0;
+}
+.intel-row {
+  border-bottom: 1px solid #cbd5e1;
+  padding: 13px 0;
+}
+.intel-row > div:first-child {
+  flex: 1;
+  min-width: 140px;
+}
+.intel-row form {
+  width: 100%;
+}
+.intelligence .intel-actions {
+  margin: 18px 0 0;
+}
+.intelligence [role="status"],
+.history-panel {
+  padding: 14px;
+  margin: 15px 0;
+  background: #f2faf8;
+  color: #144c48;
+  border-left: 3px solid #00786c;
+}
+.intelligence summary,
+.history-panel summary {
+  cursor: pointer;
+  color: #00685e;
+  font-weight: 600;
+}
+.intelligence [role="alert"] {
+  color: #9f2525;
+}
+.intel-table {
+  overflow: auto;
+}
+.intelligence table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.intelligence td,
+.intelligence th {
+  padding: 10px 8px;
+  border-bottom: 1px solid #cbd5e1;
+  white-space: nowrap;
+}
+.intelligence :focus-visible {
+  outline: 3px solid #00796c;
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  .intelligence form label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .intelligence h3 {
+    font-size: 21px;
+  }
+  .intelligence nav button {
+    font-size: 14px;
+    padding: 10px 8px;
+  }
+  .intelligence h4 {
+    font-size: 19px;
+  }
+  .intelligence .intel-head {
+    gap: 6px;
+  }
+  .intelligence button {
+    padding: 9px 11px;
+  }
+  .intelligence .intel-actions {
+    gap: 8px;
+  }
+  .intelligence {
+    max-width: 100%;
+  }
+}
+/* Keep the public question form’s surface and mobile button widths out of this view. */
+.personal-workspace .intelligence form {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  margin: 18px 0 0;
+  padding: 0;
+}
+.personal-workspace .intelligence button {
+  margin: 0;
+  min-width: 0;
+  width: auto;
+  min-height: 40px;
+  font-size: 15px;
+}
+.intelligence .intel-row:first-of-type,
+.intelligence h4 + .intel-row {
+  border-top: 1px solid #cbd5e1;
+  margin-top: 14px;
+}
+.intelligence .intel-head h3,
+.intelligence h4 {
+  line-height: 1.3;
+}
+.intelligence nav {
+  display: flex;
+  flex-direction: row;
+}
+.intelligence form label {
+  margin: 14px 0;
+}
+.intelligence .intel-row summary {
+  font-size: 14px;
+}
+@media (max-width: 650px) {
+  .personal-workspace .intelligence button {
+    font-size: 14px;
+  }
+  .personal-workspace .intelligence nav button {
+    flex: 1 0 auto;
+  }
+  .personal-workspace .intelligence form input {
+    font-size: 16px;
+  }
+  .personal-workspace .intelligence .intel-head h3 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 440px) {
+  .personal-workspace .intelligence nav button {
+    flex: 1 0 31%;
+  }
+  .intelligence .intel-row time {
+    font-size: 13px;
+  }
+}

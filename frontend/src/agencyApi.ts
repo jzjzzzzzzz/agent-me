@@ -11,7 +11,7 @@ export type Invocation = {
   tool: ToolName; arguments: TaskArgs | CompleteArgs | NoteArgs; idempotency_key: string;
   sensitivity: Sensitivity; source_ids: string[]; intent: "recommend" | "act";
 };
-export type TaskArgs = { title: string; description: string; due_at: string | null; project_id: string | null };
+export type TaskArgs = { priority?: "high" | "normal" | "low"; depends_on?: string[]; title: string; description: string; due_at: string | null; project_id: string | null };
 export type CompleteArgs = { task_id: string; expected_revision: number };
 export type NoteArgs = { title: string; content: string; project_id: string | null };
 export type PermissionInput = { enabled: boolean; labels: Sensitivity[]; entity_ids: string[] | null };
@@ -54,13 +54,16 @@ const ids = (v: unknown, max = Infinity): v is string[] => Array.isArray(v) && v
 const versions = (v: unknown): v is Record<string, number> => object(v) && Object.entries(v).every(([id, version]) => id.length > 0 && rev(version));
 const hash = (v: unknown): v is string => string(v) && /^[a-f0-9]{64}$/.test(v);
 const keys = (v: ObjectValue, names: string[]) => Object.keys(v).length === names.length && names.every(name => Object.hasOwn(v, name));
-const taskArgs = (v: unknown): v is TaskArgs => object(v) && bounded(v.title, 160) && bounded(v.description, 2000, true) && optional(v.due_at, date) && optional(v.project_id, nonempty);
+const taskArgs = (v: unknown): v is TaskArgs => object(v) &&
+  (!Object.hasOwn(v,"priority") || enumValue(v.priority,["high","normal","low"])) &&
+  (!Object.hasOwn(v,"depends_on") || ids(v.depends_on,8)) && bounded(v.title, 160) && bounded(v.description, 2000, true) && optional(v.due_at, date) && optional(v.project_id, nonempty);
 const noteArgs = (v: unknown): v is NoteArgs => object(v) && bounded(v.title, 160) && bounded(v.content, 8000) && optional(v.project_id, nonempty);
 const completeArgs = (v: unknown): v is CompleteArgs => object(v) && nonempty(v.task_id) && rev(v.expected_revision);
 export const isInvocation = (v: unknown): v is Invocation => object(v) &&
   enumValue(v.tool, toolNames) && nonempty(v.idempotency_key) && [...v.idempotency_key].length <= 100 && label(v.sensitivity) && ids(v.source_ids, 20) &&
   enumValue(v.intent, ["recommend", "act"]) && object(v.arguments) && (
-    v.tool === "tasks.create" && taskArgs(v.arguments) && keys(v.arguments, ["title", "description", "due_at", "project_id"]) ||
+    v.tool === "tasks.create" && taskArgs(v.arguments) && keys(v.arguments, ["title", "description", "due_at", "project_id",
+      ...("priority" in v.arguments ? ["priority"] : []), ...("depends_on" in v.arguments ? ["depends_on"] : [])]) ||
     v.tool === "tasks.complete" && completeArgs(v.arguments) && keys(v.arguments, ["task_id", "expected_revision"]) ||
     v.tool === "notes.create" && noteArgs(v.arguments) && keys(v.arguments, ["title", "content", "project_id"])
   );

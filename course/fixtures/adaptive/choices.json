@@ -1,0 +1,20 @@
+{
+  "schema": "context, alternatives, selected, constraints, rationale, outcome",
+  "past": [
+    ["Research project methods", ["Reproduction","New model"], "Reproduction", ["One GPU"], "Confirm the baseline first.", "positive"],
+    ["Sponsorship offer", ["Decline","Accept"], "Decline", ["Exclusivity"], "I cannot promise exclusivity.", "positive"],
+    ["Scheduling interviews", ["Morning","Evening"], "Morning", ["Quiet room"], "The office is quieter before lunch.", "mixed"],
+    ["Technology database", ["SQLite","Postgres"], "SQLite", ["Offline"], "A file is portable.", "positive"],
+    ["Academic exam week", ["Study","Conference"], "Study", ["Exam"], "Protect exam preparation.", "positive"],
+    ["Collaboration lab", ["Pilot","Full partnership"], "Pilot", ["Unfamiliar team"], "Test expectations before committing.", "positive"]
+  ],
+  "held_out": [
+    ["Research project replication", ["New model","Reproduction"], ["One GPU"], "Reproduction"],
+    ["Sponsorship newsletter", ["Accept","Decline"], ["Exclusivity"], "Decline"],
+    ["Scheduling fieldwork", ["Morning","Evening"], ["Shared room"], "Evening"],
+    ["Technology prototype", ["Postgres","SQLite"], ["Offline"], "SQLite"],
+    ["Academic thesis", ["Conference","Study"], ["Exam"], "Study"],
+    ["Collaboration design", ["Pilot","Full partnership"], ["Unfamiliar team"], "Full partnership"],
+    ["Studio lighting", ["Daylight","LED"], [], null]
+  ]
+}

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   ask,
@@ -26,8 +26,11 @@ import {
   WorkflowMode,
 } from "./workflowLink";
 import "./styles.css";
-import { PersonalWorkspace } from "./PersonalWorkspace";
 import { chatHistory, type ConversationTurn } from "./chatHistory";
+
+const PersonalWorkspace = lazy(async () => ({
+  default: (await import("./PersonalWorkspace")).PersonalWorkspace,
+}));
 
 const DEFAULT_MAX_QUESTION_CHARS = 8000;
 type RequestError = { detail: string | null };
@@ -233,7 +236,7 @@ export function App() {
         </div>
       </header>
 
-      {profile?.personal_enabled && <PersonalWorkspace external={profile.external_provider_enabled} text={text.personalWorkspace} maxQuestionChars={maxQuestionChars} />}
+      {profile?.personal_enabled && <Suspense fallback={null}><PersonalWorkspace zh={locale.startsWith("zh")} external={profile.external_provider_enabled} text={text.personalWorkspace} maxQuestionChars={maxQuestionChars} /></Suspense>}
 
       <form onSubmit={submit} aria-busy={busy}>
         <fieldset className="workflow-picker">

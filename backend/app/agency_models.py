@@ -10,6 +10,10 @@ DataLabel = Literal["public", "private", "sensitive"]
 
 
 class TaskCreateArgs(BaseModel):
+    priority: Literal["low", "normal", "high"] = Field("normal", exclude_if=lambda v: v == "normal")
+    depends_on: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(
+        default_factory=list, max_length=8, exclude_if=lambda v: not v
+    )
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=160)
     description: str = Field(default="", max_length=2000)

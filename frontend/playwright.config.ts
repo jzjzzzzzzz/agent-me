@@ -12,7 +12,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL: `http://127.0.0.1:${port}`, browserName: "chromium", locale: "en-US",
+  use: { baseURL: `http://127.0.0.1:${port}`, browserName: "chromium", ...(process.env.AGENT_ME_E2E_CHROME === "1" ? {channel:"chrome"} : {}), locale: "en-US",
     headless: true, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1280, height: 900 } } },

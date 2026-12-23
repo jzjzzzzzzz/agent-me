@@ -429,7 +429,12 @@ class PersonalRetriever:
         from .audit import AuditLog
 
         try:
-            result = self._retrieve(request)
+            if request.history is not None:
+                from .adaptive import adaptive_retrieve
+
+                result = adaptive_retrieve(self, request)
+            else:
+                result = self._retrieve(request)
         except Exception:
             AuditLog(self.store).record("retrieval.retrieve", "failed")
             raise
