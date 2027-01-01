@@ -79,6 +79,20 @@ def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="agent-me", description=__doc__)
     root.add_argument("--data-dir", default="private", help="Owner's local workspace directory")
     commands = root.add_subparsers(dest="command", required=True)
+    twin = commands.add_parser("twin", help="Inspect a local evidence packet or choice examples")
+    twin.add_argument("--project-id")
+    twin.add_argument("--as-of")
+    twin.add_argument("--known-at")
+    twin.add_argument("--compare-at")
+    twin.add_argument("--language", choices=["en", "zh"], default="en")
+    twin.add_argument("--budget", type=int, default=1400)
+    intent = twin.add_mutually_exclusive_group()
+    intent.add_argument("--question", default="")
+    intent.add_argument(
+        "--examples-for",
+        metavar="EXACT_TOPIC",
+        help="Preview private alignment examples for one topic",
+    )
     memory = commands.add_parser("memory").add_subparsers(dest="action", required=True)
     listing = memory.add_parser("list")
     listing.add_argument("--include-superseded", action="store_true")
@@ -128,7 +142,7 @@ def parser() -> argparse.ArgumentParser:
     ingest = commands.add_parser("ingest")
     ingest.add_argument("source_id")
     ingest.add_argument("file", type=Path)
-    ingest.add_argument("--mode", default="fields", choices=("fields", "notes"))
+    ingest.add_argument("--mode", default="fields", choices=("fields", "notes", "journal"))
     ingest.add_argument("--expected-source-revision", type=int)
     for name in ("valid-from", "valid-until", "occurred-at"):
         ingest.add_argument(f"--{name}")
@@ -693,6 +707,21 @@ def _execute(args):
         if not args.yes:
             raise MemoryInputError("Applying retention requires --yes after reviewing the plan")
         return manager.apply(args.id)
+    if args.command == "twin":
+        from .twin_atlas import AtlasRequest, build, examples
+
+        request = AtlasRequest(
+            question=args.question,
+            project_id=args.project_id,
+            language=args.language,
+            budget=args.budget,
+            as_of=args.as_of,
+            known_at=args.known_at,
+            compare_at=args.compare_at,
+        )
+        if args.examples_for is not None:
+            return examples(store, request, args.examples_for)
+        return build(store, request).model_dump(mode="json")
     if args.command == "select":
         return store.select(
             TemporalQuery(

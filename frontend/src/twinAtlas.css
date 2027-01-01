@@ -1,0 +1,48 @@
+.twin-atlas {
+  --atlas-ink: #123d3a;
+  --atlas-muted: #486560;
+  margin-block: 20px;
+  border-radius: 18px;
+  border: 1px solid #c6dad6;
+  background: #f5faf8;
+  color: #193933;
+  overflow-wrap: anywhere;
+}
+.atlas-banner {
+  padding: clamp(16px, 4vw, 30px);
+  background: linear-gradient(114deg, #103836, #18564e);
+  color: #fff;
+  border-radius: 17px 17px 0 0;
+}
+.atlas-banner > span { font: 600 11px ui-monospace, monospace; letter-spacing: 1.6px; color: #a9e2d4; }
+.atlas-banner h3 { margin: 12px 0; font: 600 clamp(22px, 4vw, 32px)/1.3 Georgia, serif; }
+.atlas-banner p { margin: 0; color: #ddf3ed; }
+.atlas-banner dl, .atlas-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.atlas-banner dl { grid-template-columns: repeat(4,minmax(0,1fr)); margin: 22px 0 0; }
+.atlas-banner dl div { border-top: 1px solid #78a39c; padding-top: 10px; }
+.atlas-banner dt { color: #ddf3ed; font-size: 13px; }
+.atlas-banner dd { margin: 4px 0 0; font-size: 23px; font-weight: 600; }
+.twin-atlas fieldset { border: none; min-inline-size: 0; margin: 0; padding: clamp(10px, 3vw, 24px); }
+.twin-atlas form { background: transparent; box-shadow: none; padding: 0; border: 0; margin: 0 0 15px; }
+.twin-atlas article { border: 1px solid #d4e4df; border-radius: 12px; padding: 15px; background: #fff; margin-bottom: 10px; }
+.twin-atlas h4 { margin: 22px 0 12px; font-size: 17px; }
+.twin-atlas h5 { margin: 0 0 10px; font-size: 18px; }
+.twin-atlas p { font-size: 14px; line-height: 1.65; margin: 6px 0; white-space: pre-wrap; }
+.twin-atlas details { margin: 10px 0; }
+.twin-atlas summary { color: #196459; cursor: pointer; font-size: 14px; font-weight: 650; }
+.twin-atlas .atlas-answer { border-left: 3px solid #198275; padding: 8px 14px; font-size: 16px; }
+.twin-atlas button { background: var(--atlas-ink); height: auto; padding: 10px 14px; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.twin-atlas button[type="button"] { background: #e1f1ec; color: var(--atlas-ink); }
+.twin-atlas button:hover { outline: 2px solid #3b8376; }
+.twin-atlas :focus-visible { outline: 3px solid #1a766b; outline-offset: 2px; }
+.twin-atlas blockquote { margin: 12px 0; padding: 10px 14px; background: #f5faf8; border-left: 2px solid #71bfae; }
+.twin-atlas code, .twin-atlas small { color: var(--atlas-muted); font-size: 12px; }
+.atlas-votes > div { display: grid; grid-template-columns: 30% 1fr auto; align-items: center; gap: 12px; margin: 8px 0; font-size: 14px; }
+.atlas-votes meter { width: 100%; min-width: 0; }
+.atlas-pair > :only-child { grid-column: 1 / -1; }
+@media (max-width: 650px) {
+  .atlas-banner dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .atlas-pair { grid-template-columns: minmax(0,1fr); }
+  .twin-atlas article { padding: 12px; }
+  .personal-workspace .twin-atlas button { margin: 5px 0; }
+}

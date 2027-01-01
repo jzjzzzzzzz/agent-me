@@ -1,14 +1,27 @@
 """Additional private owner routes; public deployment has no access."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
-from . import decisions, planning, proactive, reflection
+from . import decisions, planning, proactive, reflection, twin_atlas
+from .config import Settings
 from .memory import Store
 from .memory_models import MemoryMutation, MemoryRecord
-from .personal import store
+from .personal import authorize, store
 from .registry import REGISTRY
 
 router = APIRouter(prefix="/api/v1/personal", tags=["adaptive workspace"])
+
+
+@router.post("/twin", response_model=twin_atlas.Atlas)
+def read_twin(
+    payload: twin_atlas.AtlasRequest,
+    db: Store = Depends(store),
+    config: Settings = Depends(authorize),
+):
+    """Preview the twin locally without saving a prompt or asking a remote model."""
+    if len(payload.question) > config.max_question_chars:
+        raise HTTPException(413, "Question exceeds configured limit")
+    return twin_atlas.build(db, payload)
 
 
 @router.post("/decisions", response_model=MemoryRecord)

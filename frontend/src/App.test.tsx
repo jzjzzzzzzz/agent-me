@@ -308,7 +308,7 @@ it("sets useful localized metadata before the profile is available", () => {
 
   expect(document.documentElement.lang).toBe("en");
   expect(document.title).toBe(
-    "OPEN-SOURCE AI AGENT TWIN | Distill yourself into an AI Agent Twin.",
+    "OPEN-SOURCE AI AGENT TWIN | Build a twin that learns from your decisions.",
   );
   expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
     "content",
@@ -348,13 +348,13 @@ it("switches locale, translates the interface, and remembers the choice", async 
 
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Language" }), "zh-CN");
 
-  expect(screen.getByRole("heading", { name: "检查可审计的 RAG 工作流。" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "让 AI 从你的经历和选择中认识你。" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "提问" })).toBeDisabled();
   expect(document.documentElement.lang).toBe("zh-CN");
-  expect(document.title).toContain("检查可审计的 RAG 工作流。");
+  expect(document.title).toContain("让 AI 从你的经历和选择中认识你。");
   expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
     "content",
-    expect.stringContaining("类型化交接"),
+    expect.stringContaining("决策理由"),
   );
   expect(window.localStorage.getItem("agent-me-locale")).toBe("zh-CN");
 });

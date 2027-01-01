@@ -105,7 +105,14 @@ def extract(content: str, source: dict, mode: str, temporal=None) -> list[Candid
         if len(candidates) > MAX_CANDIDATES:
             raise MemoryInputError("Document exceeds the candidate limit")
 
-    if mode == "fields":
+    if mode == "journal":
+        from .twin_journal import rows
+
+        for item in rows(content, source, temporal):
+            candidates.append(Candidate(*item))
+            if len(candidates) > MAX_CANDIDATES:
+                raise MemoryInputError("Document exceeds the candidate limit")
+    elif mode == "fields":
         offset = 0
         for line in content.splitlines(keepends=True):
             stripped = line.strip()

@@ -6,7 +6,7 @@ import hashlib
 import json
 import sqlite3
 import unicodedata
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -851,11 +851,14 @@ class Store:
         *,
         chat_scope: bool = False,
         adaptive_kinds: tuple[str, ...] | None = None,
+        snapshot: sqlite3.Connection | None = None,
     ):
         now = datetime.now(UTC)
         as_of, known_at = utc(query.as_of) or now, utc(query.known_at) or now
-        with self.connect() as db:
-            db.execute("BEGIN")
+        # Two views of one atlas must see the same owner, revocations and revisions.
+        with self.connect() if snapshot is None else nullcontext(snapshot) as db:
+            if snapshot is None:
+                db.execute("BEGIN")
             sql = "SELECT * FROM entries"
             denied = set()
             if adaptive_kinds is not None:

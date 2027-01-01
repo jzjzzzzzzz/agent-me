@@ -52,7 +52,7 @@ export type IdentityDeletePreview = {
 };
 export type IngestionRun = {
   id: string; source_id: string; source_revision: number; document_hash: string;
-  extractor: string; mode: "fields" | "notes"; status: "completed" | "failed";
+  extractor: string; mode: "fields" | "notes" | "journal"; status: "completed" | "failed";
   attempts: number; created_at: string; updated_at: string; replayed: boolean;
   error_code: "extraction_invalid" | "storage_failed" | null;
   items: { index: number; outcome: "created" | "duplicate" | "known" | "forgotten";
@@ -151,7 +151,7 @@ const isContext: Guard<IdentityContext> = (value): value is IdentityContext => o
 const isRun: Guard<IngestionRun> = (value): value is IngestionRun => object(value) &&
   ["id", "source_id", "extractor"].every(key => text(value[key])) && revision(value.source_revision) &&
   string(value.document_hash) && /^[0-9a-f]{64}$/.test(value.document_hash) &&
-  oneOf("fields", "notes")(value.mode) && oneOf("completed", "failed")(value.status) && revision(value.attempts) &&
+  oneOf("fields", "notes", "journal")(value.mode) && oneOf("completed", "failed")(value.status) && revision(value.attempts) &&
   date(value.created_at) && date(value.updated_at) && typeof value.replayed === "boolean" &&
   nullable(oneOf("extraction_invalid", "storage_failed"))(value.error_code) &&
   Array.isArray(value.items) && value.items.every(item => object(item) && integer(item.index) &&
@@ -446,7 +446,7 @@ export function createPersonalClient(token: string, signal: AbortSignal) {
     register: (body: Pick<LearningSource, "kind" | "name" | "sensitivity" | "entity_id">) => request("/learning/sources", isSource, body),
     reviewSource: (source: LearningSource) => request(`/learning/sources/${idPath(source.id)}/review`, isSource,
       { approved: !source.approved, expected_revision: source.revision }),
-    ingest: (source: LearningSource, content: string, mode: "fields" | "notes") => request(`/learning/sources/${idPath(source.id)}/ingest`, isRun,
+    ingest: (source: LearningSource, content: string, mode: "fields" | "notes" | "journal") => request(`/learning/sources/${idPath(source.id)}/ingest`, isRun,
       { content, mode, expected_source_revision: source.revision }),
     async semanticReview(source: LearningSource) {
       const value = await request(`/learning/sources/${idPath(source.id)}/semantic-review`, isSemanticReview);

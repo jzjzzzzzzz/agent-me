@@ -2,159 +2,95 @@
 
 # Agent-Me
 
-### 把自己蒸馏成一个 AI Agent Twin。
+### 从你的经历和选择中学习的个人 AI 分身
 
-把你的知识、记忆、项目、偏好、经历和决策交给它。Agent-Me 会把这些信息组织成一个持续学习你如何思考和工作的 AI Agent Twin。
+把日记、项目和做决定时的理由整理成一份会更新的个人记忆。你可以问它以前为什么这样选，看看哪些条件改变了答案，也可以纠正它对你的认识。
 
-它不只是一个“知道你的资料”的 chatbot，而是一个用来构建第二个数字版本的开源、可检查架构。
+**本地优先 · MIT 开源 · 无需模型密钥**
 
-**一个正在学习成为我的 AI Agent。**
-
-[快速开始](#快速开始) · [Roadmap](../../ROADMAP.md) · [架构说明](../ARCHITECTURE.md) · [参与贡献](../../CONTRIBUTING.md)
+[快速开始](#快速开始) · [导入日记](#用自己的资料建立分身) · [算法与接口](../TWIN_ATLAS.md) · [技术路线](../../ROADMAP.md)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md)
 
 </div>
 
-> 本文是项目概览的简体中文翻译。完整技术规范以[英文 README](../../README.md)和 <code>docs/</code> 文档为准。
+## 换成这一次，我会怎么选？
 
-## Agent-Me 是什么？
+独立设计师林遥做过六次设计评审，三次见面，三次视频。单看次数，两种方式打成平手。翻开她的[设计日记](../examples/atlas.zh.md)，有个差别值得追问。
 
-普通 chatbot 往往只有 `prompt → answer`。Agent-Me 把个人 AI 看作一个系统：
+> **你**：设计评审怎么选？<br>
+> **Agent-Me**：这次团队在同一座城市，还是分散在异地？<br>
+> **你**：同城。<br>
+> **Agent-Me**：同城的四次评审里，你有三次选了当面。
 
-```text
-个人知识 → 可审查的记忆 → 检索 → 规划 → 证据 → 批判 → 验证 → 回答
-```
+打开「依据与例外」，还能看到剩下那一次：**大雪封路，改用摄像头看成品。** 如果一开始就问「设计评审，那如果团队是异地呢？」，系统能直接找到两次视频评审，不必再问团队在哪儿。
 
-当前仓库是一套可运行的 FastAPI + React 实现。它基于可版本管理的 Markdown 知识，在单进程中依次运行 Planner、Researcher、Critic、Writer，并可选增加 Verifier。类型化交接、检索证据、阻断决定、安全的公开轨迹和验证结果都可以检查；默认本地路径无需付费模型 API。
+![分身记忆页面，展示林遥的六次选择及团队地点对选择的影响](../assets/atlas-zh.png)
 
-长期目标不只是“回答关于我的问题”，而是逐步表示：我知道什么、做过什么、偏好什么、如何做决定、这些认识由什么证据支撑，以及系统应当对它们有多大把握。
-
-> 大多数 AI 助手只展示 `prompt → answer`。<br>
-> Agent-Me 展示两者之间的系统。
-
-**如果一个 AI 将要代表你，你就应该能够检查它为什么替你这样说。**
-
-## 为什么选择 AI Twin？
-
-许多 personal chatbot 本质上只是 prompt、向量数据库和聊天界面的组合。记住一个人的事实并不难；可靠地表示一个人则困难得多。后者还需要身份与记忆模型、来源追踪、时间更新、不确定性、推理、验证和用户控制。
-
-Agent-Me 不声称今天已经解决所有问题。它提供的是一个具体、可运行、可测试的起点。公开仓库只提供虚构示例，真实档案与记忆放在独立私有工作区。
-
-## Agent-Me 不是什么？
-
-Agent-Me 不是冒充你的 prompt、角色聊天机器人、声音克隆、静态向量数据库、黑箱 autonomous agent，也不是通用 multi-agent framework。它是一个用于构建持久、可检查的个人 AI 表示的实验性架构。
-
-当前实现仍是一个有意保持边界清晰的早期阶段：它没有持久化对话记忆或知识图谱，也不保证事实正确。这里的 “Agent” 是具有显式协议的角色阶段，由 orchestrator 在单进程中顺序执行；Verifier 检查引用路径和输出不变量，不证明语义或事实真实性。
-
-## 通过重建 Agent-Me 学习
-
-仓库还包含中英双语工程课程，从检索和证据一直讲到多 Agent 编排与验证。课程是围绕工作系统提供的教育层，不是 Agent-Me 的产品定义。
-
-**实际系统：**直接运行、检查和扩展。
-
-**课程：**逐步重建架构，理解每个组件为何存在。
-
-- [简体中文课程](../../course/translations/zh-CN/README.md)
-- [English curriculum](../../course/README.md)
-- [评分标准](../../course/translations/zh-CN/RUBRIC.md) · [词汇表](../../course/translations/zh-CN/GLOSSARY.md)
-
-课程包括角色拆分、类型化交接、Critic 门禁、安全轨迹、确定性评估、故障注入、扩展第五个角色和生产架构边界。
-
-## 核心能力
-
-| 能力 | 实现 |
-| --- | --- |
-| 知识来源 | 可审查、可版本管理的 Markdown 文件 |
-| 检索 | 确定性的本地检索与来源片段 |
-| 生成 | 可选 OpenAI 兼容模型服务 |
-| 协作 | 本地 planner → researcher → critic → writer → 可选 verifier 工作流 |
-| 后端 | FastAPI、严格请求模型和输入限制 |
-| 前端 | React、安全纯文本渲染、响应式布局 |
-| 国际化 | 自动识别地区，支持 9 种界面语言 |
-| 工程化 | Docker Compose、CI、测试、Lint、类型检查 |
-| 运维 | 健康检查与就绪检查接口 |
+林遥是虚构人物。上面是对实际操作的简写，展示的是历史记录和条件统计，不是对真人决策的准确率承诺。
 
 ## 快速开始
 
-需要安装 Docker 与 Compose 插件。
+### 先跑一个临时分身
 
-~~~bash
+准备 Git、Python 3.11+ 和 [uv](https://docs.astral.sh/uv/) 0.11 或 0.12。网页另需 Node.js 22.12+ 和 npm。
+
+```bash
 git clone https://github.com/jzjzzzzzzz/agent-me.git
 cd agent-me
-cp .env.example .env
-docker compose up --build
-~~~
+UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra dev
+.venv/bin/python scripts/twin_demo.py --lang zh
+```
 
-打开：
+想亲自切换条件、查看原文，继续运行：
 
-- 网页：<http://localhost:5173>
-- API 文档：<http://localhost:8000/docs>
-- 健康检查：<http://localhost:8000/health>
-- 就绪检查：<http://localhost:8000/ready>
+```bash
+(cd frontend && npm ci && npm run build)
+.venv/bin/python scripts/twin_demo.py --lang zh --web
+```
 
-默认启用本地抽取模式，首次运行不需要任何 API Key。
+打开 [127.0.0.1:8765](http://127.0.0.1:8765)，切换到简体中文，用终端打印的临时密钥解锁，点击 **我的分身**。示例会在临时工作区放入 12 条虚构记录，按 Ctrl+C 结束并清理。Windows 下将 Python 路径换成 `.venv\Scripts\python.exe`。
 
-## 自定义你的 Agent
+### 用自己的资料建立分身
 
-1. 将 <code>knowledge/example-profile.md</code> 替换为你有权使用的 Markdown 内容。
-2. 在本地 <code>.env</code> 中修改 <code>APP_NAME</code> 与 <code>APP_DESCRIPTION</code>。
-3. 保留本地抽取模式，或者配置 OpenAI 兼容服务。
-4. 发布前检查回答引用的来源并调整知识内容。
-5. 生产密钥必须保存在托管平台的 Secret Manager 中，不能提交到 Git。
+1. **建立私有工作区。** 按[部署指南](../PERSONAL.md)初始化。公开知识库 `knowledge/` 只应放允许公开的资料。
+2. **导入经历。** 在审核工作台登记来源并授权，选择「时间日记」，导入 Markdown。也可以在档案中新增记忆，或从私有聊天摘取一句自己的话。
+3. **逐条确认。** 核对原文、对象、时间和冲突。未确认的候选不会参与分身判断。
+4. **查看依据。** 关闭审核工作台，启用记忆后打开「我的分身」。输入「我做什么工作？」、项目标签或反复出现的决策主题。
+5. **让分身跟上变化。** 填写这次实际选择和理由，确认后再打开分身。你可以看见一个旧规律何时不再成立。
 
-~~~dotenv
-LLM_BASE_URL=https://provider.example/v1
-LLM_API_KEY=replace-with-a-secret
-LLM_MODEL=replace-with-a-model-id
-~~~
+```text
+## 2025-01-08T14:00+08:00
+- 事实 identity.role: 独立设计师
+- 偏好 response.style: 先给结论，再列一个反例。
+- 经历: 在社区工坊做了第一版纸样。 #萤火
+- 选择: 设计评审 | 当面,视频 | 团队=同城 | 当面 | 需要在同一束光下比较釉色。
+```
 
-## 国际化
+[中文日记样例](../examples/atlas.zh.md) · [英文日记样例](../examples/atlas.en.md) · [字段、时间范围和导入规则](../TWIN_ATLAS.md#use-your-own-journal)
 
-界面支持 English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch 和 Português (Brasil)。首次访问会按照浏览器地区选择语言，用户也可以手动切换；选择结果只保存在浏览器本地。未知语言统一回退到英文。
+## 分身怎样学习
 
-贡献新语言前请阅读[本地化指南](../LOCALIZATION.md)。
+| 能力 | 做法 |
+| --- | --- |
+| 核心画像 | 从已确认记录组织身份、目标、项目和偏好。同一字段有不同说法时，展示分歧，不替你选。 |
+| 经历记忆 | 保留发生时间、原文位置和修订版本。直接命中的记录和仅因标签相连的线索分开展示。 |
+| 时间推理 | 区分「那时什么是真的」与「系统是什么时候知道的」。固定同一个有效时间，对比两次审核时看到的档案。 |
+| 主动澄清 | 只比较主题和备选项一致的历史选择。要求不同条件下的首选确实不同，而且去掉一票仍能领先。 |
+| 反馈回放 | 用每次决定前已经审核、至今仍保留的版本回测。分别列出追问次数、纠正数和改错数。 |
+| 面向开发者 | 本地 API 提供带版本引用的上下文。命令行可按指定主题预览监督学习样本，不上传数据、不自动训练权重。 |
 
-## 愿景
+目前的持续学习依靠**可修改的记忆和重新计算的选择规律**。它不会把一次预测写成你的立场，不会自动克隆声音或代你发消息。自然问法有支持范围；自由对话、跨场景迁移和长期泛化仍是研究问题。
 
-今天，Agent-Me 可以检索可审查的个人知识并在其上进行推理。长期目标是让 AI Twin 持续从一个人的知识、项目、对话、决定、偏好与经历中学习，同时保留来源、不确定性、隐私、可检查性和用户控制。
+## 架构与边界
 
-**目标不是创建一个说话像你的 chatbot。**
+- **本地工作区**：Python、FastAPI、SQLite、React、TypeScript。不需要额外部署向量数据库或图数据库。分身页不调用外部模型，也不把查询存成聊天。
+- **公开问答**：默认使用示例知识和本地检索，支持规划、检索、审查、写作和引用验证。[运行公共演示](../../README.md#quick-start)。
+- **隐私与控制**：普通私有聊天会保存历史。另行启用外部推理时，部分路径可按授权发送上下文。删除记忆不等于删除独立导出和聊天副本。参见[数据边界](../TRUST.md)、[外发控制](../DISCLOSURE.md)与[主人控制](../OWNER_CONTROL.md)。
+- **项目定位**：这是可运行的开源实验系统，不是自主执行授权，也不把虚构样例当成行业领先成绩。[评估方法](../V3_EVALUATION.md)。
 
-**目标是探索如何构建一个能越来越充分地结合你的上下文进行思考的数字化表示。**
+## 深入了解
 
-项目将沿着明确、可检查的层次推进：结构化身份与记忆、经过同意的持续学习、时间与冲突处理、带权限边界的工具调用，以及长期一致性评估。完整方向和可参与的工作流见 [AI Twin Roadmap](../../ROADMAP.md)。
+[分身算法与 API](../TWIN_ATLAS.md) · [系统架构](../ARCHITECTURE.md) · [交互式架构图](https://jzjzzzzzzz.github.io/agent-me/) · [从零重建 Agent-Me](../../LEARN.zh-CN.md) · [贡献指南](../../CONTRIBUTING.md) · [安全反馈](../../SECURITY.md)
 
-## 安全与隐私
-
-- 提示词和知识文件都必须被视为不可信输入。
-- 前端将内容渲染为纯文本，不会直接插入 HTML。
-- 本地抽取模式不会把问题或文档发送给模型服务。
-- 角色式多 Agent 模式完全在本地确定性运行，不会调用模型服务。
-- 模型服务模式会向你选择的服务商发送问题、近期对话和有限的检索上下文。
-- 本参考实现默认不持久化聊天内容，也不启用分析统计。
-- 不要在知识目录中放入密钥、私人通信、受监管数据或个人敏感信息。
-
-安全问题请按照 [SECURITY.md](../../SECURITY.md) 私下报告，不要发布到公开 Issue。
-
-## 文档与贡献
-
-- [API 参考](../API.md)
-- [架构说明](../ARCHITECTURE.md)
-- [信任、数据流与部署边界](../TRUST.md)
-- [多 Agent 工程课程](../../course/translations/zh-CN/README.md)
-- [部署指南](../DEPLOYMENT.md)
-- [本地化指南](../LOCALIZATION.md)
-- [贡献指南](../../CONTRIBUTING.md)
-
-欢迎参与构建可信、持续学习的 AI Twin。除代码外，memory schema、provenance、时间模型、隐私边界、evaluation case、威胁模型和文档同样是有价值的贡献。开始前请阅读 [Roadmap](../../ROADMAP.md) 和[贡献指南](../../CONTRIBUTING.md)。提交前请运行 <code>make lint</code>、<code>make test</code>、<code>make evaluate</code> 和 <code>make build</code>。
-
-## 相关项目与许可
-
-需要由授权人员通过共享队列回答、同时兼容 OpenAI 协议的接口？请查看 [Human API](https://github.com/jzjzzzzzzz/human-api)。
-
-本项目采用 [MIT License](../../LICENSE)。
-
-## 私有 AI 分身
-
-支持本地档案、持久化聊天、候选记忆确认与管理。参见[中英文使用指南](../PERSONAL.md)。
+本轮设计参考了 Second Me、Letta、Mem0 和 Graphiti。[对应实现和设计取舍](../TWIN_ATLAS.md#design-references)均可查阅。Agent-Me 自身采用 [MIT 许可证](../../LICENSE)。
