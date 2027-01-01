@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, Field, field_validator
 
 from .chat_recall import canonical_key, field_alias, field_for_question, in_scope
 from .decisions import PREFIX
-from .episode_turns import Bookmark, Resolution, locate
+from .episode_turns import Bookmark, Resolution, locate, parked
 from .history import Contract
 from .hybrid import HybridIndex
 from .memory import MemoryInputError, Store
@@ -353,7 +353,7 @@ def build(store: Store, payload: AtlasRequest):
         disputed=[group[:4] for group in list(disputes.values())[:6]],
         total_disputes=len(disputes),
         answer=answer,
-        trail=result.trail if result else (),
+        trail=result.trail if result else parked(payload, events),
         resolution=result.resolution if result else None,
     )
 

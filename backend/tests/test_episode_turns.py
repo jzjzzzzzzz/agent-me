@@ -66,7 +66,10 @@ def test_ambiguity_and_stale_state_cannot_select(db):
     assert ask(db, "next 2024-02-29", a).answer.startswith("2024-02-29")
     assert ask(db, "latest #skating 2024-03-01").resolution.kind == "clarify"
     blank = ask(db, "what is my role?", a)
-    assert not blank.trail and not blank.resolution
+    assert blank.trail[0].parked and not blank.resolution
+    blocked = ask(db, "next", blank)
+    assert not blocked.archive and blocked.trail[0].parked
+    assert ask(db, "back to #skating", blocked).answer == a.answer
     assert ask(db, "next", a, calendar_zone="Asia/Taipei").resolution.kind == "stale"
     assert ask(db, "next", a, as_of="2024-02-01T01:00Z").resolution.kind == "stale"
     add(db, "2024-02-10T00:00Z", "new #skating")
@@ -149,3 +152,19 @@ async def test_wire_roundtrip(personal):
     assert (
         await client.post(url, headers=auth, json={**query, "trail": [{"text": "lie"}]})
     ).status_code == 422
+
+
+def test_projection_is_not_an_interruption(db):
+    a = ask(db, "#skating first")
+    projection = ask(db, "几月几号来着？", a)
+    assert projection.trail == a.trail and projection.resolution.kind == "entry"
+    assert ask(db, "下一条", projection).answer.startswith("2024-02-29")
+    b = ask(db, "#合唱 第一次", projection)
+    paused = ask(db, "Do I prefer Spanish?", b)
+    assert len(paused.trail) == 2 and all(t.parked for t in paused.trail)
+    assert not ask(db, "Next entry", paused).archive
+    assert ask(db, "说回合唱", paused).answer == b.answer
+    assert ask(db, "Back to #skating", paused).answer == a.answer
+    assert not ask(db, "", paused).trail
+    add(db, "2024-06-04T00:00Z", "new #skating")
+    assert not ask(db, "Back to #skating", paused).archive

@@ -17,7 +17,7 @@ type Rule = {
   replay: { considered: number; comparable: number; direct: number; conditional: number;
     questions: number; missing: number; fixed: number; harmed: number };
 };
-type Bookmark = { topic: string; path: string; version: string };
+type Bookmark = { parked?: boolean; topic: string; path: string; version: string };
 type Atlas = {
   trail?: Bookmark[];
   as_of: string; known_at: string; compare_at: string | null;
@@ -174,20 +174,21 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
       <fieldset disabled={busy}>
         <form onSubmit={search}>
           <label>{t("Find in my history", "从经历和选择里找")}
-            <input value={values.question} placeholder={current
+            <input value={values.question} placeholder={current && !current.parked
               ? t("What about the next one?", "那下一次呢？")
               : t("What is my role? / First #Firefly entry", "我做什么工作？ / #萤火 最早一次")}
               maxLength={500} onChange={e => setValues({...values, question:e.target.value})}/>
           </label>
           {current ? <div className="atlas-thread">
-            <small>{t("Following", "正在追问")} <strong>#{current.topic}</strong> · {timeZone}</small>
-            <div>{[
+            <small>{current.parked ? t("Choose a topic to resume", "请选择要继续的话题")
+              : <>{t("Following", "正在追问")} <strong>#{current.topic}</strong></>} · {timeZone}</small>
+            <div>{!current.parked && [
               t("Previous entry","上一条"), t("Next entry","下一条"),
               t("What weekday was that?","那天星期几？"),
               t("Days apart from the previous entry?","和上一次隔了几天？")
             ].map(question => <button type="button" key={question}
                 onClick={() => load({...values,question})}>{question}</button>)}
-              {view?.trail?.slice(1).map(mark => {
+              {view?.trail?.slice(current.parked ? 0 : 1).map(mark => {
                 const question = t("Back to #","说回 #") + mark.topic;
                 return <button key={mark.topic} type="button"
                   onClick={() => load({...values,question})}>{question}</button>;

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
 
 class Bookmark(Contract):
+    parked: bool = Field(False, strict=True)
     topic: str = Field(pattern=r"^[\w-]{2,40}$")
     path: str = Field(pattern=r"^memory/[\w-]{1,80}@[0-9]{1,12}$")
     version: str = Field(pattern="^[0-9a-f]{64}$")
@@ -147,6 +148,8 @@ def parse(q: str, today: date) -> Move:
     )
     resume = bool(
         re.search(
+            r"几号|哪一天|哪天|什么日期|日期是|几月几|"
+            r"\b(?:what date|which date|when was that|day of the month|the date of)\b|"
             r"回到|说回|回头|回去|刚才|刚刚|之前说|接着聊|上面提|那一?条呢|那天呢|那次呢|刚提到|聊的|"
             r"\b(?:back to|return to|revisit|resume|talking about|discussed|mentioned|"
             r"that (?:one|entry|day)|where we left off|back on)\b",
@@ -193,6 +196,31 @@ def zone(name: str):
         raise MemoryInputError("Unknown calendar zone; try UTC") from exc
 
 
+def series(rows, topic):
+    return sorted((r for r in rows if r.occurred and topic in r.tags), key=lambda r: r.occurred)
+
+
+def fingerprint(payload, items):
+    scope = [payload.project_id, payload.calendar_zone, str(payload.as_of), str(payload.known_at)]
+    return hashlib.sha256(json.dumps([scope, [r.path for r in items]]).encode()).hexdigest()
+
+
+def validated(payload, rows):
+    live = {}
+    for mark in payload.trail:
+        items = series(rows, mark.topic)
+        if mark.version == fingerprint(payload, items) and any(r.path == mark.path for r in items):
+            live[mark.topic] = mark
+    return live
+
+
+def parked(payload, rows):
+    """An aside cuts implicit reference; a named return is still possible."""
+    if not payload.question or payload.follow:
+        return ()
+    return tuple(m.model_copy(update={"parked": True}) for m in validated(payload, rows).values())
+
+
 def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
     """Join selectors by intersection; never break a temporal tie by storage order."""
     if not payload.question or payload.follow:
@@ -222,7 +250,10 @@ def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
         return None
     zh = payload.language == "zh"
 
-    live = {}
+    live = validated(payload, visible)
+
+    if payload.trail and payload.trail[0].topic not in live:
+        live = {t: m.model_copy(update={"parked": True}) for t, m in live.items()}
 
     def reject(kind="clarify"):
         messages = {
@@ -243,27 +274,16 @@ def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
         kept = tuple(live.values()) if kind != "stale" else ()
         return Result(Resolution(kind=kind), messages[kind][0 if zh else 1], [], kept)
 
-    if len(named) > 1 or "#" in text or move.ambiguous:
+    if len(named) > 1 or "#" in text:
+        live = {t: m.model_copy(update={"parked": True}) for t, m in live.items()}
+        return reject()
+    if move.ambiguous:
         return reject()
     topic = next(iter(named)) if named else payload.trail[0].topic
 
-    def series(t):
-        return sorted((r for r in visible if t in r.tags), key=lambda r: r.occurred)
-
-    def fingerprint(items):
-        scope = [
-            payload.project_id,
-            payload.calendar_zone,
-            str(payload.as_of),
-            str(payload.known_at),
-        ]
-        return hashlib.sha256(json.dumps([scope, [r.path for r in items]]).encode()).hexdigest()
-
-    for mark in payload.trail:
-        items = series(mark.topic)
-        if mark.version == fingerprint(items) and any(r.path == mark.path for r in items):
-            live[mark.topic] = mark
-    items = series(topic)
+    if not named and payload.trail[0].parked:
+        return reject("clarify" if topic in live else "stale")
+    items = series(visible, topic)
     if not items:
         return reject("stale")
     current = live.get(topic)
@@ -309,7 +329,7 @@ def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
         if any(j != i and r.occurred == items[i].occurred for j, r in enumerate(items)):
             return reject()
     anchor = items[idx]
-    position = Bookmark(topic=topic, path=anchor.path, version=fingerprint(items))
+    position = Bookmark(topic=topic, path=anchor.path, version=fingerprint(payload, items))
     trail = (position, *(m for t, m in live.items() if t != topic))[:4]
     label = days[idx].isoformat()
     if move.gap:
