@@ -24,8 +24,12 @@ async function setup(bookmarks=false) {
   vi.stubGlobal("fetch",vi.fn(async (url:string, init:RequestInit) => {
     const body=init.body ? JSON.parse(String(init.body)) : undefined;
     requests.push({url,body});
+    if (url.endsWith("/twin/calendar")) return new Response(JSON.stringify({
+      result:body.question.includes("2024") ? {start:"2024-01-31",amount:1,unit:"m",end:"2024-02-29"} : null
+    }));
     const result = bookmarks && body?.question ? {
       ...snapshot(false), patterns:[], answer:"A dated entry.",
+      resolution: body.manifold ? {learned:"weekday",displacement:-1} : null,
       trail:[{ topic:"sketch", path:"memory/1@2", version:"d".repeat(64) }]
     } : snapshot(!!body?.follow);
     return new Response(JSON.stringify(url.endsWith("/twin") ? result : []));
@@ -89,4 +93,28 @@ it("passes only the trail for the same snapshot and resets it on rewind", async 
   fireEvent.click(await area.findByRole("button",{name:"Clear thread"}));
   await area.findByText("Which day?");
   for (const call of requests.slice(-2)) expect(call.body).not.toHaveProperty("trail");
+});
+
+it("opts in per session, shows the predicted step and keeps the calculator outside the trail", async()=>{
+  const {requests,area}=await setup(true);
+  await area.findByText("Which day?");
+  const toggle=area.getByLabelText("Learned time reasoning · experimental");
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  fireEvent.change(area.getByLabelText("Find in my history"),{target:{value:"first #sketch"}});
+  fireEvent.click(area.getByRole("button",{name:"Refresh view"}));
+  await area.findByText(/relative position -1/);
+  expect(requests.at(-1)?.body).toHaveProperty("manifold",true);
+  fireEvent.click(area.getByText("Date calculator · no memory access"));
+  const input=area.getByLabelText("One date and one whole number");
+  fireEvent.change(input,{target:{value:"2024-01-31 plus 1 month"}});
+  fireEvent.click(area.getByRole("button",{name:"Calculate date"}));
+  await area.findByText("2024-02-29");
+  expect(requests.at(-1)?.body).toEqual({question:"2024-01-31 plus 1 month"});
+  fireEvent.change(input,{target:{value:"unknown"}});
+  expect(area.queryByText("2024-02-29")).toBeNull();
+  fireEvent.click(area.getByRole("button",{name:"Calculate date"}));
+  await area.findByText(/Could not determine/);
+  fireEvent.click(area.getByRole("button",{name:"Next entry"}));
+  await waitFor(()=>expect(requests.at(-1)?.body).toHaveProperty("trail"));
 });

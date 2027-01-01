@@ -1,0 +1,43 @@
+# Each frame expands to 4 different civil units. D = date, N = magnitude, U = unit.
+1	D过N个U是哪一天	What is the date N U after D?
+-1	D之前N个U是哪一天	What is the date N U before D?
+1	从D起算N个U以后	N U from D
+-1	从D往前推N个U	N U prior to D
+1	D的N个U之后是几号	If we go forward N U from D where do we land?
+-1	D的N个U之前是几号	If we go backward N U from D where do we land?
+1	假设今天是D，N个U后日期是什么	Assume today is D. What will the date be in N U?
+-1	假设今天是D，N个U前日期是什么	Assume today is D. What was the date N U ago?
+1	在D的基础上加上N个U	Add N U to D.
+-1	在D的基础上减去N个U	Subtract N U from D.
+1	将D推迟N个U	Postpone the date D by N U.
+-1	将D提前N个U	Move the date D earlier by N U.
+1	D加N个U	Calculate D plus N U.
+-1	D减N个U	Calculate D minus N U.
+1	如果从D开始，再经过N个U，日期为	Start at D, what day is it N U later?
+-1	如果从D开始，倒退N个U，日期为	Start at D, what day was it N U earlier?
+1	N个U后的D是什么日子	Which date follows D by N U?
+-1	N个U前的D是什么日子	Which date precedes D by N U?
+1	比D晚N个U的日期是什么	Find a date that is N U later than D.
+-1	比D早N个U的日期是什么	Find a date that is N U earlier than D.
+1	从D向后数N个U	Count forwards N U starting on D.
+-1	从D向前数N个U	Count back N U starting on D.
+1	日期D，未来N个U	The reference is D. Give the date N U in the future.
+-1	日期D，过去N个U	The reference is D. Give the date N U in the past.
+1	从D再往后推N个U是哪一天	D is the initial date. What is the date exactly N U afterwards?
+-1	从D再往前推N个U是什么时候	D is the initial date. What is the date exactly N U beforehand?
+1	到了D以后又过了N个U	D is the start and the interval lasts N U. When does it end?
+-1	距D还有N个U时是哪一天	D is the end of an interval of N U. When did it start?
+1	以D為準，N個U後的日期	What date will it be N U past D?
+-1	以D為準，N個U前的日期	What date would it have been N U before the deadline D?
+1	D再過N個U是幾號	Today is D. What is the date in N U?
+-1	D往回推N個U是幾號	Today is D. What was the date N U back?
+0	我在D写了N条日记	I wrote N notes on D.
+0	日期D的第N条记录	Entry number N on D.
+0	D项目开会N次吗	Did we meet N times on D?
+0	D是第N周吗	Is D in week N?
+0	D有N个人出席吗	Did N people attend on D?
+0	把D的日记转发给N位朋友	Forward the journal entry dated D to N people.
+0	从D出发，N小时后几点	What time is it N hours after D?
+0	D上个月N号开会	We met on D for N hours.
+0	D这一天花了N元	Was the price N on D?
+0	D有N场面试	Find the N appointments on D.

@@ -20,7 +20,7 @@ type Rule = {
 type Bookmark = { parked?: boolean; topic: string; path: string; version: string };
 type Atlas = {
   trail?: Bookmark[];
-  resolution?: { axis?: "earlier" | "later" | "resume" | "date" | "weekday"; margin?: number };
+  resolution?: { learned?: "entry" | "gap" | "weekday"; displacement?: number; axis?: "earlier" | "later" | "resume" | "date" | "weekday"; margin?: number };
   as_of: string; known_at: string; compare_at: string | null;
   core: Source[]; archive: Source[]; related: Source[];
   disputed: Source[][]; total_disputes: number;
@@ -119,6 +119,40 @@ function Pattern({ rule, zh, follow, record }: {
   </article>;
 }
 
+type Calculation = {start:string; end:string; amount:number; unit:"d"|"w"|"m"|"y"};
+function DateCalculator({zh,run,request}:Pick<Props,"zh"|"run"|"request">) {
+  const [question,setQuestion]=useState("");
+  const [result,setResult]=useState<Calculation | null>();
+  const units=zh ? {d:"天",w:"周",m:"个月",y:"年"}
+    : {d:"day",w:"week",m:"month",y:"year"};
+  return <details className="atlas-calculator">
+    <summary>{zh ? "算日期 · 不读取记忆" : "Date calculator · no memory access"}</summary>
+    <form onSubmit={event => {
+      event.preventDefault();
+      if (!question.trim()) return;
+      setResult(undefined);
+      void run(async () => {
+        const answer=await request("/twin/calendar",{question}) as {result:Calculation|null};
+        setResult(answer.result);
+      });
+    }}>
+      <label>{zh ? "一个日期和一个整数" : "One date and one whole number"}
+        <input maxLength={500} value={question}
+          onChange={e=>{setQuestion(e.target.value);setResult(undefined);}}
+          placeholder={zh ? "2024-01-31 加 1 个月" : "3 weeks after 2025-01-12"}/>
+      </label>
+      <button disabled={!question.trim()}>{zh ? "计算日期" : "Calculate date"}</button>
+    </form>
+    {result && <p role="status">
+      {result.start} {result.amount<0 ? "−" : "+"} {Math.abs(result.amount)} {units[result.unit]}{!zh && Math.abs(result.amount)!==1 && "s"} → <strong>{result.end}</strong>
+    </p>}
+    {result===null && <p role="status">{zh ? "无法确定运算。请用 YYYY-MM-DD，并写明加减的数量与单位。"
+      : "Could not determine the operation. Use YYYY-MM-DD, a count, a unit and a direction."}</p>}
+    <small>{zh ? "实验功能。请核对推断的加减方向和单位。结果不作为个人经历。"
+      : "Experimental. Check the inferred sign and unit. This does not establish an event."}</small>
+  </details>;
+}
+
 export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
   const [view, setView] = useState<Atlas | null>(null);
   const [values, setValues] = useState(blank);
@@ -127,6 +161,9 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
   const t = (en: string, cn: string) => zh ? cn : en;
 
   const [compass, setCompass] = useState(true);
+  const [manifold,setManifold]=useState(false);
+  const learned=view?.resolution?.learned;
+  const offset=view?.resolution?.displacement ?? 0;
   const axis = view?.resolution?.axis;
   const directions = { earlier:t("previous", "上一条"), later:t("next", "下一条"),
     resume:t("resume topic", "恢复话题"), date:t("date", "日期"), weekday:t("weekday", "星期") };
@@ -149,6 +186,7 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
         as_of: instant(form.as_of), known_at: instant(form.known_at),
         compare_at: instant(form.compare_at), follow,
         compass: query && !compass ? false : undefined,
+        manifold: query && manifold ? true : undefined,
         trail, calendar_zone: query ? timeZone : undefined,
       });
       const atlas = data as Atlas;
@@ -165,7 +203,7 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
   return <>
     <button disabled={busy} aria-expanded={open} onClick={() => {
       if (!open) load(blank);
-      else { setOpen(false); setView(null); setValues(blank); setSubmitted(blank); }
+      else { setOpen(false); setManifold(false); setView(null); setValues(blank); setSubmitted(blank); }
     }}>{t("My twin", "我的分身")}</button>
     {open && <section className="twin-atlas" aria-label={t("Twin memory","分身记忆")}>
       <div className="atlas-banner">
@@ -211,6 +249,10 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
                 <input type="datetime-local" step="1" value={values[key]} onChange={e => setValues({...values,[key]:e.target.value})}/>
               </label>)}
           </details>
+          <label className="atlas-compass">
+            <input type="checkbox" checked={manifold} onChange={e=>setManifold(e.target.checked)}/>
+            {t("Learned time reasoning · experimental", "学习式时间推理 · 实验")}
+          </label>
           {current && <label className="atlas-compass">
             <input type="checkbox" checked={compass} onChange={e => setCompass(e.target.checked)}/>
             {t("Infer direction for short follow-ups", "推断简短追问的方向")}
@@ -224,6 +266,11 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
             {" · "}{t("Effective","有效时间")} {local(view.as_of)} · {t("Known","审核截止")} {local(view.known_at)}</small>
           {submitted.question && <p>“{submitted.question}”</p>}
           <p role="status" className="atlas-answer">{view.answer}</p>
+          {learned && <small className="atlas-learned">
+            {t("Learned interpretation", "模型推断")} · {({
+              entry:t("entry","经历"), gap:t("compare days","比较天数"), weekday:t("weekday","星期")
+            })[learned]} · {t("relative position","相对位置")} {offset>0 ? "+" : ""}{offset}
+          </small>}
           {axis && <small>{t("Inferred direction", "推断方向")} · {directions[axis]} · {t("Margin, not probability","判别间隔，非概率")} {view.resolution?.margin}</small>}
           {view.patterns.length > 0 && <div><h4>{t("How my choices vary", "哪些条件会改变我的选择")}</h4>
             {view.patterns.map(rule => <Pattern rule={rule} key={JSON.stringify(rule.focus)} zh={zh}
@@ -257,6 +304,7 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
           {!view.brief && !submitted.question && <p>{t("Add a profile field below or choose Dated journal in the review workbench. Confirm each entry first.",
             "在下方添加档案字段，或在审核工作台选择「时间日记」。每条确认后再查看。")}</p>}
         </>}
+        <DateCalculator zh={zh} run={run} request={request}/>
       </fieldset>
     </section>}
   </>;

@@ -22,6 +22,7 @@ from .episode_compass import project
 from .episode_dates import NUMBERS, WEEKDAYS, Day, number, read_day
 from .history import Contract
 from .memory import MemoryInputError
+from .temporal_metric import Program, predict
 
 if TYPE_CHECKING:
     from .twin_atlas import AtlasRequest, Source
@@ -37,6 +38,8 @@ class Bookmark(Contract):
 class Resolution(Contract):
     kind: Literal["entry", "gap", "weekday", "missing", "clarify", "stale"]
     number: int | None = None
+    learned: Literal["entry", "weekday", "gap"] | None = None
+    displacement: int | None = None
     axis: Literal["earlier", "later", "resume", "date", "weekday"] | None = None
     margin: float | None = None
 
@@ -58,6 +61,7 @@ class Move:
     weekday: bool
     resume: bool
     ambiguous: bool
+    learned: Program | None = None
 
     @property
     def active(self):
@@ -131,7 +135,7 @@ def offsets(q: str):
         yield 1 if sign == "after" else -1
 
 
-def parse(q: str, today: date) -> Move:
+def parse(q: str, today: date, *, manifold=False, flat=False, named=False) -> Move:
     # A restatement replaces the rejected selector, not the original topic.
     q = re.sub(
         r"^(?:不是|不要|我说的不是|not\b)[^,，;；]{1,60}[,，;；]\s*(?:而?是|but\b)?", "", q.strip()
@@ -168,6 +172,29 @@ def parse(q: str, today: date) -> Move:
         steps = set(offsets(text))
     except ValueError:
         return Move(day, None, None, gap, weekday, resume, True)
+    learned = None
+    # Do not reinterpret hard ranks, dates, multi-step conflicts or existing steps.
+    # Learn an operator on utterance text alone; memory paths are never features.
+    # A named topic return is not a step into that topic's past.
+    fixed_return = named and resume and not (weekday or gap)
+    if manifold and not (
+        fixed_return or day.present or order or len(steps) > 1 or (gap and weekday)
+    ):
+        candidate = predict(q, flat=flat, observed="weekday" if weekday else "gap" if gap else None)
+        if candidate and (not steps or candidate.step in steps):
+            changed = False
+            if candidate.step and not steps:
+                steps.add(candidate.step)
+                changed = True
+            if not (gap or weekday):
+                if candidate.op == "gap" and steps:
+                    gap = changed = True
+                elif candidate.op == "weekday":
+                    weekday = changed = True
+                elif candidate.op == "entry" and named and not steps and not resume:
+                    resume = changed = True
+            if changed:
+                learned = candidate
     conflict = (
         len(steps) > 1
         or len(order) > 1
@@ -186,7 +213,14 @@ def parse(q: str, today: date) -> Move:
         and not day.present
     )
     return Move(
-        day, next(iter(order), None), next(iter(steps), None), gap, weekday, resume, conflict
+        day,
+        next(iter(order), None),
+        next(iter(steps), None),
+        gap,
+        weekday,
+        resume,
+        conflict,
+        learned,
     )
 
 
@@ -224,7 +258,9 @@ def parked(payload, rows):
     return tuple(m.model_copy(update={"parked": True}) for m in validated(payload, rows).values())
 
 
-def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
+def locate(
+    payload: AtlasRequest, rows: list[Source], when, *, flat_ablation=False
+) -> Result | None:
     """Join selectors by intersection; never break a temporal tie by storage order."""
     if not payload.question or payload.follow:
         return None
@@ -246,12 +282,19 @@ def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
     for t in sorted(named, key=len, reverse=True):
         text = text.replace("#" + t, " ").replace(t, " ")
     try:
-        move = parse(text, when.astimezone(clock).date())
+        move = parse(
+            text,
+            when.astimezone(clock).date(),
+            manifold=bool(payload.manifold and payload.trail),
+            flat=flat_ablation,
+            named=bool(named),
+        )
     except OverflowError as exc:
         raise MemoryInputError("Date outside calendar zone") from exc
     projection = None
     if (
         payload.compass
+        and not move.learned
         and payload.trail
         and not (
             move.ambiguous
@@ -377,6 +420,14 @@ def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
     else:
         answer = label
         result = Resolution(kind="entry")
+    if move.learned:
+        result = result.model_copy(
+            update={
+                "learned": move.learned.op,
+                "displacement": move.delta or 0,
+                "margin": move.learned.margin,
+            }
+        )
     if projection:
         result = result.model_copy(update={"axis": projection.action, "margin": projection.margin})
     return Result(result, answer, [items[i] for i in watch], trail)
