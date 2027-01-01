@@ -156,7 +156,11 @@ if __name__ == "__main__":
     from mlx_lm import generate, load
     from mlx_lm.sample_utils import make_sampler
 
-    if "--interruptions" in sys.argv:
+    if "--compass" in sys.argv:
+        from compass import PAIRS, prompts, scenario
+
+        mx.random.seed(984035)
+    elif "--interruptions" in sys.argv:
         from interruptions import prompts
 
         mx.random.seed(45319)
@@ -172,6 +176,11 @@ if __name__ == "__main__":
         trust_remote_code=False,
     )
     out = {}
+    if "--compass" in sys.argv:
+        for i in range(len(PAIRS)):
+            for lang in ("zh", "en"):
+                for j in (0, 3):
+                    out[f"{i}.{lang}.{j}"] = scenario(i, lang)[1][j][1]
     for key, text in prompts():
         prompt = tok.apply_chat_template(
             [{"role": "user", "content": text}],

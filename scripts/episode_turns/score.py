@@ -219,8 +219,11 @@ if __name__ == "__main__":
     )
     parser.add_argument("--replication", action="store_true")
     parser.add_argument("--interruptions", action="store_true")
+    parser.add_argument("--compass", action="store_true")
     args = parser.parse_args()
-    if args.interruptions:
+    if args.compass:
+        from compass import FIX, PAIRS, scenario
+    elif args.interruptions:
         from interruptions import FIX, PAIRS, scenario
     elif args.replication:
         from replication import FIX, PAIRS, scenario

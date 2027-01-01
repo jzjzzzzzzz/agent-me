@@ -84,3 +84,25 @@ revision before grading, with no access to the generated strings until
 then. No tuning on C. This controls neither semantic paraphrase drift nor
 limited task diversity. Report first-draw results even if the effect is zero.
 
+
+## D · Direction transfer after the geometry proposal
+
+Freeze one further sample for deciding whether a contrastive direction layer
+belongs on the normal path. New paired worlds. In each of 48 chains, two
+fixed tag/day anchors isolate the cost of parsing a follow-up. All eight
+other turns (384 total) are independently reworded by the same Qwen
+checkpoint with a casual example, seed 984035. Retain every output.
+Move earlier in one topic and later in another, read weekday and gap,
+resume, undo the first movement, introduce an aside then an orphan.
+A new family of wording, not unseen semantics.
+
+Compare 529b4ac, geometry enabled and disabled in the new tree, as well
+as #260. Use context (192) as primary, both arithmetic operations, full
+chains and aside/orphan controls as secondary. The last two measure
+absence of direct events, not the relevance of a profile answer. Bootstrap
+by paired world. Promote by default only with positive lower 95% bound
+over disabled, no drop on arithmetic or increase in spurious control hits,
+and no losses on previously correct context turns. Otherwise keep it an
+opt-in experiment. No tuning on D. Calibration and tests use development
+examples only. Synthetic drift and strong lexical overlap remain possible.
+
