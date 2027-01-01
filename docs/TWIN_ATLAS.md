@@ -21,6 +21,62 @@ Open the printed loopback URL, unlock with the temporary token, then choose **My
 4. Search **glazes** or **试烧**. A matching event may lead to a different memory with an explicit shared hashtag. These links are leads, not proof that two records describe one event.
 5. Set an effective date between the second and third reviews. Compare that view to setting the *review cutoff* to the same date. In the second view nothing had been imported yet. Likewise, none of the backfilled examples establishes prospective accuracy.
 
+## Follow a timeline
+
+In **My twin / 我的分身** with the example journal, ask these in order:
+
+| English | 中文 | Expected in Asia/Shanghai |
+| --- | --- | --- |
+| First #Firefly entry | #萤火 最早一次 | 2025-01-08 |
+| What about the next one? | 那下一次呢？ | 2025-02-02 |
+| How many days since the previous one? | 跟上一条隔了几天？ | 25 calendar days, both entries |
+| What weekday was that? | 那天星期几？ | Sunday · 星期日 |
+| What is my role? | 我做什么工作？ | A profile answer, not an event |
+| Next entry? | 下一条？ | Select a topic first |
+| Back to #Firefly | 说回 #萤火 | 2025-02-02 |
+
+Topics are explicit hashtags on dated, reviewed events or decisions.
+In a question the exact tag name often suffices. No general inference of
+topics, identities or missing dates. Comparing a neighbor does not move
+your position. A switch can keep four positions; an unrelated search
+parks them so that an unqualified "next" doesn't silently choose one.
+Clear thread, rewind or lock to start over. No conversation transcript is
+sent to a model. This runs inside the private Twin view, not public chat.
+
+For API callers, submit the previous response's `trail` unchanged on the
+next `POST /api/v1/personal/twin` request, with the same project and
+clocks. It is an untrusted position selector, **not** authorization. The
+server resolves every source against the current filtered snapshot,
+checks ordered revision membership and rejects stale pointers. Positions
+carry no entry text. A tie at the same instant, contradictory constraints
+or an unresolved day do not produce a guessed temporal result.
+Use `calendar_zone` (IANA; API default UTC, browser sends its zone).
+Weekdays and gaps use civil dates, not the number of elapsed 24-hour
+periods. Today is the effective clock, not the review cutoff. In English
+"next Monday" is next calendar week and "last Monday" strictly previous.
+Ambiguous numeric day/month order needs an ISO date.
+
+**How it works.** The resolver intersects calendar, rank and relative
+position constraints over the current topic's ordered occurrence times.
+Before using weak wording it first checks that no harder time/position
+constraint was supplied. A bounded local contrast layer can fill a missing
+operator. For paired phrases, project the query on normalized differences
+of word/character feature vectors. Shared framing cancels. Require raw
+similarity, alignment with the example side and separation from the
+strongest competing direction. The proposal still needs a live position
+and evidence. `resolution.axis` and `margin` explain a successful geometric
+proposal; margin is not probability. Set `compass: false` or uncheck
+**Infer direction for short follow-ups** to disable it. This is sparse
+phrase geometry, not a learned representation of the owner.
+
+Design influences: [SemAxis, ACL 2018](https://aclanthology.org/P18-1228/)
+for signed axes, [Dataflow Synthesis, TACL 2020](https://aclanthology.org/2020.tacl-1.36/)
+for references and revision, and [TSQA, ACL 2022](https://aclanthology.org/2022.acl-long.552/)
+for respecting temporal order. Our lexical features, guardrails and
+bookmark execution are specific to this implementation.
+[Blind runs, limitations and reproduction](../scripts/episode_turns/README.md).
+
+
 ## Use your own journal
 
 Follow [private setup](PERSONAL.md). Register a source in the review workbench, approve it, select **Dated journal · 时间日记**, then load or paste Markdown. Extraction proposes candidates. Review each entry and any conflicts separately. The journal parser does not call a model. You can also use ordinary confirmed profile fields or the existing decision form without importing a journal.

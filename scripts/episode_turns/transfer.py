@@ -37,6 +37,8 @@ def spans(folder, lang):
         if len(v) != 1 or not v[0].get("value"):
             continue
         today = datetime.fromisoformat(x["Context"]["ReferenceDateTime"]).date()
+        if v[0]["value"] == "not resolved":
+            continue  # No target day to compare.
         day = date.fromisoformat(v[0]["value"])
         q = r["Text"]
         key = q.casefold().strip()
