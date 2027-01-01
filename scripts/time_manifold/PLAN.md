@@ -49,4 +49,3 @@ weeks, months and years for the two visible operands. This is not the
 full benchmark. The old version lacks standalone date calculation;
 compare to the same callable with a learned flat head, not only zero.
 The calculator is not a claim about personal events.
-
