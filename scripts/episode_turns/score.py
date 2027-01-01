@@ -73,7 +73,7 @@ def replay(records, questions, lang, mode):
         if len(index) != len(records):
             raise ValueError("Duplicate record")
         agent = PersonalAgent(PersonalRetriever(store, unbound_is_owner=True))
-        trail = None
+        trail = ()
         last = ""
         for q in questions:
             value = None
@@ -90,11 +90,11 @@ def replay(records, questions, lang, mode):
                         last = names.pop()
                     elif last:
                         q = f"#{last} " + q
-                if mode == "thread":
-                    kwargs["trail"] = trail
+                if mode in ("thread", "one"):
+                    kwargs["trail"] = trail[:1] if mode == "one" else trail
                 out = build(store, AtlasRequest(question=q, language=lang, **kwargs))
                 paths = [e.path for e in out.archive]
-                if mode in ("thread", "solo"):
+                if mode in ("thread", "one", "solo"):
                     trail = out.trail
                     if out.resolution:
                         value = [out.resolution.kind, out.resolution.number]
@@ -146,6 +146,9 @@ def score(preds):
                     scores["top1"][key] = success
                     if op in ("step", "resume", "jump"):
                         scores["context"][key] = success
+                        scores["context_" + lang][key] = success
+                if op in ("gap", "weekday"):
+                    scores["math_" + lang][key] = success
                 scores["all"][key] = scores[op][key] = success
                 scores[lang][key] = success
             scores["complete"][f"{i}.{lang}"] = all(
@@ -197,7 +200,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "mode",
-        choices=("thread", "solo", "personal", "atlas", "carry", "dates", "report"),
+        choices=(
+            "thread",
+            "one",
+            "solo",
+            "personal",
+            "atlas",
+            "carry",
+            "dates",
+            "report",
+        ),
     )
     parser.add_argument("paths", nargs="*", type=Path)
     parser.add_argument(

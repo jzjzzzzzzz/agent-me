@@ -12,6 +12,7 @@ from pydantic import AwareDatetime, Field, field_validator
 
 from .chat_recall import canonical_key, field_alias, field_for_question, in_scope
 from .decisions import PREFIX
+from .episode_turns import Bookmark, Resolution, locate
 from .history import Contract
 from .hybrid import HybridIndex
 from .memory import MemoryInputError, Store
@@ -29,6 +30,8 @@ class AtlasRequest(Contract):
     known_at: AwareDatetime | None = None
     compare_at: AwareDatetime | None = None
     follow: Follow | None = None
+    trail: tuple[Bookmark, ...] = Field(default=(), max_length=4)
+    calendar_zone: str = Field(default="UTC", pattern=r"^[A-Za-z0-9_+./-]{1,80}$")
     budget: int = Field(1400, ge=320, le=4000, strict=True)
 
     @field_validator("question", "project_id")
@@ -82,6 +85,8 @@ class Atlas(Contract):
     patterns: list[Rule]
     answer: str
     brief: str
+    trail: tuple[Bookmark, ...] = ()
+    resolution: Resolution | None = None
 
 
 def project_rows(store, db, project, when, known):
@@ -313,9 +318,26 @@ def build(store: Store, payload: AtlasRequest):
             # Hold event time fixed; only observation time changes.
             prior, _, old_disputes, _ = project_rows(store, db, payload.project_id, when, earlier)
             changes = diff(prior, profile, disputes.keys() | old_disputes.keys())
-    rules = patterns(trials, payload.follow, payload.question)
-    layers = find(store, payload.question, prioritize(profile), events)
-    core, archive, related, brief = pack(layers, payload.budget)
+    result = locate(payload, events, when)
+    if result:
+        rules = []
+        core, archive, related, brief = pack(([], result.rows, []), payload.budget)
+        if len(archive) != len(result.rows):
+            # A comparison must carry both sources even if the first is very long.
+            n = len(result.rows)
+            portions = [pack(([], [r], []), (payload.budget - n + 1) // n) for r in result.rows]
+            archive = [r for part in portions for r in part[1]]
+            brief = "\n".join(part[3] for part in portions)
+        if len(archive) != len(result.rows):
+            raise MemoryInputError("Increase the budget to include every temporal witness")
+        answer = result.answer
+        if result.resolution.kind == "entry":
+            answer += " · " + archive[0].text + ("…" if archive[0].excerpt else "")
+    else:
+        rules = patterns(trials, payload.follow, payload.question)
+        layers = find(store, payload.question, prioritize(profile), events)
+        core, archive, related, brief = pack(layers, payload.budget)
+        answer = explain(payload, core, archive, rules, disputes)
     return Atlas(
         as_of=when,
         known_at=known,
@@ -330,7 +352,9 @@ def build(store: Store, payload: AtlasRequest):
         total_changes=len(changes),
         disputed=[group[:4] for group in list(disputes.values())[:6]],
         total_disputes=len(disputes),
-        answer=explain(payload, core, archive, rules, disputes),
+        answer=answer,
+        trail=result.trail if result else (),
+        resolution=result.resolution if result else None,
     )
 
 

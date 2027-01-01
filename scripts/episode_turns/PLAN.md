@@ -41,3 +41,7 @@ leaderboard, a human benchmark, or a measure of unrestricted answer quality.
 
 
 Frozen questions.json SHA-256: `aba20cf61321ec71cb6f44e44b363a6a3518c5d6ccfff0283f0a4a30ca48f557`.
+
+Pre-unsealing amendment: also ablate the stack to one topic ("one"),
+score primary and arithmetic by language, and initialize the first bookmark
+list as empty rather than null (caught during the seed run).
