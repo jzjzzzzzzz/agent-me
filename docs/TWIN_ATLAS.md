@@ -77,6 +77,29 @@ bookmark execution are specific to this implementation.
 [Blind runs, limitations and reproduction](../scripts/episode_turns/README.md).
 
 
+## Learned time reasoning
+
+In **My twin**, turn on **Learned time reasoning · experimental**. With the
+sample journal, ask “Latest #Firefly entry” (2025-02-02), then “What weekday
+was the one immediately before?” (2025-01-08, Wednesday, in Asia/Shanghai).
+Check the source, not just the weekday. The model can supply a missing action
+or signed step. It does not invent a date, approve records or learn from you.
+
+在**我的分身**勾选**学习式时间推理 · 实验**。使用中文示例，先问「#萤火 最近一次」，
+再问「那个更旧的记录是星期几」。它会在同一主题下往前找一条，显示「2025-01-08 · 星期三」。
+此功能默认关闭：新盲测中，移动和读星期组合起来的追问还没有超过平面分类器。
+
+- For `POST /api/v1/personal/twin`, send `"manifold": true` and carry
+  the returned `trail` into each follow-up. When the model contributes,
+  check `resolution.learned` and `resolution.displacement`. A margin is a
+  separation score, not the probability of a correct answer.
+- **Date calculator / 算日期** is separate. The authenticated
+  `POST /api/v1/personal/twin/calendar` with
+  `{"question":"2024-01-31 加 1 个月"}` returns `result.end` of
+  `2024-02-29`. Verify the inferred sign and unit; `result` can be null.
+  This path neither reads nor writes personal memories or your cursor.
+- [Training, matched ablation, bilingual scores and replay instructions](../scripts/time_manifold/README.md)
+
 ## Use your own journal
 
 Follow [private setup](PERSONAL.md). Register a source in the review workbench, approve it, select **Dated journal · 时间日记**, then load or paste Markdown. Extraction proposes candidates. Review each entry and any conflicts separately. The journal parser does not call a model. You can also use ordinary confirmed profile fields or the existing decision form without importing a journal.

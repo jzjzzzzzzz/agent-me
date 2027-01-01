@@ -50,5 +50,11 @@
 .atlas-thread > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .twin-atlas .atlas-thread button { padding: 6px 10px; margin: 0; font-size: 13px; }
 .twin-atlas .atlas-thread button:last-child { background: transparent; text-decoration: underline; }
-.twin-atlas .atlas-compass { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.twin-atlas .atlas-compass { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: 13px; }
 .twin-atlas .atlas-compass input { width: 16px; height: 16px; margin: 0; accent-color: var(--atlas-ink); }
+.twin-atlas .atlas-calculator { border-top: 1px solid #c6dad6; padding-top: 12px; }
+.twin-atlas .atlas-calculator form { margin-top: 12px; }
+.twin-atlas .atlas-learned { display: block; padding: 4px 14px; color: #12594d; }
+.personal-workspace .atlas-thread > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.personal-workspace .twin-atlas .atlas-thread button { margin: 0; min-height: 38px; }
+.atlas-thread button:last-child:nth-child(odd) { grid-column: 1 / -1; }
