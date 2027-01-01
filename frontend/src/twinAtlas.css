@@ -50,3 +50,5 @@
 .atlas-thread > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .twin-atlas .atlas-thread button { padding: 6px 10px; margin: 0; font-size: 13px; }
 .twin-atlas .atlas-thread button:last-child { background: transparent; text-decoration: underline; }
+.twin-atlas .atlas-compass { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.twin-atlas .atlas-compass input { width: 16px; height: 16px; margin: 0; accent-color: var(--atlas-ink); }

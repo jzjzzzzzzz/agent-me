@@ -20,6 +20,7 @@ type Rule = {
 type Bookmark = { parked?: boolean; topic: string; path: string; version: string };
 type Atlas = {
   trail?: Bookmark[];
+  resolution?: { axis?: "earlier" | "later" | "resume" | "date" | "weekday"; margin?: number };
   as_of: string; known_at: string; compare_at: string | null;
   core: Source[]; archive: Source[]; related: Source[];
   disputed: Source[][]; total_disputes: number;
@@ -125,6 +126,10 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
   const [open, setOpen] = useState(false);
   const t = (en: string, cn: string) => zh ? cn : en;
 
+  const [compass, setCompass] = useState(true);
+  const axis = view?.resolution?.axis;
+  const directions = { earlier:t("previous", "上一条"), later:t("next", "下一条"),
+    resume:t("resume topic", "恢复话题"), date:t("date", "日期"), weekday:t("weekday", "星期") };
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const sameClock = (form: typeof blank) => form.as_of === submitted.as_of &&
     form.known_at === submitted.known_at && form.compare_at === submitted.compare_at;
@@ -143,6 +148,7 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
         project_id: scope || undefined, language: zh ? "zh" : "en", question: form.question,
         as_of: instant(form.as_of), known_at: instant(form.known_at),
         compare_at: instant(form.compare_at), follow,
+        compass: query && !compass ? false : undefined,
         trail, calendar_zone: query ? timeZone : undefined,
       });
       const atlas = data as Atlas;
@@ -205,6 +211,10 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
                 <input type="datetime-local" step="1" value={values[key]} onChange={e => setValues({...values,[key]:e.target.value})}/>
               </label>)}
           </details>
+          {current && <label className="atlas-compass">
+            <input type="checkbox" checked={compass} onChange={e => setCompass(e.target.checked)}/>
+            {t("Infer direction for short follow-ups", "推断简短追问的方向")}
+          </label>}
           <button type="submit">{current ? t("Ask follow-up", "继续追问") : t("Refresh view", "更新视图")}</button>
           <button type="button" onClick={() => load(blank)}>{t("Back to now", "回到现在")}</button>
         </form>
@@ -214,6 +224,7 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
             {" · "}{t("Effective","有效时间")} {local(view.as_of)} · {t("Known","审核截止")} {local(view.known_at)}</small>
           {submitted.question && <p>“{submitted.question}”</p>}
           <p role="status" className="atlas-answer">{view.answer}</p>
+          {axis && <small>{t("Inferred direction", "推断方向")} · {directions[axis]} · {t("Margin, not probability","判别间隔，非概率")} {view.resolution?.margin}</small>}
           {view.patterns.length > 0 && <div><h4>{t("How my choices vary", "哪些条件会改变我的选择")}</h4>
             {view.patterns.map(rule => <Pattern rule={rule} key={JSON.stringify(rule.focus)} zh={zh}
               follow={next => load(submitted,next)}

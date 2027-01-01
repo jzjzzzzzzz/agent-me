@@ -31,7 +31,7 @@ class AtlasRequest(Contract):
     compare_at: AwareDatetime | None = None
     follow: Follow | None = None
     trail: tuple[Bookmark, ...] = Field(default=(), max_length=4)
-    compass: bool = Field(False, strict=True)
+    compass: bool = Field(True, strict=True)
     calendar_zone: str = Field(default="UTC", pattern=r"^[A-Za-z0-9_+./-]{1,80}$")
     budget: int = Field(1400, ge=320, le=4000, strict=True)
 

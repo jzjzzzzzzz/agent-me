@@ -106,3 +106,15 @@ and no losses on previously correct context turns. Otherwise keep it an
 opt-in experiment. No tuning on D. Calibration and tests use development
 examples only. Synthetic drift and strong lexical overlap remain possible.
 
+
+## External follow-up control
+
+After D, with no more solver changes, use the same Microsoft revision's
+DateTimeModel files. Keep unambiguous single date spans at or before the
+reference day; exclude every normalized Input and Text of the first
+DateParser files, deduplicate by text and reference day. Use each original
+span as a follow-up after a fixed explicit tag and today's date, once per
+topic, against two identical calendars. This is an adapted diagnostic
+using span boundaries and a reference clock, not Microsoft's task. Two
+runs per span check topic sensitivity; they are not independent items.
+

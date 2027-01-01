@@ -78,6 +78,10 @@ it("passes only the trail for the same snapshot and resets it on rewind", async 
     trail:[{topic:"sketch",path:"memory/1@2",version:"d".repeat(64)}],
   });
   expect(input).toHaveValue("");
+  fireEvent.click(area.getByLabelText("Infer direction for short follow-ups"));
+  fireEvent.click(area.getByRole("button",{name:"Previous entry"}));
+  await area.findByText("A dated entry.");
+  expect(requests.at(-1)?.body).toMatchObject({question:"Previous entry", compass:false});
   fireEvent.change(area.getByLabelText("Effective at"),{target:{value:"2025-01-31T00:00"}});
   expect(area.queryByRole("button",{name:"Next entry"})).not.toBeInTheDocument();
   fireEvent.change(input,{target:{value:"first #sketch"}});

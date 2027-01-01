@@ -47,7 +47,7 @@ def calendar(folder):
         )
 
 
-def replay(records, questions, lang, mode):
+def replay(records, questions, lang, mode, *, as_of=None):
     from app.memory import Store
     from app.memory_models import Entry
     from app.personal_agent import PersonalAgent
@@ -83,7 +83,7 @@ def replay(records, questions, lang, mode):
             else:
                 from app.twin_atlas import AtlasRequest, build
 
-                kwargs = {}
+                kwargs = {"as_of": as_of}
                 if mode == "carry":
                     names = {n for n, _, _ in records if n.casefold() in q.casefold()}
                     if len(names) == 1:
