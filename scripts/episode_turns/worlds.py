@@ -156,7 +156,12 @@ if __name__ == "__main__":
     from mlx_lm import generate, load
     from mlx_lm.sample_utils import make_sampler
 
-    mx.random.seed(90162)
+    if "--replication" in sys.argv:
+        from replication import prompts
+
+        mx.random.seed(120435)
+    else:
+        mx.random.seed(90162)
     model, tok = load(
         sys.argv[1],
         tokenizer_config={"local_files_only": True},

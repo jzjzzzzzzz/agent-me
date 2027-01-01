@@ -215,7 +215,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--seed", action="store_true", help="Development wording instead of blind draw"
     )
+    parser.add_argument("--replication", action="store_true")
     args = parser.parse_args()
+    if args.replication:
+        from replication import FIX, PAIRS, scenario
     if args.mode == "report":
         compare(args.paths)
     elif args.mode == "dates":

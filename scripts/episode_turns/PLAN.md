@@ -45,3 +45,19 @@ Frozen questions.json SHA-256: `aba20cf61321ec71cb6f44e44b363a6a3518c5d6ccfff028
 Pre-unsealing amendment: also ablate the stack to one topic ("one"),
 score primary and arithmetic by language, and initialize the first bookmark
 list as empty rather than null (caught during the seed run).
+
+## Replication B (specified after grading A; not a replacement)
+
+Round A exposed severe speaker drift: on steps, gaps, jumps and weekday turns
+with no hashtag in the input, 98/120 English outputs added one and 35 added
+a 20xx year. Keep A in full. With backend and web fixed at 1f69841, draw
+once more on **24 other topic pairs**, new calendars, different chain order,
+a dated opening, a weekday read before the switch and an ordinal switch
+before the gap. Use the same independent model, temperature and sampling
+settings but seed 120435 and a generic paraphrase prompt with one unrelated
+example, no mentions of dates/tags. No cleaning, retries, post-selection,
+weight changes or software changes to the resolver between these two
+evaluations. Same endpoints, scorer and clustered intervals. Two different
+diagnostics; do not pool, subtract or interpret their difference as a
+software gain. Check the seed wording only for evaluator sanity.
+
