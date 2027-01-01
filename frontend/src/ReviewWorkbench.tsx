@@ -60,7 +60,7 @@ function WorkbenchSession({ token, text, maxQuestionChars, onLock }: {
   const [entityId, setEntityId] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [content, setContent] = useState("");
-  const [mode, setMode] = useState<"fields" | "notes" | "semantic">("fields");
+  const [mode, setMode] = useState<"fields" | "notes" | "journal" | "semantic">("fields");
   const [semantic, setSemantic] = useState<SemanticReview | null>(null);
   const [allowProvider, setAllowProvider] = useState(false);
   const [allowSourceSensitive, setAllowSourceSensitive] = useState(false);
@@ -355,13 +355,16 @@ function WorkbenchSession({ token, text, maxQuestionChars, onLock }: {
             {source.name} · {source.approved ? t.approved : t.unapproved}
           </option>)}</select></label>
           <label>{t.mode}<select value={mode} disabled={busy} onChange={event => {
-            const next = event.target.value as "fields" | "notes" | "semantic";
+            const next = event.target.value as "fields" | "notes" | "journal" | "semantic";
             setMode(next); setAllowProvider(false); setSemantic(null); setAllowSourceSensitive(false);
             if (next === "semantic") void reviewSemantic(selectedSource);
           }}>
-            <option value="fields">{t.fields}</option><option value="notes">{t.notes}</option><option value="semantic">{text.semantic.mode}</option>
+            <option value="fields">{t.fields}</option><option value="notes">{t.notes}</option><option value="journal">Dated journal · 时间日记</option><option value="semantic">{text.semantic.mode}</option>
           </select></label>
-          <p className="review-hint" id="review-input-hint">{mode === "semantic" ? text.semantic.hint : t.inputHint}</p>
+          <p className="review-hint" id="review-input-hint">{mode === "semantic" ? text.semantic.hint : mode === "journal" ?
+            <>Markdown · ISO 8601 + UTC offset / 时间含时区。<br/>
+              <code>## 2025-10-16T09:00+08:00<br/>- 事实 identity.role: 设计师<br/>- event: Prototype #Atlas<br/>
+              - 选择: 评审 | 见面,视频 | 成员=异地 | 视频 | 省去差旅</code></> : t.inputHint}</p>
           {mode === "semantic" && semantic && <aside>
             <p>{text.semantic.selector}: <code>{semantic.selector}</code></p>
             <p>{text.semantic.target}: <code>{semantic.target_id ?? "—"}</code></p>

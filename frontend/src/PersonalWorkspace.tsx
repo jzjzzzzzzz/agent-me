@@ -1,5 +1,6 @@
 import { FormEvent, useId, useRef, useState } from "react";
 import { HistoryPanel, Intelligence, type HistoryTrace } from "./Intelligence";
+import { TwinAtlas } from "./TwinAtlas";
 import { ReviewWorkbench } from "./ReviewWorkbench";
 import type { PersonalWorkspaceMessages } from "./personalMessages";
 
@@ -64,6 +65,7 @@ export function PersonalWorkspace({
   const [workbenchOpen, setWorkbenchOpen] = useState(false);
   const [token, setToken] = useState("");
   const [unlocked, setUnlocked] = useState(false);
+  const [snapshot, setSnapshot] = useState(0);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [history, setHistory] = useState<Turn[]>([]);
   const [kind, setKind] = useState("fact");
@@ -119,7 +121,7 @@ export function PersonalWorkspace({
   async function refresh() {
     const epoch = generation.current;
     const [items, turns] = await Promise.all([request("/entries"), request("/history")]);
-    if (generation.current === epoch) { setEntries(items); setHistory(turns); }
+    if (generation.current === epoch) { setEntries(items); setHistory(turns); setSnapshot(v => v + 1); }
   }
   async function run(action: () => Promise<void>) {
     setBusy(true); setError(null);
@@ -223,6 +225,12 @@ export function PersonalWorkspace({
       <button disabled={busy} aria-expanded={workbenchOpen} onClick={() => { setWorkbenchOpen(!workbenchOpen); if (workbenchOpen) void run(async () => { await refresh(); if (projects) await loadProjects(); }); }}>{workbenchOpen ? text.review.close : text.review.open}</button>
       {!workbenchOpen && <button disabled={busy} aria-expanded={panel} onClick={() => setPanel(!panel)}>
         {zh ? "个人智能" : "Personal intelligence"}</button>}
+      {!workbenchOpen && !panel && useMemory && <TwinAtlas
+        key={JSON.stringify([snapshot, projectId])} zh={zh} scope={projectId} busy={busy}
+        run={run} request={request} propose={async body => {
+          await request("/decisions", body);
+          await refresh();
+        }} />}
       {!workbenchOpen && panel && <Intelligence token={token} zh={zh} onLock={lock}
         onChanged={refresh} openReview={() => { setWorkbenchOpen(true); setPanel(false); }} />}
       {workbenchOpen && <ReviewWorkbench token={token} text={text} maxQuestionChars={questionLimit} onLock={lock} />}

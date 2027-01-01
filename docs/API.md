@@ -1,5 +1,7 @@
 # API reference
 
+[My twin / 我的分身](TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](TWIN_ATLAS.md#use-your-own-journal)
+
 ## Request correlation
 
 Every HTTP response includes a server-generated `X-Request-ID` header, for example

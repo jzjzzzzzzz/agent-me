@@ -179,6 +179,22 @@ def canonical_key(value):
     return unicodedata.normalize("NFKC", value).casefold()
 
 
+def field_alias(kind: str, key: str) -> tuple[str, str]:
+    """An exact private question must not silently choose among conflicting aliases."""
+    for field in _FIELDS:
+        if field.kind == kind and key in field.keys:
+            return "field", field.name
+    return "key", key
+
+
+def in_scope(kind, key, in_project):
+    """Keep identity out of project facts and project-specific facts out of global defaults."""
+    for field in _FIELDS:
+        if field.kind == kind and key in field.keys:
+            return kind == "preference" or field.project == in_project
+    return True
+
+
 def field_for_question(question: str) -> Field | None:
     phrase = " ".join(canonical_key(question).strip().rstrip("?!.。！").split())
     for prefix in ("please ", "can you tell me ", "请问", "請問"):

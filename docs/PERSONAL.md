@@ -1,5 +1,7 @@
 # Private AI Twin / 私有 AI 分身
 
+[My twin / 我的分身](TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](TWIN_ATLAS.md#use-your-own-journal)
+
 ## 中文：从零开始
 
 这一版提供单用户、本地运行的档案与长期记忆闭环，不是自主学习或自主执行系统。

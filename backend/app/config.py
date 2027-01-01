@@ -9,8 +9,8 @@ class Settings(BaseSettings):
 
     app_name: str = "Agent-Me"
     app_description: str = (
-        "An open-source, auditable AI Twin built with personal knowledge, retrieval, "
-        "multi-agent reasoning, verification, and inspectable execution traces."
+        "Build a personal AI twin that learns from your experiences, preferences, and decisions. "
+        "Inspect its memory, trace each answer, and correct what changes."
     )
     personal_enabled: bool = False
     personal_data_dir: str = "private"

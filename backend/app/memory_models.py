@@ -148,7 +148,7 @@ class RegisteredSource(SourceInput):
 class IngestionInput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     content: str = Field(min_length=1, max_length=80_000)
-    mode: Literal["fields", "notes"] = "fields"
+    mode: Literal["fields", "notes", "journal"] = "fields"
     expected_source_revision: int | None = Field(default=None, ge=1, strict=True)
     valid_from: AwareDatetime | None = None
     valid_until: AwareDatetime | None = None
@@ -178,7 +178,7 @@ class IngestionRun(BaseModel):
     source_revision: int = Field(ge=1)
     document_hash: str
     extractor: str
-    mode: Literal["fields", "notes"]
+    mode: Literal["fields", "notes", "journal"]
     status: Literal["completed", "failed"]
     attempts: int = Field(ge=1)
     created_at: datetime
