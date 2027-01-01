@@ -61,3 +61,26 @@ evaluations. Same endpoints, scorer and clustered intervals. Two different
 diagnostics; do not pool, subtract or interpret their difference as a
 software gain. Check the seed wording only for evaluator sanity.
 
+
+## C · Prospective interruption transfer (after A and B)
+
+A and B are development data from now on. Do not re-label either one, even
+when the Chinese weekday paraphrase asks for a date. Test a new model
+[LiquidAI LFM2.5](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-MLX-4bit/tree/7ccafdb04c36936f4f1c4685198c6c9a40275932)
+locally, seed 45319, same sampling and all first draws. New topic pairs,
+daily calendars and program. On each of 48 chains, open A by date, step,
+measure a signed-direction gap, switch to B by date, then either ask
+about the owner's profession and issue a now-unanchored step (even worlds),
+or read the date and step in B (odd). Resume A explicitly, step again, read
+weekday. No supplied gold state.
+
+Primary: same four-position vs new resolver on resume@1 (48), including
+24 post-aside resumes. Guardrail: zero direct events on orphaned steps
+(24). Also publish the full context set (steps and resumes, 168), all 432
+turns and complete chains. For the aside we grade not surfacing episodes,
+not whether it can answer the unrelated question. Use the same definitions
+of gap, weekday and episode success and paired sampling. Freeze the
+revision before grading, with no access to the generated strings until
+then. No tuning on C. This controls neither semantic paraphrase drift nor
+limited task diversity. Report first-draw results even if the effect is zero.
+

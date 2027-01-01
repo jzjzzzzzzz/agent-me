@@ -156,7 +156,11 @@ if __name__ == "__main__":
     from mlx_lm import generate, load
     from mlx_lm.sample_utils import make_sampler
 
-    if "--replication" in sys.argv:
+    if "--interruptions" in sys.argv:
+        from interruptions import prompts
+
+        mx.random.seed(45319)
+    elif "--replication" in sys.argv:
         from replication import prompts
 
         mx.random.seed(120435)

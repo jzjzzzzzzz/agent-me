@@ -122,7 +122,7 @@ def score(preds):
             for j, (op, _, truth) in enumerate(turns):
                 key = f"{i}.{lang}.{j}"
                 paths, value = preds[key]
-                if op == "absent":
+                if op in ("absent", "orphan", "aside"):
                     success = not paths
                 elif op == "weekday":
                     success = value == ["weekday", truth] and paths[:1] == [
@@ -149,6 +149,8 @@ def score(preds):
                         scores["context_" + lang][key] = success
                 if op in ("gap", "weekday"):
                     scores["math_" + lang][key] = success
+                if op == "resume":
+                    scores["resume_even" if i % 2 == 0 else "resume_odd"][key] = success
                 scores["all"][key] = scores[op][key] = success
                 scores[lang][key] = success
             scores["complete"][f"{i}.{lang}"] = all(
@@ -216,8 +218,11 @@ if __name__ == "__main__":
         "--seed", action="store_true", help="Development wording instead of blind draw"
     )
     parser.add_argument("--replication", action="store_true")
+    parser.add_argument("--interruptions", action="store_true")
     args = parser.parse_args()
-    if args.replication:
+    if args.interruptions:
+        from interruptions import FIX, PAIRS, scenario
+    elif args.replication:
         from replication import FIX, PAIRS, scenario
     if args.mode == "report":
         compare(args.paths)
