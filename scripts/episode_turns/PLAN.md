@@ -117,4 +117,3 @@ span as a follow-up after a fixed explicit tag and today's date, once per
 topic, against two identical calendars. This is an adapted diagnostic
 using span boundaries and a reference clock, not Microsoft's task. Two
 runs per span check topic sensitivity; they are not independent items.
-
