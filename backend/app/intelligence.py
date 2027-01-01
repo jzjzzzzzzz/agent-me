@@ -1,13 +1,16 @@
 """Additional private owner routes; public deployment has no access."""
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import Field, field_validator
 
 from . import decisions, planning, proactive, reflection, twin_atlas
 from .config import Settings
+from .history import Contract
 from .memory import Store
-from .memory_models import MemoryMutation, MemoryRecord
+from .memory_models import MemoryMutation, MemoryRecord, valid_unicode
 from .personal import authorize, store
 from .registry import REGISTRY
+from .temporal_metric import Calculation, calculate
 
 router = APIRouter(prefix="/api/v1/personal", tags=["adaptive workspace"])
 
@@ -22,6 +25,23 @@ def read_twin(
     if len(payload.question) > config.max_question_chars:
         raise HTTPException(413, "Question exceeds configured limit")
     return twin_atlas.build(db, payload)
+
+
+class CalendarQuestion(Contract):
+    question: str = Field(min_length=1, max_length=500)
+    _unicode = field_validator("question")(valid_unicode)
+
+
+class CalendarAnswer(Contract):
+    result: Calculation | None
+
+
+@router.post("/twin/calendar", response_model=CalendarAnswer)
+def date_shift(payload: CalendarQuestion, config: Settings = Depends(authorize)):
+    """Standalone civil arithmetic. No review-store access, lookups or writes."""
+    if len(payload.question) > config.max_question_chars:
+        raise HTTPException(413, "Question exceeds configured limit")
+    return CalendarAnswer(result=calculate(payload.question))
 
 
 @router.post("/decisions", response_model=MemoryRecord)

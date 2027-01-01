@@ -31,6 +31,7 @@ class AtlasRequest(Contract):
     compare_at: AwareDatetime | None = None
     follow: Follow | None = None
     trail: tuple[Bookmark, ...] = Field(default=(), max_length=4)
+    manifold: bool = Field(False, strict=True)
     compass: bool = Field(True, strict=True)
     calendar_zone: str = Field(default="UTC", pattern=r"^[A-Za-z0-9_+./-]{1,80}$")
     budget: int = Field(1400, ge=320, le=4000, strict=True)
@@ -302,7 +303,7 @@ def explain(payload, core, archive, rules, disputed):
     return ("相关原文 · " if zh else "Related entry · ") + x.text + ("…" if x.excerpt else "")
 
 
-def build(store: Store, payload: AtlasRequest):
+def build(store: Store, payload: AtlasRequest, *, flat_ablation: bool = False):
     now = datetime.now(UTC)
     when = utc(payload.as_of) or now
     known = utc(payload.known_at) or now
@@ -319,7 +320,7 @@ def build(store: Store, payload: AtlasRequest):
             # Hold event time fixed; only observation time changes.
             prior, _, old_disputes, _ = project_rows(store, db, payload.project_id, when, earlier)
             changes = diff(prior, profile, disputes.keys() | old_disputes.keys())
-    result = locate(payload, events, when)
+    result = locate(payload, events, when, flat_ablation=flat_ablation)
     if result:
         rules = []
         core, archive, related, brief = pack(([], result.rows, []), payload.budget)
