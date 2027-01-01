@@ -90,11 +90,13 @@ def replay(records, questions, lang, mode):
                         last = names.pop()
                     elif last:
                         q = f"#{last} " + q
-                if mode in ("thread", "one"):
+                if mode in ("thread", "one", "on", "off"):
                     kwargs["trail"] = trail[:1] if mode == "one" else trail
+                if mode in ("on", "off"):
+                    kwargs["compass"] = mode == "on"
                 out = build(store, AtlasRequest(question=q, language=lang, **kwargs))
                 paths = [e.path for e in out.archive]
-                if mode in ("thread", "one", "solo"):
+                if mode in ("thread", "one", "solo", "on", "off"):
                     trail = out.trail
                     if out.resolution:
                         value = [out.resolution.kind, out.resolution.number]
@@ -205,6 +207,8 @@ if __name__ == "__main__":
         choices=(
             "thread",
             "one",
+            "on",
+            "off",
             "solo",
             "personal",
             "atlas",

@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date
 from typing import TYPE_CHECKING, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import Field
 
 from .chat_recall import canonical_key
+from .episode_compass import project
 from .episode_dates import NUMBERS, WEEKDAYS, Day, number, read_day
 from .history import Contract
 from .memory import MemoryInputError
@@ -36,6 +37,8 @@ class Bookmark(Contract):
 class Resolution(Contract):
     kind: Literal["entry", "gap", "weekday", "missing", "clarify", "stale"]
     number: int | None = None
+    axis: Literal["earlier", "later", "resume", "date", "weekday"] | None = None
+    margin: float | None = None
 
 
 @dataclass(frozen=True)
@@ -246,6 +249,30 @@ def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
         move = parse(text, when.astimezone(clock).date())
     except OverflowError as exc:
         raise MemoryInputError("Date outside calendar zone") from exc
+    projection = None
+    if (
+        payload.compass
+        and payload.trail
+        and not (
+            move.ambiguous
+            or move.day.present
+            or move.rank
+            or move.delta
+            or move.gap
+            or move.weekday
+        )
+    ):
+        proposed = project(text, named=bool(named))
+        # Only fill empty slots. A specialisation of "what day" to weekday
+        # is possible, but never replace an explicit step, rank or clock.
+        if proposed and (not move.resume or proposed.action == "weekday"):
+            projection = proposed
+            move = replace(
+                move,
+                delta={"earlier": -1, "later": 1}.get(proposed.action),
+                resume=proposed.action in ("resume", "date"),
+                weekday=proposed.action == "weekday",
+            )
     if not move.active or not (named or payload.trail or "#" in q):
         return None
     zh = payload.language == "zh"
@@ -350,4 +377,6 @@ def locate(payload: AtlasRequest, rows: list[Source], when) -> Result | None:
     else:
         answer = label
         result = Resolution(kind="entry")
+    if projection:
+        result = result.model_copy(update={"axis": projection.action, "margin": projection.margin})
     return Result(result, answer, [items[i] for i in watch], trail)

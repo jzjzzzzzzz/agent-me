@@ -168,3 +168,45 @@ def test_projection_is_not_an_interruption(db):
     assert not ask(db, "", paused).trail
     add(db, "2024-06-04T00:00Z", "new #skating")
     assert not ask(db, "Back to #skating", paused).archive
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        ("earlier note", "later note"),
+        ("更早的记录呢", "更晚的记录呢"),
+        ("older item", "newer item"),
+    ],
+)
+def test_contrastive_proposals_only_move_validated_positions(db, left, right):
+    a = ask(db, "second #skating")
+    for text, axis, day in [(left, "earlier", "2024-01-31"), (right, "later", "2024-03-04")]:
+        assert not ask(db, text, a, compass=False).resolution
+        shifted = ask(db, text, a, compass=True)
+        assert shifted.resolution.axis == axis and shifted.resolution.margin >= 0.12
+        assert shifted.answer.startswith(day)
+        assert not ask(db, text, compass=True).trail
+    assert not ask(db, "next", a, compass=True).resolution.axis
+    add(db, "2024-01-18T00:00Z", "changed #skating")
+    assert ask(db, left, a, compass=True).resolution.kind == "stale"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "earlier or later?",
+        "一会儿下雨吗",
+        "not an older item",
+        "a newer computer",
+        "show an earlier film",
+        "早晚都要去",
+        "two steps ahead",
+        "later note #unknown",
+        "older and newer items",
+        "这不是较晚的记录",
+    ],
+)
+def test_geometric_veto(query):
+    from app.episode_compass import project
+
+    assert project(query, named=False) is None
