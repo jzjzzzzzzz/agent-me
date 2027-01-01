@@ -17,7 +17,10 @@ type Rule = {
   replay: { considered: number; comparable: number; direct: number; conditional: number;
     questions: number; missing: number; fixed: number; harmed: number };
 };
+type Bookmark = { parked?: boolean; topic: string; path: string; version: string };
 type Atlas = {
+  trail?: Bookmark[];
+  resolution?: { axis?: "earlier" | "later" | "resume" | "date" | "weekday"; margin?: number };
   as_of: string; known_at: string; compare_at: string | null;
   core: Source[]; archive: Source[]; related: Source[];
   disputed: Source[][]; total_disputes: number;
@@ -123,8 +126,19 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
   const [open, setOpen] = useState(false);
   const t = (en: string, cn: string) => zh ? cn : en;
 
+  const [compass, setCompass] = useState(true);
+  const axis = view?.resolution?.axis;
+  const directions = { earlier:t("previous", "上一条"), later:t("next", "下一条"),
+    resume:t("resume topic", "恢复话题"), date:t("date", "日期"), weekday:t("weekday", "星期") };
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const sameClock = (form: typeof blank) => form.as_of === submitted.as_of &&
+    form.known_at === submitted.known_at && form.compare_at === submitted.compare_at;
+  const current = (sameClock(values) && view?.trail?.[0]) || null;
+
   function load(form: typeof blank, follow?: Follow) {
     if (busy) return;
+    const query = Boolean(form.question.trim() && !follow);
+    const trail = query && sameClock(form) && view?.trail?.length ? view.trail : undefined;
     setView(null);
     setOpen(true);
     setValues(form);
@@ -134,8 +148,12 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
         project_id: scope || undefined, language: zh ? "zh" : "en", question: form.question,
         as_of: instant(form.as_of), known_at: instant(form.known_at),
         compare_at: instant(form.compare_at), follow,
+        compass: query && !compass ? false : undefined,
+        trail, calendar_zone: query ? timeZone : undefined,
       });
-      setView(data as Atlas);
+      const atlas = data as Atlas;
+      setView(atlas);
+      if (atlas.trail?.length) setValues({ ...form, question:"" });
     });
   }
   function search(e: FormEvent) { e.preventDefault(); load(values); }
@@ -162,9 +180,30 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
       <fieldset disabled={busy}>
         <form onSubmit={search}>
           <label>{t("Find in my history", "从经历和选择里找")}
-            <input value={values.question} placeholder={t("What is my role? / #Firefly", "我做什么工作？ / #萤火")}
+            <input value={values.question} placeholder={current && !current.parked
+              ? t("What about the next one?", "那下一次呢？")
+              : t("What is my role? / First #Firefly entry", "我做什么工作？ / #萤火 最早一次")}
               maxLength={500} onChange={e => setValues({...values, question:e.target.value})}/>
           </label>
+          {current ? <div className="atlas-thread">
+            <small>{current.parked ? t("Choose a topic to resume", "请选择要继续的话题")
+              : <>{t("Following", "正在追问")} <strong>#{current.topic}</strong></>} · {timeZone}</small>
+            <div>{!current.parked && [
+              t("Previous entry","上一条"), t("Next entry","下一条"),
+              t("What weekday was that?","那天星期几？"),
+              t("Days apart from the previous entry?","和上一次隔了几天？")
+            ].map(question => <button type="button" key={question}
+                onClick={() => load({...values,question})}>{question}</button>)}
+              {view?.trail?.slice(current.parked ? 0 : 1).map(mark => {
+                const question = t("Back to #","说回 #") + mark.topic;
+                return <button key={mark.topic} type="button"
+                  onClick={() => load({...values,question})}>{question}</button>;
+              })}
+              <button type="button" onClick={() => load({...values,question:""})}>
+                {t("Clear thread","结束追问")}</button>
+            </div>
+          </div> : <small>{t("Ask for the first or latest entry under a journal tag, then follow up.",
+            "先问某个日记标签下最早或最近的一次，再接着追问。")} · {timeZone}</small>}
           <details open={Boolean(historical || submitted.compare_at) || undefined}>
             <summary>{t("Rewind · local time", "回看过去 · 浏览器本地时间")}</summary>
             {(["as_of","known_at","compare_at"] as const).map((key,i) =>
@@ -172,7 +211,11 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
                 <input type="datetime-local" step="1" value={values[key]} onChange={e => setValues({...values,[key]:e.target.value})}/>
               </label>)}
           </details>
-          <button type="submit">{t("Refresh view", "更新视图")}</button>
+          {current && <label className="atlas-compass">
+            <input type="checkbox" checked={compass} onChange={e => setCompass(e.target.checked)}/>
+            {t("Infer direction for short follow-ups", "推断简短追问的方向")}
+          </label>}
+          <button type="submit">{current ? t("Ask follow-up", "继续追问") : t("Refresh view", "更新视图")}</button>
           <button type="button" onClick={() => load(blank)}>{t("Back to now", "回到现在")}</button>
         </form>
         {busy && !view && <p role="status">{t("Reading…","正在读取…")}</p>}
@@ -181,6 +224,7 @@ export function TwinAtlas({ zh, scope, busy, run, request, propose }: Props) {
             {" · "}{t("Effective","有效时间")} {local(view.as_of)} · {t("Known","审核截止")} {local(view.known_at)}</small>
           {submitted.question && <p>“{submitted.question}”</p>}
           <p role="status" className="atlas-answer">{view.answer}</p>
+          {axis && <small>{t("Inferred direction", "推断方向")} · {directions[axis]} · {t("Margin, not probability","判别间隔，非概率")} {view.resolution?.margin}</small>}
           {view.patterns.length > 0 && <div><h4>{t("How my choices vary", "哪些条件会改变我的选择")}</h4>
             {view.patterns.map(rule => <Pattern rule={rule} key={JSON.stringify(rule.focus)} zh={zh}
               follow={next => load(submitted,next)}

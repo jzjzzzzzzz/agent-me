@@ -2,6 +2,8 @@
 
 [My twin / 我的分身](docs/TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](docs/TWIN_ATLAS.md#use-your-own-journal)
 
+[Temporal follow-ups / 经历追问](docs/TWIN_ATLAS.md#follow-a-timeline) · [Bilingual evaluation and open failures](scripts/episode_turns/README.md)
+
 ## Toward a continuously learning AI Twin
 
 Agent-Me is building an AI Twin: a persistent, evidence-grounded representation that can learn from a person's knowledge, projects, conversations, decisions, preferences, and experiences over time.

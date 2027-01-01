@@ -19,12 +19,16 @@ function snapshot(resolved: boolean) {
     }] };
 }
 
-async function setup() {
+async function setup(bookmarks=false) {
   const requests:{ url:string; body?: unknown }[] = [];
   vi.stubGlobal("fetch",vi.fn(async (url:string, init:RequestInit) => {
     const body=init.body ? JSON.parse(String(init.body)) : undefined;
     requests.push({url,body});
-    return new Response(JSON.stringify(url.endsWith("/twin") ? snapshot(!!body.follow) : []));
+    const result = bookmarks && body?.question ? {
+      ...snapshot(false), patterns:[], answer:"A dated entry.",
+      trail:[{ topic:"sketch", path:"memory/1@2", version:"d".repeat(64) }]
+    } : snapshot(!!body?.follow);
+    return new Response(JSON.stringify(url.endsWith("/twin") ? result : []));
   }));
   render(<PersonalWorkspace external text={messages.en.personalWorkspace}/>);
   fireEvent.change(screen.getByLabelText(/Workspace token/),{target:{value:"synthetic-token"}});
@@ -59,4 +63,30 @@ it("unmounts the entire view on lock and never sends the private question to cha
   expect(screen.queryByDisplayValue("private draft")).not.toBeInTheDocument();
   expect(screen.queryByText("Which day?")).not.toBeInTheDocument();
   expect(requests).toHaveLength(3);
+});
+
+it("passes only the trail for the same snapshot and resets it on rewind", async () => {
+  const {requests,area}=await setup(true);
+  await area.findByText("Which day?");
+  const input=area.getByLabelText("Find in my history");
+  fireEvent.change(input,{target:{value:"first #sketch"}});
+  fireEvent.click(area.getByRole("button",{name:"Refresh view"}));
+  fireEvent.click(await area.findByRole("button",{name:"Next entry"}));
+  await area.findByText("A dated entry.");
+  expect(requests.at(-1)?.body).toEqual({
+    question:"Next entry", language:"en", calendar_zone:expect.any(String),
+    trail:[{topic:"sketch",path:"memory/1@2",version:"d".repeat(64)}],
+  });
+  expect(input).toHaveValue("");
+  fireEvent.click(area.getByLabelText("Infer direction for short follow-ups"));
+  fireEvent.click(area.getByRole("button",{name:"Previous entry"}));
+  await area.findByText("A dated entry.");
+  expect(requests.at(-1)?.body).toMatchObject({question:"Previous entry", compass:false});
+  fireEvent.change(area.getByLabelText("Effective at"),{target:{value:"2025-01-31T00:00"}});
+  expect(area.queryByRole("button",{name:"Next entry"})).not.toBeInTheDocument();
+  fireEvent.change(input,{target:{value:"first #sketch"}});
+  fireEvent.click(area.getByRole("button",{name:"Refresh view"}));
+  fireEvent.click(await area.findByRole("button",{name:"Clear thread"}));
+  await area.findByText("Which day?");
+  for (const call of requests.slice(-2)) expect(call.body).not.toHaveProperty("trail");
 });
