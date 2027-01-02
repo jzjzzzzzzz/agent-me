@@ -11,6 +11,7 @@ you agree that it is licensed under the repository's [MIT License](LICENSE).
 
 | Need | Channel |
 | --- | --- |
+| Community project, integration or resource / 生态投稿 | [Submission form](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml) · [Listing guide](docs/ecosystem/submit.md) · [中文指南](docs/ecosystem/submit.md#中文投稿指南) |
 | Reproducible software bug | [Bug report](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=bug.yml) |
 | Confusing lesson or exercise | [Course feedback](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=course.yml) |
 | New feature or role design | [Feature proposal](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=feature.yml) |
@@ -39,6 +40,17 @@ A useful contribution does not need to be large:
 - add a troubleshooting entry backed by a reproduction.
 
 Search existing issues and comment before duplicating work. For significant AI Twin behavior, memory models, ingestion, tools, curriculum, public schemas, dependencies, or architecture changes, open an issue before implementing.
+
+## Contribute to the ecosystem
+
+[Browse the directory](docs/ecosystem/README.md) before submitting. Use the form above or send a
+documentation-only PR updating both directory languages. Identify the maintainer, the actual
+Agent-Me connection, a primary source and any commercial relationship. Separate code that exists
+from a workflow that has actually run. See [review criteria and the optional badge](docs/ecosystem/submit.md).
+Use the normal feature process for changes to Agent-Me itself, not a listing request.
+
+[目录投稿](docs/ecosystem/submit.md#中文投稿指南)可用表单或双语文档 PR。请区分上游与第三方功能，
+附原始证据，说明维护者、运行状态、隐私边界和商业关系。新增核心功能请走功能提案流程。
 
 ## Development workflow
 

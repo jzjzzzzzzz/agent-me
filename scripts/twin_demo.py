@@ -52,14 +52,14 @@ def show(store, lang):
             print(f"    {row.at.date()} · {row.choice} · {row.reasons}")
 
 
-def serve(root, port):
+def serve(root, port, *, with_ui=True):
     import uvicorn
     from app.config import Settings, get_settings
     from app.main import app
     from fastapi.staticfiles import StaticFiles
 
     web = ROOT / "frontend/dist"
-    if not (web / "index.html").is_file():
+    if with_ui and not (web / "index.html").is_file():
         raise SystemExit("Build the local UI first: cd frontend && npm run build")
     token = secrets.token_urlsafe(32)
     config = Settings(
@@ -74,7 +74,8 @@ def serve(root, port):
         llm_model="",
     )
     app.dependency_overrides[get_settings] = lambda: config
-    app.mount("/", StaticFiles(directory=web, html=True))
+    if with_ui:
+        app.mount("/", StaticFiles(directory=web, html=True))
     print(f"Demo only · http://127.0.0.1:{port} · Ctrl+C to discard", flush=True)
     print(f"Workspace token: {token}", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=port, access_log=False)
@@ -83,12 +84,14 @@ def serve(root, port):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lang", choices=("zh", "en"), default="en")
-    parser.add_argument("--web", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--web", action="store_true", help="Serve the API and built UI")
+    mode.add_argument("--api", action="store_true", help="Serve just the local API")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     with TemporaryDirectory() as temp:
         workspace = Store(temp)
         seed(workspace, args.lang)
         show(workspace, args.lang)
-        if args.web:
-            serve(temp, args.port)
+        if args.web or args.api:
+            serve(temp, args.port, with_ui=args.web)

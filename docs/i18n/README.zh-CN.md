@@ -8,7 +8,7 @@
 
 **本地优先 · MIT 开源 · 无需模型密钥**
 
-[快速开始](#快速开始) · [导入日记](#用自己的资料建立分身) · [算法与接口](../TWIN_ATLAS.md) · [技术路线](../../ROADMAP.md)
+[快速开始](#快速开始) · [开发者生态](#agent-me-开发者生态) · [导入日记](#用自己的资料建立分身) · [算法与接口](../TWIN_ATLAS.md) · [技术路线](../../ROADMAP.md)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md)
 
@@ -81,6 +81,25 @@ UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra d
 | 面向开发者 | 本地 API 提供带版本引用的上下文。命令行可按指定主题预览监督学习样本，不上传数据、不自动训练权重。 |
 
 目前的持续学习依靠**可修改的记忆和重新计算的选择规律**。它不会把一次预测写成你的立场，不会自动克隆声音或代你发消息。自然问法有支持范围；自由对话、跨场景迁移和长期泛化仍是研究问题。
+
+## Agent-Me 开发者生态
+
+把个人分身接到你的应用里。需要了解一次选择时，向本机查询相关经历，展示原始依据，让本人做决定。
+
+**接入与使用场景** · [运行示例](../examples/README.md#本地智能体接入) · [Python：检索项目经历](../examples/recall.py) · [JavaScript：追问决策条件](../examples/decision.mjs)
+
+### 基于 Agent-Me 构建
+
+以下两个社区项目来自**同一独立团队 PermutationResearch**：
+
+| 项目 | 如何使用 Agent-Me | 证据 |
+| --- | --- | --- |
+| [Company OS · Memory Bridge](https://github.com/PermutationResearch/HSM-II/blob/1c1aa17099f1a5ef255af4bb08dc2f3f31f02569/docs/company-os/AGENT_ME_MEMORY_BRIDGE.md) | 从会话中提取候选记忆，交由本人审核。 | [本地测试](https://github.com/PermutationResearch/HSM-II/pull/108) · 4,011 个 Claude Code 会话，9 条候选，8 条已存在。 |
+| [Agent-Me 轨迹工具](../ecosystem/README.zh-CN.md#agent-me-轨迹工具) | 支持按需导出轨迹、GEPA 实验与本地 MCP 工具。 | 独立衍生项目 · 商业化原型，非本仓库功能。 |
+
+[社区项目目录](../ecosystem/README.zh-CN.md) · [研究与资源](../ecosystem/README.zh-CN.md#研究与资源) · [提交项目](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
+
+[![Built with Agent-Me](../assets/built-with-agent-me.svg)](../ecosystem/submit.md#built-with-agent-me-badge) [加入生态 →](../ecosystem/submit.md#中文投稿指南)
 
 ## 架构与边界
 

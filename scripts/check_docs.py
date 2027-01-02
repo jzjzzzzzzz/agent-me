@@ -15,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 OWNED_REPOSITORIES = {"agent-me", "human-api"}
 EXPECTED_OWNER = "jzjzzzzzzz"
+# Only the two reviewed directory pages may cite these same-name derivatives.
+COMMUNITY_REPOS = {
+    ("PermutationResearch", "agent-me"),
+    ("Pesach85", "agent-me"),
+    ("DINHCHUNG93", "agent-me"),
+}
 LESSONS = (
     "00-course-setup",
     "01-grounded-qa",
@@ -222,6 +228,11 @@ def validate_file(path: Path) -> list[str]:
                     len(parts) >= 2
                     and parts[1] in OWNED_REPOSITORIES
                     and parts[0] != EXPECTED_OWNER
+                    and not (
+                        path.parent == ROOT / "docs" / "ecosystem"
+                        and path.name in {"README.md", "README.zh-CN.md"}
+                        and (parts[0], parts[1]) in COMMUNITY_REPOS
+                    )
                 ):
                     errors.append(
                         f"{path.relative_to(ROOT)}: unexpected GitHub owner in {destination}"

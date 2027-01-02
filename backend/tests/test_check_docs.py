@@ -331,3 +331,26 @@ def test_course_requires_visible_sections_and_accepts_subtitles(tmp_path, monkey
         "**Time:** 10 minutes\n\n## Exercises\n## Further reading: References\n", encoding="utf-8"
     )
     assert check_docs.validate_course() == []
+
+
+@pytest.mark.parametrize(
+    "page,repo,allowed",
+    [
+        ("docs/ecosystem/README.md", "PermutationResearch/agent-me", True),
+        ("docs/ecosystem/README.zh-CN.md", "Pesach85/agent-me", True),
+        ("docs/ecosystem/README.md", "unlisted/agent-me", False),
+        ("docs/ecosystem/README.md", "PermutationResearch/human-api", False),
+        ("docs/ecosystem/submit.md", "PermutationResearch/agent-me", False),
+        ("README.md", "PermutationResearch/agent-me", False),
+    ],
+)
+def test_same_name_citations_are_scoped_to_reviewed_directories(
+    tmp_path, monkeypatch, page, repo, allowed
+):
+    monkeypatch.setattr(check_docs, "ROOT", tmp_path)
+    source = tmp_path / page
+    source.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://github.com/{repo}/pull/1"
+    source.write_text(f"[Evidence]({url})", encoding="utf-8")
+    expected = [] if allowed else [f"{Path(page)}: unexpected GitHub owner in {url}"]
+    assert check_docs.validate_file(source) == expected

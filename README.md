@@ -16,7 +16,7 @@ Connect your notes, experiences and choices. See what your twin remembers, why i
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4c1"></a>
 </p>
 
-[Quick start](#quick-start) · [How it learns](#how-it-learns) · [Private setup](docs/PERSONAL.md) · [API](docs/TWIN_ATLAS.md#local-api-and-cli) · [Roadmap](ROADMAP.md)
+[Quick start](#quick-start) · [How it learns](#how-it-learns) · [Ecosystem](#agent-me-ecosystem) · [Private setup](docs/PERSONAL.md) · [API](docs/TWIN_ATLAS.md#local-api-and-cli) · [Roadmap](ROADMAP.md)
 
 [English](README.md) · [简体中文](docs/i18n/README.zh-CN.md) · [All languages](docs/LOCALIZATION.md)
 
@@ -105,6 +105,25 @@ curl -sS http://127.0.0.1:8000/api/v1/personal/twin \
 ```
 
 The response separates `core`, `archive`, `related` and `patterns`. `brief` is a character-bounded JSONL context packet with revision references. A follow-up revalidates its evidence before narrowing the answer. [API, CLI and alignment examples →](docs/TWIN_ATLAS.md#local-api-and-cli)
+
+## Agent-Me Ecosystem
+
+Use the twin as a local memory layer for your app. Ask for evidence behind a choice, show the source, and leave the decision to the person.
+
+**Integrations & use cases** · [Run the cookbook](docs/examples/README.md) · [Python: recall a project](docs/examples/recall.py) · [JavaScript: follow a decision](docs/examples/decision.mjs)
+
+### Built with Agent-Me
+
+One independent team, **PermutationResearch**, maintains both projects below.
+
+| Project | How it uses Agent-Me | Evidence |
+| --- | --- | --- |
+| [Company OS · Memory Bridge](https://github.com/PermutationResearch/HSM-II/blob/1c1aa17099f1a5ef255af4bb08dc2f3f31f02569/docs/company-os/AGENT_ME_MEMORY_BRIDGE.md) | Turns conversation history into candidate memories for owner review. | [Reported run](https://github.com/PermutationResearch/HSM-II/pull/108) · 4,011 Claude Code sessions, 9 candidates, 8 already present. |
+| [Agent-Me trace tooling](docs/ecosystem/README.md#agent-me-trace-tooling) | Adds selective trace export, GEPA experiments and local MCP tools. | Independent derivative · commercial prototype, not upstream features. |
+
+[Community projects](docs/ecosystem/README.md) · [Research & resources](docs/ecosystem/README.md#research-and-resources) · [Submit a project](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
+
+[![Built with Agent-Me](docs/assets/built-with-agent-me.svg)](docs/ecosystem/submit.md#built-with-agent-me-badge) [Join the ecosystem →](docs/ecosystem/submit.md)
 
 ## Architecture
 

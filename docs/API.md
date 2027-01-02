@@ -2,6 +2,8 @@
 
 [My twin / 我的分身](TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](TWIN_ATLAS.md#use-your-own-journal)
 
+**Build on the twin** · [Run the Python and JavaScript examples](examples/README.md) · [中文接入示例](examples/README.md#本地智能体接入) · [Community integrations](ecosystem/README.md)
+
 ## Request correlation
 
 Every HTTP response includes a server-generated `X-Request-ID` header, for example

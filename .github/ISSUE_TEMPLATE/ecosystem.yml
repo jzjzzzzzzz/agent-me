@@ -1,0 +1,94 @@
+name: Ecosystem submission / 生态投稿
+description: List, update or remove a community project or resource / 收录、更正或下架社区项目与资源
+title: "[Ecosystem] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read the [criteria](https://github.com/jzjzzzzzzz/agent-me/blob/main/docs/ecosystem/submit.md) first. Issues are public. Use only public links and synthetic examples. For vulnerabilities use [private reporting](https://github.com/jzjzzzzzzz/agent-me/security/advisories/new).
+        请先看投稿标准。这里是公开区，只提供公开链接与虚构示例。安全问题请私密报告。
+  - type: dropdown
+    id: request
+    attributes:
+      label: Request / 申请
+      options:
+        - Add / 新增
+        - Correct or update / 更正或更新
+        - Remove / 下架
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: Project name and public repository or demo / 项目名与公开仓库或演示
+      description: For removal, give the existing directory entry. / 下架可填写现有目录条目。
+    validations:
+      required: true
+  - type: input
+    id: maintainer
+    attributes:
+      label: Maintainer and your relationship / 维护者及你与项目的关系
+      description: Include related listings by the same team. / 请列明同一团队的其他条目。
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category / 类别
+      options:
+        - Application or use case / 应用或使用案例
+        - Integration / 集成
+        - Derivative / 衍生项目
+        - Documentation or tutorial / 文档或教程
+        - Research or directory / 研究或平台收录
+    validations:
+      required: true
+  - type: dropdown
+    id: maturity
+    attributes:
+      label: Strongest supported status / 证据能支持的状态
+      options:
+        - Reference only / 仅引用
+        - Experimental implementation / 实验实现
+        - Reported run / 有运行记录
+        - Pilot or commercial prototype / 试点或商业原型
+        - Documented production deployment / 有证据的生产部署
+        - Retired or removal requested / 已停止或申请下架
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: Description and connection to Agent-Me / 简介及如何使用 Agent-Me
+      description: |
+        What does it do? Name the API, version, derived code or citation. Distinguish your features from upstream. For removal, state the reason instead.
+        说明用途、接口、版本、衍生代码或引用位置，区分第三方功能与上游能力。下架只需说明原因。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Public evidence and limits / 公开证据与局限
+      description: |
+        Link a pinned source, test, author report, paper or demo. Give safe reproduction steps and expected output if applicable. For removal, link the listing only.
+        提供固定版本源码、测试、作者记录、论文或演示；适用时附可公开的复现步骤与预期结果。下架只需提供目录链接。
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Access, privacy and commercial terms / 权限、隐私与商业条款
+      description: |
+        What is read, written, retained or sent elsewhere? Note consent, license, fees and affiliations. Write N/A for removal or if not applicable.
+        读写、留存及外发哪些数据？说明授权、许可、收费和关联关系。不适用或下架请填 N/A。
+    validations:
+      required: true
+  - type: checkboxes
+    id: disclosure
+    attributes:
+      label: Public submission check / 公开投稿确认
+      options:
+        - label: No secrets, private traces, personal records or confidential material are included. / 未包含密钥、私有轨迹、个人记录或机密材料。
+          required: true
+        - label: I have disclosed affiliations and made no unsupported claims of endorsement or adoption. / 已披露关联关系，没有未经证实的背书或采用声明。
+          required: true
