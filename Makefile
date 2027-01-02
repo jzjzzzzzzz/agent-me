@@ -1,11 +1,10 @@
-.PHONY: setup dev test e2e lint audit format docs evaluate evaluate-adaptive evaluate-memory evaluate-learning evaluate-semantic evaluate-identity evaluate-retrieval evaluate-accountability evaluate-public-retrieval evaluate-chat-recall evaluate-private-matching evaluate-personal-questions evaluate-agency evaluate-owner-control evaluate-longitudinal knowledge-check build lock lock-check version-check
+.PHONY: setup dev test lint format docs evaluate evaluate-adaptive evaluate-memory evaluate-learning evaluate-semantic evaluate-identity evaluate-retrieval evaluate-accountability evaluate-public-retrieval evaluate-chat-recall evaluate-private-matching evaluate-personal-questions evaluate-agency evaluate-owner-control evaluate-longitudinal knowledge-check build lock lock-check version-check
 
 UV_PROJECT_ENVIRONMENT ?= $(CURDIR)/.venv
 
 setup:
 	cp -n .env.example .env || true
 	UV_PROJECT_ENVIRONMENT="$(UV_PROJECT_ENVIRONMENT)" uv sync --project backend --locked --extra dev
-	cd frontend && npm ci
 
 lock:
 	uv lock --project backend
@@ -18,18 +17,10 @@ dev:
 
 test:
 	.venv/bin/pytest backend/tests
-	cd frontend && npm test
-
-e2e:
-	cd frontend && npm run test:e2e
 
 lint: lock-check version-check
 	.venv/bin/ruff check backend scripts
 	.venv/bin/ruff format --check backend scripts
-	cd frontend && npm run lint && npm run typecheck
-
-audit:
-	cd frontend && npm run audit:deps
 
 format:
 	.venv/bin/ruff format backend

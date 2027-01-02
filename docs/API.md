@@ -1,6 +1,8 @@
 # API reference
 
-[My twin / 我的分身](TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](TWIN_ATLAS.md#use-your-own-journal)
+[Twin API / 分身接口](TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](TWIN_ATLAS.md#use-your-own-journal)
+
+**Build on the twin** · [Scoped stdio MCP](MCP.md) · [Run the Python and JavaScript examples](examples/README.md) · [中文接入示例](examples/README.md#本地智能体接入) · [Community integrations](ecosystem/README.md)
 
 ## Request correlation
 
@@ -10,7 +12,7 @@ collision-resistant source and is present on successful responses and on respons
 application exception handler (validation, size-limit, provider, and knowledge-base errors). Any
 `X-Request-ID` header sent by the client is ignored — it is never read, trusted, or reflected back.
 The header contains no user input, prompt content, or knowledge-base data; it exists only to let a
-learner correlate one browser request with the corresponding server-side response or log line.
+learner correlate one client request with the corresponding server-side response or log line.
 
 ## `GET /health`
 
@@ -22,13 +24,13 @@ Readiness and public document count. It returns HTTP `503` with `status: "not_re
 
 ## `GET /api/v1/profile`
 
-Returns the configured public agent name, description, and `max_question_chars` so the browser can
-enforce the same input limit. The safe boolean `external_provider_enabled` lets the browser disclose
+Returns the configured public agent name, description, and `max_question_chars` so the client can
+enforce the same input limit. The safe boolean `external_provider_enabled` lets the client disclose
 the question's data destination before submission. It never reveals the provider URL, model ID, or
 credentials.
 
 `max_history_chars` and `max_history_turn_chars` expose the total and per-message history budgets.
-The browser keeps recent complete exchanges within those limits and the 20-message cap.
+The client keeps recent complete exchanges within those limits and the 20-message cap.
 
 ## `POST /api/v1/chat`
 
@@ -56,7 +58,7 @@ The response includes `answer`, `mode`, and grounding `sources`.
 
 Each source has `title`, `path`, `excerpt`, and a finite normalized relevance `score` in the
 inclusive range **0..1**. Both `0` and `1` are valid; negative values, values greater than `1`,
-NaN, and infinities are rejected. The backend response model and the browser's shared source
+NaN, and infinities are rejected. The backend response model and the client's shared source
 validator enforce this range for both chat and collaboration responses. This score measures
 retrieval overlap, not answer confidence or factual correctness.
 
@@ -125,62 +127,9 @@ When retrieval finds no evidence, `grounded` is `false`, the critic outcome is `
 writer returns the fixed insufficient-evidence message with zero citations. In verified mode, the
 verifier records that this safe fallback satisfies the zero-citation invariant.
 
-## Cancel a single browser request
+## Compare the two policies
 
-While **Ask** is running in standard, baseline collaboration, or verified collaboration mode,
-**Cancel request** aborts that request's browser fetch and immediately restores the form. The
-button supports keyboard activation and returns focus to the question, which remains editable
-for a retry. A localized cancellation status replaces the generic request-failed alert; genuine
-network and API failures still use the normal error path. Leaving/unmounting the interface also
-aborts the active request, and late responses cannot overwrite a newer run.
-
-This is client-side cancellation only: it does not guarantee that backend work or an external
-provider has stopped, undo data already forwarded, or introduce a durable job-cancellation API.
-The separate **Compare workflows** action is unchanged and is not covered by this cancel button.
-
-## Compare workflows in the browser
-
-**Compare workflows** is a separate action, not a fourth mode. It submits two requests to
-`/api/v1/collaborate`, one with `baseline` and one with `verified`, using the same trimmed question
-regardless of the selected radio mode. Both policies remain local; this action never uses the
-standard Q&A provider path.
-
-Baseline is first in the semantic DOM order and left on desktop; verified is second/right, with an
-explicit **Extra stage: Verifier** label. At narrow widths the same articles stack baseline first.
-Each side displays its own loading/error state or answer, grounding, sources, run ID, stage
-outcomes, and metrics. One failure does not hide the other result. Once both settle, **Retry both
-workflows** clears the old results/errors and runs a fresh pair using the captured comparison
-question, even if the input has since been edited. **Ask** returns to the selected single workflow.
-
-This is a comparison of public artifacts, not a correctness ranking. A verified response only
-adds mechanical citation/metadata checks, not a guarantee of factual truth. Questions and results
-remain in memory: comparison does not put them into URLs, analytics, or browser storage. Copy and
-JSON export are still explicit user actions on each validated result.
-
-## Local run-record replay
-
-After a collaboration response, **Download sanitized run JSON** exports the response object above,
-without a version envelope. **Open run record** accepts these baseline and verified `.json` files
-up to **1 MiB (1,048,576 bytes)**. The browser checks the byte limit before reading or parsing, then
-uses the same `parseCollaborationResponse` validator as network responses. Unknown workflows,
-version envelopes/discriminators, invalid stage order, non-finite numbers, source scores outside
-the inclusive **0..1** range, and malformed records are rejected rather than migrated or partially
-rendered. Invalid source scores produce the existing safe `replayInvalid` error without exposing
-file contents or parser diagnostics.
-
-The imported answer, sources, run ID, stages, and metrics use the same plain-text result view as a
-live response, with a visible **Local replay — not a new run** label. A valid shape does not
-establish authenticity or correctness: the record is not rerun or re-verified.
-
-Import is local to the current tab's memory: it makes no API request, upload, browser-storage write,
-telemetry event, URL change, or automatic export. The normal app startup can still request public
-profile metadata and remember the locale; those actions do not receive the imported record. Once
-the app has loaded, replay also works when the API is offline (this is not an offline-installable
-app). Files and imported text are never evaluated as HTML, Markdown, URLs, or code.
-
-**Review before sharing:** “sanitized” means a restricted response-field set, not anonymization.
-The answer and source excerpts can still contain personal information from your knowledge files.
-A run ID in an imported file is an untrusted label, not proof of server execution.
+Send the same permitted question to `/api/v1/collaborate` with `workflow` set to `baseline` and `verified` in two independent calls. Compare only the returned evidence, stage statuses and limitations. Do not interpret cancellation by the caller as proof that provider processing stopped.
 
 ## Request-size errors
 

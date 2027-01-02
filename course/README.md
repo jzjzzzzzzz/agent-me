@@ -3,7 +3,7 @@
 [English](README.md) · [简体中文](translations/zh-CN/README.md) · [Language coverage](LANGUAGES.md) · [Repository home](../README.md)
 
 The curriculum explains and rebuilds the same architecture used by the Agent-Me reference
-implementation. You will run the FastAPI and React system, inspect its retrieval and collaboration
+implementation. You will run the FastAPI and CLI system, inspect its retrieval and collaboration
 contracts, change the implementation, measure behavior, and defend the design in an interview or
 review.
 
@@ -17,10 +17,10 @@ This course is a good fit if you:
 
 - can read basic Python and HTTP examples;
 - have built a small web or data application and want to learn agent architecture;
-- want a portfolio project with tests, evaluation, frontend, backend, and deployment boundaries;
+- want a portfolio project with tests, evaluation, API client, backend, and deployment boundaries;
 - need precise language for explaining “RAG,” “multi-agent,” “grounded,” and “observable.”
 
-You do **not** need prior experience with FastAPI, React, RAG frameworks, vector databases, or
+You do **not** need prior experience with FastAPI, RAG frameworks, vector databases, or
 agent-orchestration libraries. Each lesson introduces the minimum theory before asking you to run
 or change code.
 
@@ -34,7 +34,7 @@ After completing all lessons and the required capstone, you should be able to:
 4. design typed artifacts with explicit ownership and invariants;
 5. distinguish operational observability from private chain-of-thought;
 6. create supported, unsupported, adversarial, and boundary evaluation cases;
-7. evolve Python and TypeScript contracts without silently breaking clients;
+7. evolve Python and HTTP contracts without silently breaking clients;
 8. describe what multi-worker execution adds: durable state, idempotency, retries, and backpressure;
 9. show test and evaluation evidence instead of relying on a polished demo;
 10. make a technically accurate portfolio claim based on work you actually completed.
@@ -43,7 +43,7 @@ After completing all lessons and the required capstone, you should be able to:
 
 ```mermaid
 sequenceDiagram
-  participant U as Browser or client
+  participant U as API client
   participant A as FastAPI
   participant K as KnowledgeBase
   participant P as Planner
@@ -146,13 +146,13 @@ claims testable.
 Reading every page is not sufficient. The course is complete when you can show:
 
 - [ ] a clean install or container startup;
-- [ ] passing lint, backend tests, frontend tests, documentation checks, and evaluation;
+- [ ] passing lint, backend tests, API client tests, documentation checks, and evaluation;
 - [ ] one grounded and one unsupported request observed end to end;
 - [ ] a diagram of every typed role handoff;
 - [ ] at least one retrieval regression test you wrote;
 - [ ] at least three evaluation cases you added;
 - [ ] one deliberately introduced failure caught by an automated check;
-- [ ] a capstone change with Python and TypeScript contract tests where applicable;
+- [ ] a capstone change with Python and HTTP contract tests where applicable;
 - [ ] an architecture decision record for a production concern;
 - [ ] a short demo and resume statement whose wording matches the evidence.
 

@@ -46,7 +46,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS and relevant Python, Node, or Docker versions.
+      description: OS and relevant Python, uv, or Docker versions.
   - type: textarea
     id: suggestion
     attributes:

@@ -2,8 +2,6 @@
 .env
 **/.venv
 **/__pycache__
-frontend/node_modules
-frontend/dist
 
 # Private twin data must never enter Git or container build contexts.
 private/
@@ -12,7 +10,4 @@ private/
 *.sqlite*
 *.db-*
 private-twin-export.json
-
-**/test-results
-**/playwright-report
-**/.playwright
+**/mcp-grants/

@@ -1,5 +1,7 @@
 # Agent-Me Adaptive Memory Benchmark
 
+> Historical audit before the agent-only migration. Client build and visual checks below are archived results, not current installation or verification steps.
+
 ## Before editing (b570f78)
 
 Python 3.12, uv 0.11.28, Node 24.18.0. Locked baseline: pytest 1296 passed (37.15 s),
@@ -26,9 +28,9 @@ make evaluate
 ```
 
 The runner writes adaptive.json (including individual decisions, timings, fixture SHA-256,
-seed and configurations), adaptive.csv and choices.csv. Set --dashboard only after
+seed and configurations), adaptive.csv and choices.csv. Set --snapshot only after
 reviewing an intentional fixture or algorithm change. Otherwise the runner checks the
-checked-in UI snapshot. The script creates an isolated temporary SQLite store from
+checked-in evaluation snapshot. The script creates an isolated temporary SQLite store from
 [fictional recall cases](../course/fixtures/adaptive/holdout.json) and uses a separate
 [choice split](../course/fixtures/adaptive/choices.json). No private file, environment
 configuration, provider or external dataset is required. Seed 73 fixes IDs for score ties,

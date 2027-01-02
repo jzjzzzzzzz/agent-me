@@ -113,58 +113,6 @@ jobs:
       - run: .venv/bin/python scripts/evaluate_collaboration.py --json
       - run: .venv/bin/python scripts/evaluate_collaboration.py --workflow verified --json
 
-  frontend:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults: { run: { working-directory: frontend } }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - run: npm ci
-      - name: Audit locked frontend dependencies
-        run: npm run audit:deps
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-  browser-e2e:
-    name: Owner browser acceptance
-    runs-on: ubuntu-latest
-    # Playwright's OS dependencies can take over 9 minutes on a slow APT mirror.
-    # Keep time for the full browser suite after installation finishes.
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
-        with:
-          version: "0.12.7"
-          python-version: "3.12"
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - run: uv sync --project backend --locked --extra dev
-        env: { UV_PROJECT_ENVIRONMENT: "${{ github.workspace }}/.venv" }
-      - run: npm ci
-        working-directory: frontend
-      - run: npx playwright install --with-deps chromium
-        working-directory: frontend
-      - name: Exercise the built UI against an isolated fictional API
-        run: npm run test:e2e
-        working-directory: frontend
-      - name: Upload fictional browser screenshots and failure traces
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: owner-browser-acceptance
-          path: |
-            frontend/playwright-report/
-            frontend/test-results/
-          retention-days: 7
-          if-no-files-found: ignore
-
   windows-powershell:
     runs-on: windows-latest
     # The full suite runs serially here and takes 10 to 15 minutes; a 15-minute limit
@@ -180,19 +128,12 @@ jobs:
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
       - name: Install locked dependencies
         shell: pwsh
         run: |
           $env:UV_PROJECT_ENVIRONMENT = Join-Path (Get-Location) ".venv"
           uv lock --project backend --check
           uv sync --project backend --locked --extra dev
-          Set-Location frontend
-          npm ci
       - name: Run documented PowerShell quality workflow
         shell: pwsh
         run: |
@@ -216,11 +157,6 @@ jobs:
           .\.venv\Scripts\python.exe scripts\evaluate_collaboration.py --workflow verified --json
           .\.venv\Scripts\python.exe scripts\check_docs.py
           .\.venv\Scripts\python.exe scripts\check_versions.py
-          Set-Location frontend
-          npm run lint
-          npm run typecheck
-          npm test
-          npm run build
 
   documentation:
     runs-on: ubuntu-latest
@@ -233,7 +169,7 @@ jobs:
       - run: python3 scripts/check_docs.py
 
   containers:
-    needs: [backend, frontend, documentation, browser-e2e]
+    needs: [backend, python-minimum, documentation]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -243,7 +179,7 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
           docker compose up --detach --build --wait
-      - name: Smoke-test both services
+      - name: Smoke-test the Agent API
         run: |
           curl --fail --silent --show-error http://127.0.0.1:8000/health
           curl --fail --silent --show-error http://127.0.0.1:8000/ready
@@ -251,13 +187,6 @@ jobs:
             --header 'Content-Type: application/json' \
             --data '{"question":"How does the example agent plan a project?"}' \
             | python3 -c 'import json,sys; data=json.load(sys.stdin); assert data["grounded"] and len(data["trace"]) == 4'
-          curl --fail --silent --show-error http://127.0.0.1:5173/ >/dev/null
-          curl --fail --silent --show-error http://127.0.0.1:5173/api/v1/collaborate \
-            --header 'Content-Type: application/json' \
-            --data '{"question":"How does the example agent plan a project?"}' \
-            | python3 -c 'import json,sys; data=json.load(sys.stdin); assert data["grounded"] and len(data["trace"]) == 4'
-          curl --fail --silent --show-error --head http://127.0.0.1:5173/ \
-            | grep --ignore-case '^x-content-type-options: nosniff'
       - name: Show logs after failure
         if: failure()
         run: docker compose logs --no-color

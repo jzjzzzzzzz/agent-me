@@ -15,12 +15,12 @@ def load(name):
     return module
 
 
-def test_stable_adaptive_fixture_and_real_dashboard():
+def test_stable_adaptive_fixture_and_real_snapshot():
     m = load("evaluate_adaptive")
     first = m.evaluate()
     second = m.evaluate()
-    target = json.loads((m.ROOT / "frontend/src/adaptiveResults.json").read_text())
-    assert m.dashboard(first) == m.dashboard(second) == target
+    target = json.loads((m.ROOT / "backend/tests/fixtures/adaptiveResults.json").read_text())
+    assert m.snapshot(first) == m.snapshot(second) == target
     assert first["choices"] == second["choices"]
     assert first["choices"]["no_decisions"]["predictions"] == [None] * 7
     assert first["choices"]["weighted"]["abstention"] == 1

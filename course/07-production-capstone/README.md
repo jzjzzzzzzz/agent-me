@@ -176,7 +176,7 @@ An ADR is not marketing copy. Include rejected alternatives and negative consequ
 3. Write or update the ADR before large code changes.
 4. Add a failing test or evaluation case for the desired behavior.
 5. Implement the smallest complete vertical slice.
-6. Update Python and TypeScript contracts together when public data changes.
+6. Update Python and HTTP contracts together when public data changes.
 7. Add failure-path and boundary tests.
 8. Update English docs and affected translations.
 9. Run the complete quality gate.
@@ -232,7 +232,7 @@ make build
 
 ## Exporting a sanitized run artifact
 
-After a completed collaboration run, the frontend can download a UTF-8 JSON record containing only
+After a completed collaboration run, the caller can save a UTF-8 JSON record containing only
 `run_id`, `workflow`, `mode`, `answer`, `grounded`, `sources`, and `trace`. The artifact deliberately
 excludes the submitted question, profile metadata, provider configuration, and hidden browser state.
 Use it as supporting evidence alongside the commit, commands, tests, and limitations—not as a
@@ -257,17 +257,17 @@ Base course:
 > Built and tested a backward-compatible in-process multi-agent orchestration API with baseline
 > (planner → researcher → critic → writer) and verified (+ verifier) policies, typed immutable
 > handoffs, grounded Markdown retrieval, fail-closed citation invariants, runtime-validated traces,
-> deterministic evaluations, and a FastAPI/React/TypeScript interface.
+> deterministic evaluations, and a FastAPI/CLI interface.
 
 What that sentence is evidence for:
 
 | Claim | Repository evidence |
 | --- | --- |
 | backward-compatible policies | strict `workflow` request enum and separate workflow identifiers |
-| typed handoffs | frozen Python dataclasses, Pydantic response models, TypeScript types |
+| typed handoffs | frozen Python dataclasses, Pydantic response models, client contracts |
 | fail-closed verification | verifier replaces a rejected candidate with a fixed safe response |
-| contract validation | Python route tests plus TypeScript runtime parser tests |
-| end-to-end integration | container CI calls the API through the same-origin Nginx gateway |
+| contract validation | Python route tests plus response validation tests |
+| end-to-end integration | container CI calls the loopback API |
 
 It is not evidence for distributed workers, multiple LLMs, semantic truth guarantees, or production
 SLOs. State those as future design work unless you implement and measure them.

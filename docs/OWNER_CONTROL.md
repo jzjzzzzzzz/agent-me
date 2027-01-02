@@ -1,13 +1,13 @@
 # Portable owner control and operational audit
 
-The [selective erasure workbench](ERASURE_REVIEW.md) adds native/API/CLI exact scope preview and digest application, without changing legacy deletion or export contracts.
+The [selective erasure procedure](ERASURE_REVIEW.md) adds native/API/CLI exact scope preview and digest application, without changing legacy deletion or export contracts.
 
 The Core, authenticated private API, and local CLI share one implementation. Public
 endpoints never access it. Schema extension `7` introduced content-free audit, inert
 import-authority archives and ingestion replay keys; migration preserves existing data
 and tool state. This is a bounded personal-memory format, not a filesystem backup.
 
-The [migration/audit workbench](MIGRATION_WORKBENCH.md) adds explicit-file browser import review, destination UUID preconditions, private export and content-free audit inspection.
+See [migration and audit](MIGRATION_WORKBENCH.md) for destination binding and private export review.
 
 ## Digest-reviewed portable import
 

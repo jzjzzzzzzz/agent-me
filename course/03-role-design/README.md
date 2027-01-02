@@ -157,7 +157,7 @@ each sequential model call could dominate latency and cost.
 ### Costs
 
 - more artifact and schema types;
-- sequence coupling across backend and frontend;
+- sequence coupling across backend and API client;
 - additional tests and migration work;
 - potential latency/cost if roles call external models;
 - risk of ceremonial roles that add no independent value.

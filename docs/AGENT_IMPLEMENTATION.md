@@ -1,5 +1,7 @@
 # Personal Agent implementation and acceptance ledger
 
+> Historical audit before the agent-only migration. Client build and visual checks below are archived results, not current installation or verification steps.
+
 Tracking proposal: [#169](https://github.com/jzjzzzzzzz/agent-me/issues/169).
 Scope: implement the [full AI Twin roadmap](../ROADMAP.md) through the independent Python
 Agent core, authenticated adapters, and owner-facing CLI. No frontend changes are planned.

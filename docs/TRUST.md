@@ -44,11 +44,9 @@ The public reference endpoints do not persist questions, answers, sources, or tr
 The opt-in [private workspace](PERSONAL.md) stores profile entries, memories, and chats in a
 local SQLite database protected by a workspace bearer token. Its provider-backed chat sends
 questions and retrieved private context to the configured provider. Public endpoints do not
-read the private database. Private export includes personal data and is not sanitized. The React client keeps the active interaction in page memory and stores only the selected
-locale in browser local storage. A user can explicitly download a sanitized collaboration response;
-that export excludes the original question, profile, provider settings, and hidden browser state.
-It still contains the answer, evidence excerpts, paths, and trace, so users must review it before
-sharing.
+read the private database. Private export includes personal data and is not sanitized. Treat all copies retained by API clients as separate private data.
+[Local MCP](MCP.md) checks scoped grants without using the HTTP bearer token. An MCP client may
+forward returned evidence to a model or retain it independently; local stdio does not prevent that.
 
 The application includes no analytics SDK, product telemetry, or remote error reporting. Hosting
 platforms, reverse proxies, model providers, browsers, and operator-added monitoring may still
@@ -76,7 +74,7 @@ not a factual-correctness guarantee.
 
 ## Trust boundaries
 
-1. Browser requests and prompts are untrusted input and are validated and size-limited.
+1. Client requests and prompts are untrusted input and are validated and size-limited.
 2. Knowledge files are operator-controlled input constrained to the configured root.
 3. Retrieved excerpts can contain untrusted text and are returned as text, not raw HTML.
 4. Provider output is untrusted and is parsed, size-limited, and rendered as text.

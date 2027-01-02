@@ -1,6 +1,6 @@
 # Twin Atlas · 分身记忆
 
-**My twin / 我的分身** turns a reviewed local archive into a working profile, dated evidence and conditional choice patterns. These are three different things. A pattern never becomes a confirmed preference, a decision you actually made, or permission to use a tool.
+Twin Atlas derives a profile, dated evidence and conditional choice patterns from reviewed records. A pattern is neither a fact nor authorization. [MCP clients](MCP.md) get a narrower read-only projection.
 
 ## Try it with fictional data
 
@@ -9,23 +9,97 @@ From the repository root, after [setup](../README.md#quick-start):
 ```bash
 .venv/bin/python scripts/twin_demo.py --lang en
 .venv/bin/python scripts/twin_demo.py --lang zh
-(cd frontend && npm run build)
-.venv/bin/python scripts/twin_demo.py --lang zh --web
+.venv/bin/python scripts/twin_demo.py --lang zh --api
 ```
 
-Open the printed loopback URL, unlock with the temporary token, then choose **My twin**. For Chinese, switch the interface language as well as using `--lang zh`. The script uses a new temporary directory, approves only the bundled example, and disables the model provider. Ctrl+C discards that workspace. Don't use the demo for real records.
+Each command uses a fresh fictional journal and no provider. The last command serves a temporary API at `127.0.0.1:8765`. Use the printed token with the [local examples](examples/README.md); Ctrl+C discards the workspace. Ask about `Design review` or `设计评审`. Studio and video tie overall. Under Remote / 异地, video wins two of two. See [the source journal](examples/atlas.en.md).
 
-1. Ask **Design review** or **设计评审**. Both options have three votes. Answer **Remote / 异地**: two video reviews out of two. Change the answer to **Local / 同城**: three studio visits and one video review because of snow.
-2. Try **Design review, if team is remote?** or **设计评审，那如果团队是异地呢？**. An explicit supported condition saves the question. A negation or multiple possible values don't choose a branch. Exact topic labels, short affirmative phrases and the offered buttons work; this is not a general dialogue model.
-3. Choose the local branch. Record another video decision with your own reason. The suggested option is never preselected. Confirm the new candidate below. Reopen the view. With 3 studio and 2 video visits the local winner no longer survives removing a supporting vote. The question disappears.
-4. Search **glazes** or **试烧**. A matching event may lead to a different memory with an explicit shared hashtag. These links are leads, not proof that two records describe one event.
-5. Set an effective date between the second and third reviews. Compare that view to setting the *review cutoff* to the same date. In the second view nothing had been imported yet. Likewise, none of the backfilled examples establishes prospective accuracy.
+## Follow a timeline
+
+Send these questions in order to the private twin endpoint with the corresponding example journal:
+
+| English | 中文 | Expected in Asia/Shanghai |
+| --- | --- | --- |
+| First #Firefly entry | #萤火 最早一次 | 2025-01-08 |
+| What about the next one? | 那下一次呢？ | 2025-02-02 |
+| How many days since the previous one? | 跟上一条隔了几天？ | 25 calendar days, both entries |
+| What weekday was that? | 那天星期几？ | Sunday · 星期日 |
+| What is my role? | 我做什么工作？ | A profile answer, not an event |
+| Next entry? | 下一条？ | Select a topic first |
+| Back to #Firefly | 说回 #萤火 | 2025-02-02 |
+
+Topics are explicit hashtags on dated, reviewed events or decisions.
+In a question the exact tag name often suffices. No general inference of
+topics, identities or missing dates. Comparing a neighbor does not move
+your position. A switch can keep four positions; an unrelated search
+parks them so that an unqualified "next" doesn't silently choose one.
+Omit the trail to start over. No conversation transcript is
+sent to a model. This runs in the private API, not public chat.
+
+For API callers, submit the previous response's `trail` unchanged on the
+next `POST /api/v1/personal/twin` request, with the same project and
+clocks. It is an untrusted position selector, **not** authorization. The
+server resolves every source against the current filtered snapshot,
+checks ordered revision membership and rejects stale pointers. Positions
+carry no entry text. A tie at the same instant, contradictory constraints
+or an unresolved day do not produce a guessed temporal result.
+Use `calendar_zone` (IANA; API default UTC).
+Weekdays and gaps use civil dates, not the number of elapsed 24-hour
+periods. Today is the effective clock, not the review cutoff. In English
+"next Monday" is next calendar week and "last Monday" strictly previous.
+Ambiguous numeric day/month order needs an ISO date.
+
+**How it works.** The resolver intersects calendar, rank and relative
+position constraints over the current topic's ordered occurrence times.
+Before using weak wording it first checks that no harder time/position
+constraint was supplied. A bounded local contrast layer can fill a missing
+operator. For paired phrases, project the query on normalized differences
+of word/character feature vectors. Shared framing cancels. Require raw
+similarity, alignment with the example side and separation from the
+strongest competing direction. The proposal still needs a live position
+and evidence. `resolution.axis` and `margin` explain a successful geometric
+proposal; margin is not probability. Set `compass: false` to disable it. This is sparse
+phrase geometry, not a learned representation of the owner.
+
+Design influences: [SemAxis, ACL 2018](https://aclanthology.org/P18-1228/)
+for signed axes, [Dataflow Synthesis, TACL 2020](https://aclanthology.org/2020.tacl-1.36/)
+for references and revision, and [TSQA, ACL 2022](https://aclanthology.org/2022.acl-long.552/)
+for respecting temporal order. Our lexical features, guardrails and
+bookmark execution are specific to this implementation.
+[Blind runs, limitations and reproduction](../scripts/episode_turns/README.md).
+
+
+## Learned time reasoning
+
+Opt in per API call with `"manifold":true`. With the sample journal ask “Latest #Firefly entry”, then “What weekday was the one immediately before?” (2025-01-08, Wednesday in Asia/Shanghai). The model fills a missing action or signed step; it cannot approve records.
+
+中文示例：先问「#萤火 最近一次」，再问「那个更旧的记录是星期几」。保留上次返回的 `trail`。学习式推理默认关闭，组合题尚未稳定超过平面分类器。
+
+
+- For `POST /api/v1/personal/twin`, send `"manifold": true` and carry
+  the returned `trail` into each follow-up. When the model contributes,
+  check `resolution.learned` and `resolution.displacement`. A margin is a
+  separation score, not the probability of a correct answer.
+- **Date calculation / 算日期** is separate. The authenticated
+  `POST /api/v1/personal/twin/calendar` with
+  `{"question":"2024-01-31 加 1 个月"}` returns `result.end` of
+  `2024-02-29`. Verify the inferred sign and unit; `result` can be null.
+  This path neither reads nor writes personal memories or your cursor.
+- [Training, matched ablation, bilingual scores and replay instructions](../scripts/time_manifold/README.md)
 
 ## Use your own journal
 
-Follow [private setup](PERSONAL.md). Register a source in the review workbench, approve it, select **Dated journal · 时间日记**, then load or paste Markdown. Extraction proposes candidates. Review each entry and any conflicts separately. The journal parser does not call a model. You can also use ordinary confirmed profile fields or the existing decision form without importing a journal.
+After [private setup](PERSONAL.md), register and approve a source. Run the following from the repo root, substituting the IDs and current revisions returned by each preceding step. Use a private file outside the repository for real notes.
 
-**中文：** 在私有工作区打开审核工作台，登记并授权一个来源，选择「时间日记」。导入[中文样例](examples/atlas.zh.md)或按以下格式写自己的日记。每条记忆需单独核对和确认。关闭工作台后，保持私有聊天的记忆开关开启，点击「我的分身」。可查看依据与反例，切换条件或记录实际选择。查看的是当前项目范围；需要换项目时，在私有聊天切换后重新打开。不要将自己的日记放在仓库或公开的 `knowledge/` 目录里。
+```bash
+.venv/bin/python -m app.agent_cli --data-dir private source register --name journal
+.venv/bin/python -m app.agent_cli --data-dir private source approve SOURCE_ID --expected-revision 1
+.venv/bin/python -m app.agent_cli --data-dir private ingest SOURCE_ID docs/examples/atlas.en.md --mode journal --expected-source-revision 2
+.venv/bin/python -m app.agent_cli --data-dir private memory show MEMORY_ID
+.venv/bin/python -m app.agent_cli --data-dir private memory confirm MEMORY_ID --expected-revision 1
+```
+
+**中文：** 注册并授权来源后可换用[中文日记](examples/atlas.zh.md)。先核对每条记录和版本，再逐条确认。以上 ID 与修订号需按实际返回值替换，导入不等于确认。不要把个人记录放入公开知识库。
 
 ```text
 # One file, several dates
@@ -87,4 +161,4 @@ The second command prints a **private preview** of chronological supervised choi
 | [Mem0 · memory search](https://github.com/mem0ai/mem0/blob/2b62faba6575f8a100f380e42c2011c6121cbdef/mem0/memory/main.py) | Combine complementary retrieval signals with a separate link channel, using local ranking and explicit tags. |
 | [Graphiti · temporal edges](https://github.com/getzep/graphiti/blob/d0c0d4e5ada02b6f92416a10738d11be066f27f4/graphiti_core/utils/maintenance/edge_operations.py) | Distinguish validity from observation. Here the owner controls replacements and ranges. |
 
-These are design references, not imported implementations. The release uses Agent-Me's own SQLite, Python and React code. No upstream service, weights, upstream training pipeline, screen capture or microphone access is required. See [implementation](../backend/app/twin_atlas.py), [choice model](../backend/app/twin_patterns.py), [journal reader](../backend/app/twin_journal.py) and [tests](../backend/tests/test_twin_atlas.py).
+These are design references, not imported implementations. The release uses Agent-Me's own SQLite and Python code. No upstream service, weights, upstream training pipeline, screen capture or microphone access is required. See [implementation](../backend/app/twin_atlas.py), [choice model](../backend/app/twin_patterns.py), [journal reader](../backend/app/twin_journal.py) and [tests](../backend/tests/test_twin_atlas.py).

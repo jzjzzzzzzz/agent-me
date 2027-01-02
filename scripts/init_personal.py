@@ -49,7 +49,7 @@ def main():
         for path in created:
             print(f"- {path}")
         print(
-            "Read PERSONAL_TOKEN in private/personal.env to unlock the browser workspace."
+            "Read PERSONAL_TOKEN in private/personal.env for authenticated API requests."
         )
         print(
             "Run: .venv/bin/uvicorn app.main:app --app-dir backend --env-file private/personal.env "

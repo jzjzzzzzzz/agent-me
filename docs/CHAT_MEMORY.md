@@ -7,23 +7,11 @@ database migrations, provider calls for extraction, or public endpoint changes.
 
 ## Try it / 使用
 
-1. Enable and unlock the [private workspace](PERSONAL.md). Use **Private chat**, outside the review workbench.
-2. Send `记住：偏好 response.style = 给导师写项目更新，先说结论，再给进展和下一步` or
-   `Remember: preference response.style = Put the conclusion first in mentor updates`.
-   Review and confirm the candidate under **Profile & memories**. This command itself never calls
-   a model, even if provider delivery was checked.
-3. Start another visit or restart the app using the same private data directory. Ask about
-   your preference to see a local excerpt and its source, or ask the configured and individually
-   authorized model to draft an update. Local mode cannot draft prose; model adherence is not guaranteed.
-4. To set a project-only exception, confirm a `project` identity, load project scopes, select it, and
-   submit the same preference key with the new value. Confirm it without replacing the personal
-   default. Only that project's chat gives the project preference precedence.
-5. To change a current value, use `更正：偏好 response.style = 先说风险，再给下一步` in the
-   same scope, then review the old and new records and explicitly approve the replacement. The
-   previous record stays effective until this approval. Use **Delete** to forget a specific record.
-6. An ordinary message can be captured later via **Propose memory from this message**. Select the
-   type, key and scope, and provide a verbatim excerpt. The server checks the excerpt against
-   the stored owner message; assistant text and fabricated excerpts cannot be captured this way.
+Use the authenticated [private API](PERSONAL.md) described below. Capture from an explicit
+owner message, review the resulting candidate and confirm the exact revision. An MCP client
+can search eligible confirmed entries but cannot capture, edit or confirm anything.
+
+通过私有 API 显式提取本人消息，核对并确认候选的当前版本。MCP 只能查询符合条件的记忆。
 
 ## Current behavior and limits
 
@@ -129,7 +117,7 @@ leaves open. Sensitive records still need the per-request opt-in, and nothing is
 **Use confirmed long-term memories** is off. When nothing matches at all, the answer says that
 neither the confirmed memories nor the knowledge files hold a grounded answer.
 
-The source panel displays the reason (field, text match, or writing default) and stored revision.
+The API returns the reason (field, text match, or writing default) and stored revision.
 That metadata describes what was **offered**, not what a model actually used. Before optional
 delivery, the backend also rechecks the revision and active field agreement against live state.
 This remains SQLite-only: no embedding service and no automatic recall of old transcripts.
@@ -173,10 +161,7 @@ The review was targeted engineering reconnaissance, not an exhaustive literature
 
 The [API tests](../backend/tests/test_chat_memory.py) exercise recall from persisted state,
 candidate review, updates/duplicates, explicit opt-in, unchanged normal chat, project boundaries,
-time filtering, deletion/replay and optional provider delivery with a fake completion. The
-[browser test](../frontend/e2e/chat-memory.spec.ts) covers project-scoped capture, confirmation,
-a page reload, evidence display and forgetting on desktop and mobile. These are synthetic
-product checks, rather than an evaluation on real users or a comparison with the papers.
+time filtering, deletion/replay and optional provider delivery with a fake completion. These checks use synthetic data.
 
 
 ### Fictional recall comparison

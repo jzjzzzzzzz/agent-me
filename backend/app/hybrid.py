@@ -85,7 +85,9 @@ class HybridIndex:
         if exact:
             self.rows.clear()
             return [(key, 1.0) for key in documents]
-        self.refresh(documents, Equivalents.of(store), hybrid)
+        self.refresh(
+            documents, Equivalents.of(store) if store is not None else Equivalents(), hybrid
+        )
         terms = RECORD_MATCHING.terms(question)
         if not terms or not self.rows:
             return []

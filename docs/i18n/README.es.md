@@ -14,7 +14,7 @@ Agent-Me es una implementación de referencia de código abierto para flujos RAG
 
 ## Qué es Agent-Me
 
-La implementación ejecutable con FastAPI y React coordina secuencialmente Planner, Researcher, Critic, Writer y, de forma opcional, Verifier en un solo proceso. Expone entregas tipadas, evidencia recuperada, decisiones de bloqueo, trazas operativas seguras y evaluación determinista. La ruta local principal no requiere una API de modelo de pago.
+La implementación ejecutable con FastAPI coordina secuencialmente Planner, Researcher, Critic, Writer y, de forma opcional, Verifier en un solo proceso. Expone entregas tipadas, evidencia recuperada, decisiones de bloqueo, trazas operativas seguras y evaluación determinista. La ruta local principal no requiere una API de modelo de pago.
 
 ## Qué no es Agent-Me
 
@@ -32,8 +32,7 @@ El currículo explica y reconstruye la misma arquitectura de la implementación 
 | Recuperación | Búsqueda local determinista y fragmentos de fuentes |
 | Generación | Proveedor opcional compatible con OpenAI |
 | Backend | FastAPI, esquemas estrictos y límites de entrada |
-| Frontend | React, texto seguro y diseño adaptable |
-| Idiomas | Detección automática y 9 idiomas de interfaz |
+| Agent | [CLI](../PERSONAL.md) · [MCP](../MCP.md) |
 | Calidad | Docker Compose, CI, pruebas, lint y tipos |
 
 ## Inicio rápido
@@ -47,7 +46,7 @@ cp .env.example .env
 docker compose up --build
 ~~~
 
-Abre <http://localhost:5173>. La documentación de la API está en <http://localhost:8000/docs>. El modo extractivo local viene activado y no necesita una clave de API.
+API: <http://localhost:8000/ready> · [MCP](../MCP.md)
 
 ## Personalización
 
@@ -57,14 +56,10 @@ Abre <http://localhost:5173>. La documentación de la API está en <http://local
 4. Revisa las fuentes antes de publicar.
 5. Guarda los secretos de producción en el gestor de secretos de tu plataforma, nunca en Git.
 
-## Internacionalización
-
-La interfaz admite nueve idiomas. En la primera visita sigue el idioma del navegador; la selección manual se guarda solo en el navegador. Los idiomas desconocidos vuelven al inglés. Consulta la [guía de localización](../LOCALIZATION.md).
-
 ## Seguridad y privacidad
 
 - Trata los prompts y documentos como entradas no confiables.
-- La interfaz muestra texto y no inserta HTML sin procesar.
+- [MCP · stdio](../MCP.md) · [API](../API.md)
 - El modo local no transmite preguntas ni documentos a un proveedor.
 - Esta plantilla no persiste chats ni activa analítica de forma predeterminada.
 - No publiques secretos, comunicaciones privadas, datos regulados ni información personal sensible.

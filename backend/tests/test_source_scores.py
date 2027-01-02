@@ -8,9 +8,7 @@ from pydantic import ValidationError
 
 from app.schemas import ChatResponse, CollaborationResponse, Source
 
-FIXTURES = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "__fixtures__" / "collaboration"
-)
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "collaboration"
 
 
 @pytest.fixture(params=["source", "chat", "baseline", "verified"])

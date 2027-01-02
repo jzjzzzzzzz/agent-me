@@ -28,7 +28,7 @@ Agent-Me 是一个用于可审计多 Agent RAG 系统的开源参考实现。这
 ## 开始之前
 
 你需要 Git、Python 3.11+、[uv](https://docs.astral.sh/uv/getting-started/installation/)
-0.11 或 0.12、Node.js 22+ 与 npm；推荐但不强制安装带 Compose 的 Docker。
+0.11 或 0.12 和 Git；推荐但不强制安装带 Compose 的 Docker。
 extractive 与 collaboration 实验都不需要 API Key。
 
 如果希望学习记录出现在自己的 GitHub 主页，可先 Fork 再克隆；也可以直接克隆本仓库：
@@ -73,7 +73,6 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- 应用：<http://localhost:5173>
 - API 文档：<http://localhost:8000/docs>
 - 健康检查：<http://localhost:8000/health>
 - 就绪检查：<http://localhost:8000/ready>

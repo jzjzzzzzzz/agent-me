@@ -44,8 +44,8 @@ body:
     id: environment
     attributes:
       label: Environment / 环境
-      description: Operating system and relevant Python, Node.js, or Docker versions.
-      placeholder: macOS 15, Python 3.12, Node.js 22, Docker Desktop 4.x
+      description: Operating system and relevant Python, uv, MCP client or Docker versions.
+      placeholder: macOS 15, Python 3.12, uv 0.12, Docker Desktop 4.x
   - type: checkboxes
     id: privacy
     attributes:

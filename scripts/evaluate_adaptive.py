@@ -291,7 +291,7 @@ def interventions(fixture):
     return checks
 
 
-def dashboard(report):
+def snapshot(report):
     keys = ("gate_f1", "recall_at_k", "utility", "privacy")
     return {
         "fixture": report["fixture"],
@@ -403,20 +403,20 @@ def run_fixture():
 def main():
     parser = ArgumentParser()
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--dashboard", action="store_true")
+    parser.add_argument("--snapshot", action="store_true")
     args = parser.parse_args()
     report = evaluate()
-    if args.dashboard:
-        path = ROOT / "frontend/src/adaptiveResults.json"
+    if args.snapshot:
+        path = ROOT / "backend/tests/fixtures/adaptiveResults.json"
         path.write_text(
-            json.dumps(dashboard(report), indent=2, ensure_ascii=False) + "\n",
+            json.dumps(snapshot(report), indent=2, ensure_ascii=False) + "\n",
             encoding="utf8",
         )
-    elif dashboard(report) != json.loads(
-        (ROOT / "frontend/src/adaptiveResults.json").read_text("utf8")
+    elif snapshot(report) != json.loads(
+        (ROOT / "backend/tests/fixtures/adaptiveResults.json").read_text("utf8")
     ):
         raise SystemExit(
-            "Stale dashboard: inspect results before regenerating --dashboard"
+            "Stale snapshot: inspect results before regenerating --snapshot"
         )
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)

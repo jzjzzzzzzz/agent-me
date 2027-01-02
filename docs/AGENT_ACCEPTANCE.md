@@ -1,5 +1,7 @@
 # Personal Agent roadmap acceptance audit
 
+> Historical audit before the agent-only migration. Client build and visual checks below are archived results, not current installation or verification steps.
+
 Scope: the six numbered [roadmap workstreams](../ROADMAP.md) and proposal
 [#169](https://github.com/jzjzzzzzzz/agent-me/issues/169), implemented as an independent,
 single-owner Python Agent with authenticated API and local CLI. No frontend source changes.

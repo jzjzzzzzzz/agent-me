@@ -1,7 +1,7 @@
 # Personal retrieval and grounded answers
 
 The pure Agent core now provides local `ask`, `retrieve`, and `verify` operations. They share typed
-contracts and run without an HTTP server, model provider, `.env`, or frontend. Remaining roadmap
+contracts and run without an HTTP server, model provider, or `.env`. Remaining roadmap
 work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
 
 ## How an answer is formed
@@ -154,11 +154,7 @@ A model can propose pairs for the owner to review. This is off by default, sends
 owner reviewed, and keeps every suggestion pending until the owner accepts it. See
 [model-suggested word pairs](MODEL_WORD_PAIR_SUGGESTIONS.md).
 
-In the web workbench, **Review word pairs** shows the groups one per line, words separated by
-`=` (`move = 搬`), and saves them with the revision it loaded. A line the server would refuse is
-flagged before anything is sent.
-
-The local CLI does the same without an HTTP server:
+The local CLI can review and replace the policy without an HTTP server:
 
 ```bash
 PYTHONPATH=backend .venv/bin/python -m app.agent_cli --data-dir /tmp/agent-me-demo equivalents list

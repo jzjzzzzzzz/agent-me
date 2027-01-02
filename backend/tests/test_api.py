@@ -586,12 +586,16 @@ async def test_request_id_is_fresh_and_ignores_client_supplied_value(
 
 
 @pytest.mark.anyio
-async def test_request_id_header_is_exposed_to_allowed_browser_origins(
+async def test_request_id_header_and_origin_policy(
     client: httpx.AsyncClient,
 ) -> None:
-    origin = get_settings().allowed_origins[0]
+    allowed = get_settings().allowed_origins
+    origin = allowed[0] if allowed else "https://untrusted.invalid"
     response = await client.get("/health", headers={"Origin": origin})
 
     exposed = response.headers.get("access-control-expose-headers", "")
     assert "X-Request-ID" in exposed
-    assert response.headers["access-control-allow-origin"] == origin
+    if allowed:
+        assert response.headers["access-control-allow-origin"] == origin
+    else:
+        assert "access-control-allow-origin" not in response.headers

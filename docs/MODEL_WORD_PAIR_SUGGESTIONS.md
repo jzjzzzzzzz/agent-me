@@ -78,16 +78,7 @@ bearer token.
 | `POST` with `{terms, language, expected_revision, expected_disclosure_revision, reviewed_target_id, allow_provider}` | Sends the words and stores the suggestions as pending. Returns the pending list with `suggested`, `known` and `dropped` counts. 403 without consent, 409 when a revision changed. |
 | `POST /review` with `{expected_revision, expected_equivalents_revision, accept: [{id, terms?}], discard: [id]}` | Accepts or discards pending suggestions. `terms` replaces a suggestion's words with the owner's correction. Returns `{suggestions, equivalents}`. |
 
-## Web workbench
 
-**Review word pairs** has a **Suggested word pairs** section. Type a question and choose
-**Show the words**, which sends nothing. Edit the list, name the language of your records, tick
-**Send these words to the model provider** and choose **Ask for suggestions**. The tick covers
-exactly the words, language, provider target and disclosure policy on screen when you gave it:
-changing any of them clears it, and so does every send, whether it succeeds or fails. Each
-waiting suggestion can be corrected and accepted, or discarded. Accepting is disabled while
-the word pair box above has unsaved text, because accepting reloads that box. While
-suggestions are not permitted, the section says so and the send controls are disabled.
 
 ## CLI
 

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import ast
-import json
 import re
 import sys
 from collections.abc import Callable
@@ -29,8 +28,6 @@ def read_parsed(path: str, parse: Callable[[str], T], errors: list[str]) -> T | 
         errors.append(f"{path}: metadata is not valid UTF-8")
     except SyntaxError as error:
         errors.append(f"{path}: invalid Python at line {error.lineno}: {error.msg}")
-    except json.JSONDecodeError as error:
-        errors.append(f"{path}: invalid JSON at line {error.lineno}: {error.msg}")
     except tomllib.TOMLDecodeError as error:
         errors.append(f"{path}: invalid TOML: {error}")
     return None
@@ -138,17 +135,6 @@ def main() -> int:
             else {}
         )
         values["backend/uv.lock"] = editable.get("version")
-
-    frontend = read_object("frontend/package.json", json.loads, errors)
-    if frontend is not None:
-        values["frontend/package.json"] = frontend.get("version")
-    package_lock = read_object("frontend/package-lock.json", json.loads, errors)
-    if package_lock is not None:
-        values["frontend/package-lock.json (root)"] = package_lock.get("version")
-        packages = object_fields(package_lock.get("packages"))
-        values["frontend/package-lock.json (package)"] = object_fields(
-            packages.get("")
-        ).get("version")
 
     if expected is not None:
         for source, actual in values.items():

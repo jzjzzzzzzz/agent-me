@@ -78,7 +78,7 @@ Read in this order:
 2. [`chat`](../../backend/app/main.py) — orchestration at the HTTP boundary;
 3. [`KnowledgeBase.search`](../../backend/app/knowledge.py) — evidence selection;
 4. [`OpenAICompatibleProvider`](../../backend/app/provider.py) — optional generation boundary;
-5. [`ask`](../../frontend/src/api.ts) — browser request and runtime response parsing.
+5. [API](../../docs/API.md) · [HTTP](../../backend/tests/test_api.py)
 
 While reading, write down who owns each field. The server owns answer mode and source records; the
 caller supplies only the question and permitted history.

@@ -7,9 +7,7 @@ retrieved context.
 
 ## Request flow
 
-1. The browser retains successful standard-Q&A exchanges in page memory. Failed, cancelled and
-   stale responses do not become history. “New conversation” clears the exchanges and source
-   locators. Chats are not written to browser storage.
+1. A client can retain previous successful exchanges in memory and send bounded source locators.
 2. `chatHistory.ts` retains up to ten complete exchanges within the profile's total and per-turn
    character limits. Long answers can be clipped by Unicode code points; questions stay intact.
 3. `followup_retrieval.py` searches the current question first. Existing hits take precedence.
@@ -20,8 +18,7 @@ retrieved context.
 
 The additive `previous_sources` field contains up to four `{path, excerpt}` locators; see the
 [API contract](API.md#post-apiv1chat). Clients that omit it retain the previous retrieval behavior.
-The frontend accepts profiles without the new history-budget fields using the existing v1 defaults.
-An older server that rejects unknown fields needs upgrading before serving the new frontend.
+Clients must use a server that accepts the source locator fields.
 
 ## Source boundaries
 
@@ -66,8 +63,7 @@ They are small synthetic experiments, not a production success-rate or latency g
 
 Regression tests cover the real chat route with a mock provider (one upstream call, unchanged
 question/history), updated/deleted sources, client-forged locators, long documents, distinct
-same-file passages, repeated follow-ups and topic switches. Frontend tests cover failed retries,
-conversation reset and history budgets. No model downloads or new dependencies are required.
+same-file passages, repeated follow-ups and topic switches.
 
 ## Limitations and rollback
 
@@ -78,7 +74,4 @@ referenced public documents have changed, earlier answer text can still exist in
 source refresh does not retract that history from the model.
 
 Rollback restores current-question-only retrieval at the chat route and stops sending source
-locators from the frontend. No database migration or persistent conversation cleanup is needed.
-
-The new UI strings were machine-assisted across the existing locale dictionaries and checked for
-type completeness; they have not had independent native-speaker review.
+locators from the client. No database migration or persistent conversation cleanup is needed.

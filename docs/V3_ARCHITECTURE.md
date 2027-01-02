@@ -73,7 +73,7 @@ on unmount. Evaluation is a checked-in snapshot generated exclusively from ficti
 Use [private setup](PERSONAL.md) in an isolated directory. Keep public mode off the path
 to the owner database. No new environment variables, credentials or services are required.
 Access the private HTTP API with the same owner bearer token; examples below are request
-bodies relative to `/api/v1/personal`. The default private UI leaves adaptive mode unchecked.
+bodies relative to `/api/v1/personal`. Adaptive mode is opt-in.
 Switching the public page language does not trigger a second private fetch.
 
 1. Add and confirm a preference for `preferences.language`. Correct it using existing edit
@@ -130,7 +130,7 @@ Switching the public page language does not trigger a second private fetch.
    flagged, not interpreted as full calendar overlaps. No external calendar sync. Use
    [agency](AGENCY.md) for preview, permission, approval, cancellation, retry and rollback.
    A task may specify priority (high/normal/low) and up to eight same-project dependency
-   IDs at creation. The UI selects one. Completion rechecks prerequisites. Undo dependent
+   IDs at creation. Completion rechecks prerequisites. Undo dependent
    effects first. Erase downstream task outputs before prerequisites. Source revocation
    also blocks a previously approved but unexecuted plan bound to that source's memory.
 

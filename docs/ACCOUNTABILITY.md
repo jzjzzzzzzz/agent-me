@@ -9,8 +9,7 @@ and the same privacy rules apply as for any other question.
 
 ## Try it / 使用
 
-In the [private workspace](PERSONAL.md), use **Private chat**, the workbench's
-**Ask with evidence** form, or the CLI from the repository root:
+In the [private workspace](PERSONAL.md), use the owner CLI from the repository root:
 
 ```bash
 PYTHONPATH=backend .venv/bin/python -m app.agent_cli ask "What are you uncertain about?"

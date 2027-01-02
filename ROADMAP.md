@@ -1,6 +1,8 @@
 # Agent-Me Roadmap
 
-[My twin / 我的分身](docs/TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](docs/TWIN_ATLAS.md#use-your-own-journal)
+[Twin API / 分身接口](docs/TWIN_ATLAS.md) · Dated journals, a two-clock profile, and local decision replay. [时间日记与选择回放](docs/TWIN_ATLAS.md#use-your-own-journal)
+
+[Temporal follow-ups / 经历追问](docs/TWIN_ATLAS.md#follow-a-timeline) · [Bilingual evaluation and open failures](scripts/episode_turns/README.md)
 
 ## Toward a continuously learning AI Twin
 
@@ -33,7 +35,7 @@ The repository currently provides:
 - evidence-sufficiency and citation-path checks;
 - sources, grounding status, safe public execution traces, and run IDs;
 - deterministic evaluation fixtures; and
-- a runnable FastAPI + React reference application using fictional public examples.
+- a Python Agent with CLI, authenticated API and scoped [MCP tools](docs/MCP.md).
 
 The opt-in single-owner private workspace additionally provides typed fact, preference,
 event, and decision records; server-controlled source links and timestamps; pending/confirmed

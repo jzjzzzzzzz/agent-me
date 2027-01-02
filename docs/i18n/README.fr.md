@@ -14,7 +14,7 @@ Agent-Me est une implémentation de référence open source pour des workflows R
 
 ## Ce qu’est Agent-Me
 
-L’implémentation exécutable FastAPI + React orchestre séquentiellement Planner, Researcher, Critic, Writer et, en option, Verifier dans un seul processus. Elle expose les transferts typés, les preuves retrouvées, les décisions de blocage, les traces opérationnelles sûres et l’évaluation déterministe. Le parcours local principal ne nécessite aucune API de modèle payante.
+L’implémentation exécutable FastAPI orchestre séquentiellement Planner, Researcher, Critic, Writer et, en option, Verifier dans un seul processus. Elle expose les transferts typés, les preuves retrouvées, les décisions de blocage, les traces opérationnelles sûres et l’évaluation déterministe. Le parcours local principal ne nécessite aucune API de modèle payante.
 
 ## Ce que Agent-Me n’est pas
 
@@ -32,8 +32,7 @@ Le cursus explique et reconstruit la même architecture que l’implémentation 
 | Recherche | Recherche locale déterministe et extraits de sources |
 | Génération | Fournisseur compatible OpenAI facultatif |
 | Backend | FastAPI, schémas stricts et limites d'entrée |
-| Frontend | React, rendu texte sécurisé, interface adaptative |
-| Langues | Détection automatique et 9 langues d'interface |
+| Agent | [CLI](../PERSONAL.md) · [MCP](../MCP.md) |
 | Qualité | Docker Compose, CI, tests, lint et typage |
 
 ## Démarrage rapide
@@ -47,7 +46,7 @@ cp .env.example .env
 docker compose up --build
 ~~~
 
-Ouvrez <http://localhost:5173>. La documentation de l'API est disponible sur <http://localhost:8000/docs>. Le mode d'extraction local est activé par défaut et ne nécessite aucune clé API.
+API: <http://localhost:8000/ready> · [MCP](../MCP.md)
 
 ## Personnalisation
 
@@ -57,14 +56,10 @@ Ouvrez <http://localhost:5173>. La documentation de l'API est disponible sur <ht
 4. Vérifiez les sources avant publication.
 5. Placez les secrets de production dans le gestionnaire de secrets de votre hébergeur, jamais dans Git.
 
-## Internationalisation
-
-L'interface prend en charge neuf langues. La première visite suit la langue du navigateur ; le choix manuel reste enregistré uniquement dans le navigateur. Une langue inconnue revient à l'anglais. Consultez le [guide de localisation](../LOCALIZATION.md).
-
 ## Sécurité et vie privée
 
 - Considérez les prompts et documents comme des entrées non fiables.
-- L'interface affiche du texte et n'insère pas de HTML brut.
+- [MCP · stdio](../MCP.md) · [API](../API.md)
 - Le mode local ne transmet ni questions ni documents à un fournisseur.
 - Cette base ne conserve pas les conversations et n'active pas l'analytique par défaut.
 - Ne publiez aucun secret, échange privé, donnée réglementée ou information personnelle sensible.

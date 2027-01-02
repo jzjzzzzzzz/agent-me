@@ -8,26 +8,26 @@
 
 如果所有阶段都修改同一个共享字典，拼错 key 可能在很后面才失败，一个角色也能覆盖另一个角色的数据。类型化交接把假设变成工具和测试可检查的协议。
 
-Agent-Me 有两层协议：内部角色使用 frozen Python dataclass；公开 HTTP 边界使用 Pydantic 和 TypeScript 运行时解析。
+Agent-Me 有两层协议：内部角色使用 frozen Python dataclass；公开 HTTP 边界使用 Pydantic 和 JSON Schema 运行时解析。
 
 ## 学习目标
 
 - 从 `Plan` 追踪到 `CollaborationResponse`；
 - 解释 `frozen=True` 与不可变性的价值；
 - 区分内部工件和公开 schema；
-- 找到后端与浏览器强制的不变量；
+- 找到后端与客户端强制的不变量；
 - 修改一处交接并同步所有受影响层；
 - 避免 `dict[str, Any]` 让协议失效。
 
 ## 原理：协议地图
 
 ```text
-内部 Python                                HTTP / 浏览器
+内部 Python                                HTTP / 客户端
 Plan                                       CollaborationRequest
 EvidenceBundle         ┐                   CollaborationStage
 Critique               ├→ orchestrator →  CollaborationResponse
-WrittenAnswer          │                   TypeScript runtime parser
-StageTrace             ┘                   React view model
+WrittenAnswer          │                   Response contract tests
+StageTrace             ┘                   API client
 CollaborationResult
 ```
 
@@ -49,11 +49,11 @@ CollaborationResult
 1. [内部工件与角色](../../../../backend/app/collaboration.py)
 2. [公开模型](../../../../backend/app/schemas.py)
 3. [HTTP 序列化](../../../../backend/app/main.py)
-4. [浏览器类型和运行时解析](../../../../frontend/src/api.ts)
-5. [解析测试](../../../../frontend/src/api.test.ts)
-6. [UI 渲染](../../../../frontend/src/App.tsx)
+4. [API](../../../../docs/API.md)
+5. [Contract tests](../../../../backend/tests/test_collaboration_contract.py)
+6. [Source scores](../../../../backend/tests/test_source_scores.py)
 
-TypeScript 编译类型无法校验任意网络 JSON，所以必须保留运行时 parser。
+静态类型无法校验任意网络 JSON，所以必须保留运行时 parser。
 
 ## 动手实验
 
@@ -75,26 +75,17 @@ PY
 
 ### 追踪字段
 
-追踪 `query_coverage`：Critic 计算 → `Critique` → `StageTrace.metrics` → Pydantic JSON → TypeScript 有限标量检查 → React 展示。再对 `run_id` 做同样追踪，并写出格式在哪里强制。
+追踪 `query_coverage`：Critic 计算 → `Critique` → `StageTrace.metrics` → Pydantic JSON → JSON Schema 有限标量检查 → API 展示。再对 `run_id` 做同样追踪，并写出格式在哪里强制。
 
 ### 运行协议测试
 
+比较正常与非法响应。固定样本涵盖标准及验证模式；测试对来源评分和阶段顺序的约束。
+
+[Fixtures](../../../../backend/tests/fixtures/collaboration)
+
 ```bash
-.venv/bin/pytest -q backend/tests/test_collaboration.py backend/tests/test_api.py backend/tests/test_collaboration_contract.py
-cd frontend
-npm test -- --run src/api.test.ts src/collaborationContract.test.ts src/App.test.tsx
-cd ..
+.venv/bin/python -m pytest backend/tests/test_collaboration_contract.py backend/tests/test_source_scores.py -q
 ```
-
-[共享协议 fixture](../../../../frontend/src/__fixtures__/collaboration/README.md) 包含四阶段 baseline
-和五阶段 verified 各一份合成响应。Python 用 `CollaborationResponse` 校验、检查 JSON 序列化的字段与
-标量类型，并用相同合成语料核对实际路由序列化。TypeScript 直接导入同一对 JSON，经 mocked `fetch`
-进入现有运行时 parser。派生的非法样本验证浏览器拒绝错误阶段顺序，并验证两端拒绝对象类型 metric。
-
-这证明的是**这两个样本**在生产者与消费者之间兼容，不是所有响应都合法，也不说明两端校验了相同
-不变量（单独的 Pydantic 模型不检查 workflow 阶段顺序），更不保证答案事实正确。仍须保留其他非法响应
-测试、角色测试与行为评估。Fixture 只含公开合成测试数据，不是生产答案、私密问题快照或运行时 fallback。
-
 ### 受控改动
 
 给 `EvidenceBundle` 增加 `document_count: int`，由 researcher 计算，不再由 orchestrator 重算。更新 trace 与测试。判断它是否需要成为 trace 之外的公开字段；不要因为内部存在就自动暴露。
@@ -112,7 +103,7 @@ make evaluate
 1. 找到所有生产者与消费者；
 2. 判断 additive 还是 breaking；
 3. 更新服务端模型和序列化；
-4. 更新浏览器运行时解析，而不只是 TS interface；
+4. 更新客户端运行时解析，而不只是 类型声明；
 5. 增加合法与非法 fixture；
 6. 更新 UI 状态和文档；
 7. 运行集成与容器 smoke；
@@ -138,7 +129,7 @@ trace，并确认客户端拒绝它。
 
 ## 理解检查
 
-1. Pydantic 与 TypeScript 为什么不重复？
+1. 服务端使用 Pydantic 后，客户端为什么仍需校验？
 2. Frozen dataclass 中哪些嵌套值仍可能可变？
 3. 哪些内部字段不应公开？
 4. 为什么必须测试非法网络响应？
@@ -147,7 +138,7 @@ trace，并确认客户端拒绝它。
 ## 完成清单
 
 - [ ] 能画出内部与公开协议层。
-- [ ] 从创建到浏览器追踪了两个字段。
+- [ ] 从创建到客户端追踪了两个字段。
 - [ ] 运行前后端协议测试。
 - [ ] 不使用 `Any` 修改一次交接。
 - [ ] 按强制机制分类了不变量。
@@ -156,7 +147,6 @@ trace，并确认客户端拒绝它。
 ## 延伸阅读
 
 - [Pydantic strict mode](https://docs.pydantic.dev/latest/concepts/strict_mode/)
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 - [Semantic Versioning](https://semver.org/)
 
 ---

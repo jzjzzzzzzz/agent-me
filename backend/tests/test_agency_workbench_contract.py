@@ -18,7 +18,7 @@ from app.memory_models import Entry
 
 
 def test_shared_fictional_workbench_fixtures_obey_native_contracts():
-    file = Path(__file__).resolve().parents[2] / "frontend/src/__fixtures__/agency.json"
+    file = Path(__file__).resolve().parent / "fixtures/agency.json"
     payload = json.loads(file.read_text(encoding="utf-8"))
     for key in (
         "planned",

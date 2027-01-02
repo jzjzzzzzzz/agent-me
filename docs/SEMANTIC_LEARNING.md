@@ -1,6 +1,6 @@
 # Scoped model-assisted literal learning
 
-This optional HTTP/workbench or explicit-file CLI adapter lets a configured model propose **kind/key classifications over
+This optional HTTP or explicit-file CLI adapter lets a configured model propose **kind/key classifications over
 exact source quotations**. It is not unconstrained semantic synthesis, factual verification, automatic
 acceptance or a background collector. Deterministic fields/paragraph extraction remains the default,
 and independent atomic Agent operations remain provider-free. Only the opt-in CLI `semantic ingest`
@@ -57,12 +57,11 @@ confidence probability. Every new candidate is pending; existing deduplication, 
 revision-sensitive review, source origins, policy limits and replay-aware forgetting remain in force.
 Exact quotation is provenance, **not polarity, attribution, entailment or external truth**. The owner
 must review the proposed field and quotation in the full source context, including negation/other
-people. The workbench retains that original source draft after success for this purpose, only in page
-memory, until changed/closed/locked. It does not add a raw-document persistence store.
+people. Retain the original locally during review; the Agent does not add a raw-document store.
 
 Runs use source format `mode: notes` and the authoritative extractor identifier
 `model-literal-spans-v1/<provider-target-fingerprint>`. This distinguishes model-selected literal spans
-from `exact-excerpts-v1` paragraphs; the UI displays both fields. Origins retain the **original input's**
+from `exact-excerpts-v1` paragraphs. Origins retain the **original input's**
 UTF-8 SHA-256 digest, exact codepoint intervals and quotation, not a generated carrier document.
 The existing version-8 export stores these runs/origins without new fields or live authority. Portable
 import preserves their historical data but archives prior disclosure grants, disables the live policy
@@ -105,12 +104,7 @@ command manages this policy without calling a provider. The explicit-file CLI ad
 also obtain the review metadata without an HTTP server. Do not substitute an arbitrary
 Markdown filename for the exact selector returned by the server.
 
-In the workbench choose **Model-assisted quotations**. Without configuration/exact policy scope the
-send consent remains disabled. Consent is cleared when source/text/mode changes and after each
-attempt; sensitive opt-in is separate. A successful result still requires candidate confirmation.
-The source remains in the local draft while you review; fields/paragraph modes retain their local
-behavior. Closing/locking cancels client delivery/receipt but cannot guarantee rollback of an already
-started server operation; revoking source/policy authority blocks stale storage.
+Changing a source, target or mode requires fresh operator consent. A successful result still requires candidate confirmation.
 
 ### Explicit-file local CLI
 
@@ -182,11 +176,7 @@ do not import HTTP/provider configuration modules.
 Core/API tests inspect actual mock-HTTP request bodies, exact original origins, Unicode/repeated
 spans, whole-record budgets, malformed/forged proposals, empty abstention, source/target/policy/entity
 revocation races, failed-batch rollback/retry, completed-call replay, forgetting and inert portable
-import. Desktop/mobile-emulated Chromium acceptance sends real UI requests to an owned loopback
-scripted model, checks the browser's real SHA-256 consent binding, confirms no unrelated memory or
-source registry name enters that model body, and verifies pending records/origins and consent reset.
-The fixture model-control route exists only inside the guarded disposable helper; it accepts only a
-startup-pinned loopback mock target and synthetic credentials, never an owner model URL or key.
+import.
 CLI tests additionally prove ambient settings/`.env` are never loaded, missing consent is rejected
 before configuration/source reads, target/content/revision/whole-source budget checks prevent delivery,
 sensitive consent is separate, malformed batches never partially write, retries/replay retain their

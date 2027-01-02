@@ -18,6 +18,7 @@ def private_path(name: str) -> bool:
     path = PurePosixPath(name)
     return (
         "private" in path.parts
+        or "mcp-grants" in path.parts
         or path.name == "private-twin-export.json"
         or (path.name.startswith(".env") and path.name != ".env.example")
         or re.search(r"\.(?:db|sqlite\d*)(?:[-.].*)?$", path.name) is not None

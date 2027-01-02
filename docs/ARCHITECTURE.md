@@ -4,14 +4,20 @@ Agent-Me is an inspectable reference implementation of an in-process, role-based
 workflow. It favors explicit contracts and deterministic behavior over general-purpose framework
 abstractions. See [Trust, Data Flow, and Deployment Boundaries](TRUST.md) for the complete scope.
 
+## Scoped agent access
+
+[Local MCP](MCP.md) reuses the reviewed twin projection and decision model. It opens an
+existing store read-only, restricts the eligible records before ranking and aggregation, and
+exposes only two typed queries. The owner CLI and authenticated HTTP API remain separate.
+
 ## Trust boundaries
 
-1. Browser questions are untrusted and validated by Pydantic.
+1. Client questions are untrusted and validated by Pydantic.
 2. Knowledge files are operator-controlled but bounded by the configured root, per-file size,
    document count, and aggregate corpus size; symbolic links are rejected and content is rendered as
    plain text.
 3. Provider output is untrusted and rendered as text, never inserted as HTML. Before submission,
-   the browser uses the public `external_provider_enabled` flag to disclose whether the question,
+   a client can use the public `external_provider_enabled` flag to disclose whether the question,
    recent history, and retrieved context will be forwarded to the configured provider.
 4. Secrets are loaded from environment variables and excluded from source control.
 
@@ -38,7 +44,7 @@ Grounded answering and opt-in semantic learning share `provider.py::request_comp
 delivery, streamed response/answer limits, and safe HTTP error classification. Callers still build
 their own messages and enforce their own configuration, grounding, and consent checks.
 
-The browser keeps successful standard-Q&A exchanges in page memory and sends bounded recent
+A client can retain successful standard-Q&A exchanges and send bounded recent
 history and previous source locators on follow-ups. If current-question search returns no hits,
 `followup_retrieval.py` can revisit those sources in the current public corpus before the usual
 single provider request. Client excerpts only locate server-owned text; no client path is opened
@@ -149,7 +155,7 @@ See [learning contracts](LEARNING.md) and the [acceptance ledger](AGENT_IMPLEMEN
 to exact memory revisions. `memory_time.py` separates UTC validity/occurrence from learned time.
 `memory.py` selects epistemic state and applies current/historical privacy floors without resurrecting
 deleted snapshots. `retention.py` performs policy-based forgetting only through previewed, stale-safe,
-explicit atomic plans. All have native Core/API/CLI paths with no frontend addition.
+explicit atomic plans. All have native Core/API/CLI paths without external inference.
 See [identity/time contracts](IDENTITY_TIME.md) and `scripts/evaluate_identity.py`.
 
 
@@ -205,6 +211,6 @@ target/content/revision consent, sends only the source and fixed instructions, a
 quotes through a bounded schema. Trusted Python extractor/authority hooks let `LearningPipeline`
 reuse the existing transactional dedup/origin/forgetting/run machinery after network I/O; HTTP/model
 payloads cannot supply those hooks. A completed authorized replay avoids another provider call.
-The owner workbench keeps original source context available locally for review. See
+Inspect quotations against the original source before confirmation. See
 [semantic learning contracts](SEMANTIC_LEARNING.md); no arbitrary paraphrase entailment or unattended
 learning guarantee is added by quote equality.

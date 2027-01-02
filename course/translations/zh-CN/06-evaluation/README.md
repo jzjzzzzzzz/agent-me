@@ -156,7 +156,7 @@ Precision 低表示无依据问题常被放行；recall 低表示支持问题常
 ## 延伸阅读
 
 - [pytest](https://docs.pytest.org/)
-- [Vitest](https://vitest.dev/guide/)
+- [pytest](https://docs.pytest.org/)
 - [Google Test Sizes](https://testing.googleblog.com/2010/12/test-sizes.html)
 
 ---

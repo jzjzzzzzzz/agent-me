@@ -1,0 +1,135 @@
+# intent, signed step, Chinese, English. Separate turns, no stored user messages.
+entry	-1	前一回写了什么？	Bring up the prior entry.
+entry	1	下一回写了什么？	Bring up the subsequent entry.
+entry	-1	请往前翻一页	Flip back a page please.
+entry	1	请往后翻一页	Flip forward a page please.
+entry	-1	离它最近的那次，在它前面	I mean the most recent one before that.
+entry	1	离它最近的那次，在它后面	I mean the closest one after that.
+entry	-1	稍早一回呢	The one a little earlier.
+entry	1	稍晚一回呢	The one a little later.
+entry	-1	紧挨它之前的活动呢？	What came just before?
+entry	1	紧挨它之后的活动呢？	What came just after?
+entry	-1	上回的情况呢	And the previous time?
+entry	1	下回的情况呢	And the next time?
+entry	-1	按时间逆着走一步	Go one step backward in time.
+entry	1	按时间顺着走一步	Go one step forward in time.
+entry	-1	让我看看早一点那项吧	Let's check out the earlier note.
+entry	1	让我看看晚一点那项吧	Let's check out the later note.
+entry	-1	退回一格	Back by one.
+entry	1	前进一格	Ahead by one.
+entry	-1	给我前一篇	Could you grab the preceding page?
+entry	1	给我后一篇	Could you grab the following page?
+entry	-1	再往前推一次	Go back once more.
+entry	1	再往后推一次	Go ahead once more.
+entry	-1	往回找找那条	Go to the record before this.
+entry	1	接下来发生的是什么	Go to the record after this.
+entry	-1	它的上一条给我看下	Can I have its predecessor?
+entry	1	它的下一条给我看下	Can I have its successor?
+entry	-1	排在前边那一个	Look at what preceded it.
+entry	1	排在后边那一个	Look at what followed it.
+entry	-1	我问的是前一次	I was asking about the one right before it.
+entry	1	我问的是后一次	I was asking about the one right after it.
+entry	-1	翻到更旧的那篇	Find the older one.
+entry	1	翻到更新的那篇	Find the newer one.
+entry	-1	看看之前的	What about the one before?
+entry	1	看看之后的	What about the one after?
+entry	-1	往前数一条	One slot back please.
+entry	1	往后数一条	One slot ahead please.
+entry	-1	前面那个呢	What's immediately before this note?
+entry	1	后面那个呢	What's immediately after this note?
+entry	-1	上一个是啥啊	Go to the entry directly preceding this one.
+entry	1	下一个是啥啊	Go to the entry directly following this one.
+entry	-2	换到前两条的位置	Two rows backward.
+entry	2	换到后两条的位置	Two rows forward.
+entry	-2	能往前翻两次不	Can we move back a couple of entries?
+entry	2	能往后翻两次不	Can we move ahead a couple of entries?
+entry	-2	连续退两格	Step backwards twice.
+entry	2	连续进两格	Step forwards twice.
+entry	-2	上上次什么情况	The time before the previous one.
+entry	2	下下次什么情况	The time after the next one.
+entry	-2	从这条往前找两笔	Let's go two spots back.
+entry	2	从这条往后找两笔	Let's go two spots ahead.
+entry	-2	向前挪两个	Rewind by two.
+entry	2	向后挪两个	Fast forward by two.
+entry	-2	给我看再前面第二条	Find the second note before this one.
+entry	2	给我看再后面第二条	Find the second note after this one.
+entry	-2	退回2项	Back 2 places.
+entry	2	前进2项	Forward 2 places.
+entry	0	回到我们说的那件事	Can we go back to our conversation?
+entry	0	回头再谈这个	Let's revisit that one.
+entry	0	先聊回刚说的那条	Let's come back to the note we discussed.
+entry	0	咱们继续聊刚刚说的	Can we continue where we stopped?
+entry	0	再说说刚才提到的那件事	Let's return to our earlier discussion.
+entry	0	接着谈之前那个话题	Resume our previous topic.
+entry	0	刚刚看的记录还能翻出来吗	Pull up the record we were looking at.
+entry	0	回到原来的话题吧	Pick up our original discussion.
+entry	0	先说回原先提到的	Back to what we were talking about.
+entry	0	再看一次那份吧	Show me that same one again.
+entry	0	那次是哪天	What date was it?
+entry	0	具体几月几号来着	When exactly did that happen?
+entry	0	那天的日期是什么	Which date does that correspond to?
+entry	0	那回是几号	On which day of the month?
+weekday	0	当时星期几	Which weekday?
+weekday	0	那回是周几	What day of the week was it?
+weekday	0	记得是礼拜几吗	Do you know the day of the week?
+weekday	0	碰巧是周几呢	What weekday did it fall on?
+weekday	0	在一周之中是哪天	Which day in the week was this?
+weekday	0	那是一星期中的哪一天	Can you tell me which day of the week that was?
+weekday	0	是星期几发生的啊	What day of the week did that happen?
+weekday	0	看看那天周几	Find the weekday for that date.
+weekday	0	礼拜几来着呢	Which weekday was that again?
+weekday	0	一周里的第几天	Which day of the week does that land on?
+weekday	0	这次在星期几	What day of the week does this date correspond to?
+weekday	0	那次赶上了礼拜几	Remind me what weekday that would be.
+gap	-1	从上一回算起有几天	How many days had passed since the previous entry?
+gap	1	到下一回为止有几天	How many days until the following entry?
+gap	-1	比前一笔晚了多少天	How much later in days than the one before?
+gap	1	比后一笔早了多少天	How many days earlier than the one after?
+gap	-1	这回和上次的间隔	Days between this and the preceding one?
+gap	1	这回和下次的间隔	Days between this and the succeeding one?
+gap	-1	离此前的一条差多久	What's the gap to the prior one?
+gap	1	离此后的一条差多久	What's the gap to the next one?
+gap	-1	距离之前那次隔了几天	What was the day difference from the event before?
+gap	1	距离之后那次隔了几天	What was the day difference to the event after?
+gap	-1	跟前面一条差几天呀	How far apart in days are this and the one immediately before?
+gap	1	跟后面一条差几天呀	How far apart in days are this and the one immediately after?
+gap	-1	从前一次到现在过去多少天了	How many days separate this from the last occurrence?
+gap	1	从这次到下一次过去多少天了	How many days separate this from the following occurrence?
+gap	-1	跟上一个相隔的天数	Number of days since the record just before that.
+gap	1	跟下一个相隔的天数	Number of days until the record just after that.
+gap	-1	距离紧挨着的上回有多长时间	How long between that and the earlier note?
+gap	1	距离紧挨着的下回有多长时间	How long between that and the later note?
+gap	-1	那离上一笔时间差多少	What's the distance in days to the previous one?
+gap	1	那离下一笔时间差多少	What's the distance in days to the next one?
+reject	0	我喜欢什么	What do I like?
+reject	0	往前还是往后	Go ahead or go back?
+reject	0	我的职业和姓名是什么	What do I do for work?
+reject	0	换个问题 我住在哪儿	Another topic, where do I live?
+reject	0	我平时说什么话	What's my preferred language?
+reject	0	天气最近怎么样	What will the weather be like?
+reject	0	昨天去看了场电影	I saw a movie yesterday.
+reject	0	能帮我约个时间吗	Can you schedule it for me?
+reject	0	把刚才那一条删掉	Please delete my last note.
+reject	0	把这条发给他	Forward it to Alex.
+reject	0	我今天提前回家了	I got home earlier today.
+reject	0	能否改成晚一点开会	Can we have the meeting later?
+reject	0	为什么这么选	Why did I choose to do that?
+reject	0	上课地点呢	Where was the lesson?
+reject	0	后来我改变主意了吗	Have I changed my mind since then?
+reject	0	这星期要买什么	What groceries are needed for the week?
+reject	0	具体内容是什么	What was the message about?
+reject	0	谁在现场	Who was present?
+reject	0	那个项目进展如何	How is that project going?
+reject	0	这天到底有没有下雨	Did it rain that day?
+reject	0	周末去哪儿玩	Where should I go this weekend?
+reject	0	你能做些什么	What can you do?
+reject	0	不是前面那个	Not the earlier one.
+reject	0	不要往后翻	Don't go forward.
+reject	0	别读下一条	Don't read the next one.
+reject	0	早上吃了什么	What was for breakfast?
+reject	0	有多少次	How many in total?
+reject	0	帮我看下几点	What time was it?
+reject	0	改成英文回答	Could you respond in English?
+reject	0	不确定哪天	I'm not sure which date.
+reject	0	前面那个是我的朋友	The person ahead was my friend.
+reject	0	接下来该怎么做	What's my next step in life?

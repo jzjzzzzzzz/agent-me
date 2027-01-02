@@ -1,5 +1,7 @@
 # Local verification for the focused PR
 
+> Historical audit before the agent-only migration. Client build and visual checks below are archived results, not current installation or verification steps.
+
 Base: `504eab3e300ed21b60a871182535531989610c97`.
 Environment: Windows, Python 3.12.14, uv 0.12.11, Node 24.19.0; fresh locked dependencies.
 
