@@ -40,7 +40,7 @@ this local example.
 - Evaluation labels: [`course/fixtures/collaboration_cases.json`](../../fixtures/collaboration_cases.json)
 - Orchestrator and typed artifacts: [`backend/app/collaboration.py`](../../../backend/app/collaboration.py)
 - API contract tests: [`backend/tests/test_api.py`](../../../backend/tests/test_api.py)
-- Browser parser tests: [`frontend/src/api.test.ts`](../../../frontend/src/api.test.ts)
+- [API contract tests](../../../backend/tests/test_collaboration_contract.py)
 
 The evaluation set contains two supported and two unsupported questions. Four cases are sufficient
 to detect the demonstrated regressions, not to estimate broad real-world quality.

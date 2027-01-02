@@ -49,7 +49,7 @@ Agent-Me 返回检索片段，让你检查这些失败，而不是只看最终�
 2. [`chat` 路由](../../../../backend/app/main.py)；
 3. [`KnowledgeBase.search`](../../../../backend/app/knowledge.py)；
 4. [Provider 边界](../../../../backend/app/provider.py)；
-5. [浏览器 `ask`](../../../../frontend/src/api.ts)。
+5. [API](../../../../docs/API.md) · [HTTP](../../../../backend/tests/test_api.py)
 
 记录每个字段由谁提供、谁校验、是否可信。
 

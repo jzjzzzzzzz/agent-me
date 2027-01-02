@@ -14,7 +14,7 @@ Agent-Me é uma implementação de referência de código aberto para fluxos RAG
 
 ## O que é Agent-Me
 
-A implementação executável FastAPI + React coordena sequencialmente Planner, Researcher, Critic, Writer e, opcionalmente, Verifier em um único processo. Ela expõe transferências tipadas, evidências recuperadas, decisões de bloqueio, rastros operacionais seguros e avaliação determinística. O caminho local principal não requer uma API de modelo paga.
+A implementação executável FastAPI coordena sequencialmente Planner, Researcher, Critic, Writer e, opcionalmente, Verifier em um único processo. Ela expõe transferências tipadas, evidências recuperadas, decisões de bloqueio, rastros operacionais seguros e avaliação determinística. O caminho local principal não requer uma API de modelo paga.
 
 ## O que Agent-Me não é
 
@@ -32,8 +32,7 @@ O currículo explica e reconstrói a mesma arquitetura da implementação de ref
 | Recuperação | Busca local determinística e trechos de fontes |
 | Geração | Provedor opcional compatível com OpenAI |
 | Backend | FastAPI, esquemas rigorosos e limites de entrada |
-| Frontend | React, renderização segura de texto, design responsivo |
-| Idiomas | Detecção automática e 9 idiomas de interface |
+| Agent | [CLI](../PERSONAL.md) · [MCP](../MCP.md) |
 | Qualidade | Docker Compose, CI, testes, lint e tipos |
 
 ## Início rápido
@@ -47,7 +46,7 @@ cp .env.example .env
 docker compose up --build
 ~~~
 
-Abra <http://localhost:5173>. A documentação da API está em <http://localhost:8000/docs>. O modo extrativo local vem habilitado e não exige chave de API.
+API: <http://localhost:8000/ready> · [MCP](../MCP.md)
 
 ## Personalização
 
@@ -57,14 +56,10 @@ Abra <http://localhost:5173>. A documentação da API está em <http://localhost
 4. Revise as fontes antes de publicar.
 5. Guarde segredos de produção no gerenciador de segredos da plataforma, nunca no Git.
 
-## Internacionalização
-
-A interface oferece nove idiomas. Na primeira visita, segue o idioma do navegador; a seleção manual fica armazenada apenas no navegador. Idiomas desconhecidos usam inglês. Consulte o [guia de localização](../LOCALIZATION.md).
-
 ## Segurança e privacidade
 
 - Trate prompts e documentos como entradas não confiáveis.
-- A interface renderiza texto e não insere HTML bruto.
+- [MCP · stdio](../MCP.md) · [API](../API.md)
 - O modo local não transmite perguntas nem documentos a um provedor.
 - Este projeto não persiste conversas nem habilita análises por padrão.
 - Não publique segredos, comunicações privadas, dados regulamentados ou informações pessoais sensíveis.

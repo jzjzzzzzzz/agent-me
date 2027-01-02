@@ -1,5 +1,4 @@
 import importlib.util
-import json
 from pathlib import Path
 
 import pytest
@@ -23,10 +22,6 @@ def repository(tmp_path, monkeypatch):
             '[package.source]\nregistry="https://example.invalid"\n'
             '[[package]]\nname="example"\nversion="2.0.0"\n'
             '[package.source]\neditable="."\n'
-        ),
-        "frontend/package.json": json.dumps({"version": "2.0.0"}),
-        "frontend/package-lock.json": json.dumps(
-            {"version": "2.0.0", "packages": {"": {"version": "2.0.0"}}}
         ),
     }
     for name, content in files.items():
@@ -85,19 +80,6 @@ def test_invalid_python_is_a_diagnostic(repository, capsys):
         ("backend/app/__init__.py", '"2.0.0"', '"1.0.0"', "backend/app/__init__.py"),
         ("backend/uv.lock", 'version="2.0.0"', 'version="1.0.0"', "backend/uv.lock"),
         ("backend/uv.lock", 'editable="."', 'editable="elsewhere"', "backend/uv.lock"),
-        ("frontend/package.json", '"2.0.0"', '"1.0.0"', "frontend/package.json"),
-        (
-            "frontend/package-lock.json",
-            '"version": "2.0.0"',
-            '"version": "1.0.0"',
-            "frontend/package-lock.json (root)",
-        ),
-        (
-            "frontend/package-lock.json",
-            '"": {"version": "2.0.0"}',
-            '"": {"version": "1.0.0"}',
-            "frontend/package-lock.json (package)",
-        ),
     ],
 )
 def test_metadata_drift_is_still_reported(repository, capsys, filename, old, new, diagnostic):
@@ -122,8 +104,6 @@ def test_non_ascii_decimal_digits_are_not_stable_versions(repository, capsys, ve
         "backend/pyproject.toml",
         "backend/app/__init__.py",
         "backend/uv.lock",
-        "frontend/package.json",
-        "frontend/package-lock.json",
     ):
         target = repository / filename
         target.write_text(
@@ -171,9 +151,6 @@ def test_final_annotated_assignment_can_correct_an_earlier_binding(repository, c
         ("backend/app/__init__.py", "__version__ = (", "invalid Python"),
         ("backend/app/main.py", None, "cannot read"),
         ("backend/uv.lock", "package = {}\n", "expected '2.0.0', found None"),
-        ("frontend/package.json", "{", "invalid JSON"),
-        ("frontend/package.json", "null", "expected a metadata object"),
-        ("frontend/package-lock.json", '{"version":"2.0.0", "packages":null}', "(package):"),
     ],
 )
 def test_bad_release_metadata_has_file_specific_diagnostics(

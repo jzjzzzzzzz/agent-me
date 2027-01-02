@@ -13,7 +13,7 @@ are stable. Typed handoffs turn assumptions into contracts that tools and tests 
 Agent-Me uses two contract layers:
 
 - frozen Python dataclasses for internal role artifacts;
-- Pydantic and TypeScript types for the public HTTP boundary.
+- Pydantic and JSON schema for the public HTTP boundary.
 
 ## Learning objectives
 
@@ -22,20 +22,20 @@ By the end, you can:
 - trace ownership from `Plan` to `CollaborationResponse`;
 - explain immutability and why `frozen=True` helps;
 - distinguish internal artifacts from public schemas;
-- identify invariants enforced by backend and browser parsers;
+- identify invariants enforced by backend and client parsers;
 - modify a handoff and update every affected layer;
 - avoid untyped “escape hatches” that erase the benefit.
 
 ## Contract map
 
 ```text
-internal Python                              public HTTP / browser
+internal Python                              public HTTP / client
 ──────────────────────────────────────      ─────────────────────────────
 Plan                                         CollaborationRequest
 EvidenceBundle          ┐                    CollaborationStage
 Critique                ├─ orchestrator ─▶   CollaborationResponse
-WrittenAnswer           │                    TypeScript response parser
-StageTrace              ┘                    React view model
+WrittenAnswer           │                    Response contract tests
+StageTrace              ┘                    API client
 CollaborationResult
 ```
 
@@ -61,12 +61,11 @@ must distinguish those enforcement levels.
 1. Internal artifacts and roles: [`backend/app/collaboration.py`](../../backend/app/collaboration.py)
 2. Public models: [`backend/app/schemas.py`](../../backend/app/schemas.py)
 3. HTTP serialization: [`backend/app/main.py`](../../backend/app/main.py)
-4. Browser types and runtime parser: [`frontend/src/api.ts`](../../frontend/src/api.ts)
-5. Browser parser tests: [`frontend/src/api.test.ts`](../../frontend/src/api.test.ts)
-6. UI rendering: [`frontend/src/App.tsx`](../../frontend/src/App.tsx)
+4. [API](../../docs/API.md)
+5. [Contract tests](../../backend/tests/test_collaboration_contract.py)
+6. [Source scores](../../backend/tests/test_source_scores.py)
 
-Notice that TypeScript compile-time types cannot validate an arbitrary network response. The
-runtime parser checks the actual JSON before React uses it.
+Validate the actual response payload. A type annotation alone cannot check JSON received over HTTP.
 
 ## Hands-on lab
 
@@ -98,33 +97,20 @@ Trace `query_coverage`:
 2. stored in `Critique`;
 3. copied into critic `StageTrace.metrics`;
 4. serialized by Pydantic;
-5. checked as a finite scalar in TypeScript;
-6. displayed by the React trace viewer.
+5. validated as a finite scalar;
+6. checked in the HTTP response contract tests.
 
 Write the same path for `run_id`, including where its format is enforced.
 
 ### Step 3 — run contract tests
 
+Compare valid and invalid responses. The frozen fixtures cover baseline and verified runs; check stage ordering and source scores.
+
+[Fixtures](../../backend/tests/fixtures/collaboration)
+
 ```bash
-.venv/bin/pytest -q backend/tests/test_collaboration.py backend/tests/test_api.py backend/tests/test_collaboration_contract.py
-cd frontend
-npm test -- --run src/api.test.ts src/collaborationContract.test.ts src/App.test.tsx
-cd ..
+.venv/bin/python -m pytest backend/tests/test_collaboration_contract.py backend/tests/test_source_scores.py -q
 ```
-
-The [shared contract fixtures](../../frontend/src/__fixtures__/collaboration/README.md) contain
-one four-stage baseline response and one five-stage verified response. Python validates both with
-`CollaborationResponse`, checks JSON serialization without scalar-type drift, and compares the real
-route serializer against the same synthetic corpus. TypeScript imports these exact JSON files and
-passes them through mocked `fetch` and the existing runtime parser. Derived invalid cases exercise
-stage-order rejection in the browser and unsupported metric objects in both suites.
-
-These tests show that **these two examples** agree across the producer and consumer. They do not
-prove every possible response is valid, that the validators enforce identical invariants (Pydantic
-alone does not check workflow stage order), or that an answer is factually correct. Keep the wider
-malformed-response tests, role tests, and behavioral evaluations. Fixtures are public test data,
-not production answers, private prompt snapshots, or a runtime fallback.
-
 ### Step 4 — make a controlled internal change
 
 Add `document_count: int` to `EvidenceBundle` rather than recomputing it in the orchestrator.
@@ -149,9 +135,9 @@ Before changing a public field:
 1. identify producers and consumers;
 2. decide whether the change is additive or breaking;
 3. update server model and serialization;
-4. update runtime browser parsing—not only TypeScript declarations;
+4. update runtime client parsing—not only type annotations;
 5. add valid and invalid response fixtures;
-6. update UI states and documentation;
+6. update CLI output and documentation;
 7. run integration and container smoke tests;
 8. version the API if existing clients cannot migrate safely.
 
@@ -196,7 +182,7 @@ facts such as:
 - blocked critique implies zero citations;
 - answer length is below a configured maximum.
 
-Update agent-name literals, stage counts and order, Python schemas, TypeScript parser, tests,
+Update agent-name literals, stage counts and order, Python schemas, client parser, tests,
 evaluation, diagram, and docs. Do not use an arbitrary dictionary handoff.
 
 ### Advanced — version a public workflow
@@ -210,7 +196,7 @@ choice.
 
 ## Check your understanding
 
-1. Why are Pydantic models and TypeScript interfaces not redundant?
+1. Why should clients validate data even when the server uses Pydantic?
 2. Which nested mutable values could still undermine a frozen dataclass?
 3. When should an internal artifact field remain private?
 4. Why must invalid network-response tests exist?
@@ -219,8 +205,8 @@ choice.
 ## Completion checklist
 
 - [ ] I can draw the internal and public contract layers.
-- [ ] I traced two fields from creation to browser rendering.
-- [ ] I ran backend and frontend contract tests.
+- [ ] I traced two fields from creation to API serialization.
+- [ ] I ran backend and client contract tests.
 - [ ] I changed one handoff without using `Any`.
 - [ ] I classified invariants by enforcement mechanism.
 - [ ] I can describe a safe public-contract migration.
@@ -228,7 +214,6 @@ choice.
 ## Further reading
 
 - [Pydantic strict and constrained types](https://docs.pydantic.dev/latest/concepts/strict_mode/)
-- [TypeScript handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 - [Semantic Versioning](https://semver.org/)
 
 ---

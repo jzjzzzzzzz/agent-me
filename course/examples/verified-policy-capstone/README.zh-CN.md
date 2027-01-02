@@ -36,7 +36,7 @@
 - 评估标签：[`course/fixtures/collaboration_cases.json`](../../fixtures/collaboration_cases.json)
 - 编排与类型化 artifact：[`backend/app/collaboration.py`](../../../backend/app/collaboration.py)
 - API 协议测试：[`backend/tests/test_api.py`](../../../backend/tests/test_api.py)
-- 浏览器解析测试：[`frontend/src/api.test.ts`](../../../frontend/src/api.test.ts)
+- [API contract tests](../../../backend/tests/test_collaboration_contract.py)
 
 评估集包含两个支持问题和两个不支持问题。四个用例能发现本示例针对的回归，但不能估计
 广泛的真实世界质量。

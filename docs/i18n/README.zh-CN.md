@@ -8,7 +8,7 @@
 
 **本地优先 · MIT 开源 · 无需模型密钥**
 
-[快速开始](#快速开始) · [开发者生态](#agent-me-开发者生态) · [导入日记](#用自己的资料建立分身) · [算法与接口](../TWIN_ATLAS.md) · [技术路线](../../ROADMAP.md)
+[快速开始](#快速开始) · [MCP](../MCP.zh-CN.md) · [开发者生态](#agent-me-开发者生态) · [导入日记](#用自己的资料建立分身) · [算法与接口](../TWIN_ATLAS.md) · [技术路线](../../ROADMAP.md)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md)
 
@@ -25,49 +25,41 @@
 
 打开「依据与例外」，还能看到剩下那一次：**大雪封路，改用摄像头看成品。** 如果一开始就问「设计评审，那如果团队是异地呢？」，系统能直接找到两次视频评审，不必再问团队在哪儿。
 
-![分身记忆页面，展示林遥的六次选择及团队地点对选择的影响](../assets/atlas-zh.png)
-
-林遥是虚构人物。上面是对实际操作的简写，展示的是历史记录和条件统计，不是对真人决策的准确率承诺。
+林遥是虚构人物。这是对历史选择的条件统计，不是真人决策准确率。
 
 ## 快速开始
 
-### 先跑一个临时分身
-
-准备 Git、Python 3.11+ 和 [uv](https://docs.astral.sh/uv/) 0.11 或 0.12。网页另需 Node.js 22.12+ 和 npm。
+准备 Git、Python 3.11+ 和 [uv](https://docs.astral.sh/uv/) 0.11 或 0.12。无需网页或模型密钥。
 
 ```bash
 git clone https://github.com/jzjzzzzzzz/agent-me.git
 cd agent-me
-UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra dev
+UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra mcp
 .venv/bin/python scripts/twin_demo.py --lang zh
 ```
 
-想亲自切换条件、查看原文，继续运行：
+命令行在临时工作区加载 12 条虚构记录，输出选择依据。加 `--api` 可启动临时本机接口。Windows 使用 `.venv\Scripts\python.exe`。运行开发测试前先 `make setup`。
+
+### 连接其他智能体
+
+[官方只读 MCP Server](../MCP.zh-CN.md) 采用本机 stdio。安装 Codex CLI 后可直接验证真实接入：
 
 ```bash
-(cd frontend && npm ci && npm run build)
-.venv/bin/python scripts/twin_demo.py --lang zh --web
+.venv/bin/python scripts/check_mcp_codex.py
 ```
 
-打开 [127.0.0.1:8765](http://127.0.0.1:8765)，切换到简体中文，用终端打印的临时密钥解锁，点击 **我的分身**。示例会在临时工作区放入 12 条虚构记录，按 Ctrl+C 结束并清理。Windows 下将 Python 路径换成 `.venv\Scripts\python.exe`。
+- `memory_search` 返回已审核的匹配记录及版本引用。
+- `decision_pattern` 返回历史选择次数及带版本的追问，不代表行动授权。
+
+测试使用临时 Codex 配置和虚构日记。真实工作区必须[单独签发限时授权](../MCP.zh-CN.md#接入真实工作区)，宿主可能将结果发送给其模型。
 
 ### 用自己的资料建立分身
 
-1. **建立私有工作区。** 按[部署指南](../PERSONAL.md)初始化。公开知识库 `knowledge/` 只应放允许公开的资料。
-2. **导入经历。** 在审核工作台登记来源并授权，选择「时间日记」，导入 Markdown。也可以在档案中新增记忆，或从私有聊天摘取一句自己的话。
-3. **逐条确认。** 核对原文、对象、时间和冲突。未确认的候选不会参与分身判断。
-4. **查看依据。** 关闭审核工作台，启用记忆后打开「我的分身」。输入「我做什么工作？」、项目标签或反复出现的决策主题。
-5. **让分身跟上变化。** 填写这次实际选择和理由，确认后再打开分身。你可以看见一个旧规律何时不再成立。
+1. 按[私有部署指南](../PERSONAL.md)初始化，个人资料不要放入公开的 `knowledge/`。
+2. 通过主人 CLI 登记并批准来源，再[导入带日期的日记](../TWIN_ATLAS.md#use-your-own-journal)。
+3. 逐条检查并确认候选。CLI 与 API 可供本人查询，MCP 客户端只能读取授权范围内的数据。
 
-```text
-## 2025-01-08T14:00+08:00
-- 事实 identity.role: 独立设计师
-- 偏好 response.style: 先给结论，再列一个反例。
-- 经历: 在社区工坊做了第一版纸样。 #萤火
-- 选择: 设计评审 | 当面,视频 | 团队=同城 | 当面 | 需要在同一束光下比较釉色。
-```
-
-[中文日记样例](../examples/atlas.zh.md) · [英文日记样例](../examples/atlas.en.md) · [字段、时间范围和导入规则](../TWIN_ATLAS.md#use-your-own-journal)
+[中文日记](../examples/atlas.zh.md) · [英文日记](../examples/atlas.en.md)
 
 ## 分身怎样学习
 
@@ -86,7 +78,7 @@ UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra d
 
 把个人分身接到你的应用里。需要了解一次选择时，向本机查询相关经历，展示原始依据，让本人做决定。
 
-**接入与使用场景** · [运行示例](../examples/README.md#本地智能体接入) · [Python：检索项目经历](../examples/recall.py) · [JavaScript：追问决策条件](../examples/decision.mjs)
+**接入与使用场景** · [MCP 服务](../MCP.zh-CN.md) · [运行示例](../examples/README.md#本地智能体接入) · [Python：检索项目经历](../examples/recall.py) · [JavaScript：追问决策条件](../examples/decision.mjs)
 
 ### 基于 Agent-Me 构建
 
@@ -95,7 +87,7 @@ UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra d
 | 项目 | 如何使用 Agent-Me | 证据 |
 | --- | --- | --- |
 | [Company OS · Memory Bridge](https://github.com/PermutationResearch/HSM-II/blob/1c1aa17099f1a5ef255af4bb08dc2f3f31f02569/docs/company-os/AGENT_ME_MEMORY_BRIDGE.md) | 从会话中提取候选记忆，交由本人审核。 | [本地测试](https://github.com/PermutationResearch/HSM-II/pull/108) · 4,011 个 Claude Code 会话，9 条候选，8 条已存在。 |
-| [Agent-Me 轨迹工具](../ecosystem/README.zh-CN.md#agent-me-轨迹工具) | 支持按需导出轨迹、GEPA 实验与本地 MCP 工具。 | 独立衍生项目 · 商业化原型，非本仓库功能。 |
+| [Agent-Me 轨迹工具](../ecosystem/README.zh-CN.md#agent-me-轨迹工具) | 支持按需导出轨迹、GEPA 实验与本地 MCP 工具。 | 独立衍生项目 · 商业化原型，与上游只读 MCP 不同。 |
 
 [社区项目目录](../ecosystem/README.zh-CN.md) · [研究与资源](../ecosystem/README.zh-CN.md#研究与资源) · [提交项目](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
 
@@ -103,13 +95,13 @@ UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra d
 
 ## 架构与边界
 
-- **本地工作区**：Python、FastAPI、SQLite、React、TypeScript。不需要额外部署向量数据库或图数据库。分身页不调用外部模型，也不把查询存成聊天。
+- **本地工作区**：Python、SQLite、CLI、FastAPI 和 MCP。不需要额外部署向量数据库或图数据库。分身查询不调用外部模型，也不把查询存成聊天。
 - **公开问答**：默认使用示例知识和本地检索，支持规划、检索、审查、写作和引用验证。[运行公共演示](../../README.md#quick-start)。
 - **隐私与控制**：普通私有聊天会保存历史。另行启用外部推理时，部分路径可按授权发送上下文。删除记忆不等于删除独立导出和聊天副本。参见[数据边界](../TRUST.md)、[外发控制](../DISCLOSURE.md)与[主人控制](../OWNER_CONTROL.md)。
 - **项目定位**：这是可运行的开源实验系统，不是自主执行授权，也不把虚构样例当成行业领先成绩。[评估方法](../V3_EVALUATION.md)。
 
 ## 深入了解
 
-[分身算法与 API](../TWIN_ATLAS.md) · [系统架构](../ARCHITECTURE.md) · [交互式架构图](https://jzjzzzzzzz.github.io/agent-me/) · [从零重建 Agent-Me](../../LEARN.zh-CN.md) · [贡献指南](../../CONTRIBUTING.md) · [安全反馈](../../SECURITY.md)
+[分身算法与 API](../TWIN_ATLAS.md) · [系统架构](../ARCHITECTURE.md) · [从零重建 Agent-Me](../../LEARN.zh-CN.md) · [贡献指南](../../CONTRIBUTING.md) · [安全反馈](../../SECURITY.md)
 
 本轮设计参考了 Second Me、Letta、Mem0 和 Graphiti。[对应实现和设计取舍](../TWIN_ATLAS.md#design-references)均可查阅。Agent-Me 自身采用 [MIT 许可证](../../LICENSE)。

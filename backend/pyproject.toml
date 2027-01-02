@@ -16,7 +16,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+mcp = ["mcp>=1.26,<2"]
 dev = [
+  "mcp>=1.26,<2",
   "pytest>=9.0.3,<10",
   "pytest-asyncio>=1.2,<2",
   "ruff>=0.8,<1",

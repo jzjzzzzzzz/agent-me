@@ -4,7 +4,7 @@
 
 ## Local agent integration
 
-Build a local assistant that can cite a project event or ask how a past decision depended on context. These two small HTTP clients use the **fictional** [design journal](atlas.en.md). No SDK, model key, frontend build or provider is needed.
+Build a local assistant that can cite a project event or ask how a past decision depended on context. These two small HTTP clients use the **fictional** [design journal](atlas.en.md). No SDK, model key or provider is needed. For a scoped agent connection instead of an owner token, use [MCP](../MCP.md).
 
 **1. Start the disposable API.** From the repository root, use Python 3.11+ and uv as in [Quick start](../../README.md#quick-start). Skip the sync if already installed.
 
@@ -38,7 +38,7 @@ Both call `POST /api/v1/personal/twin` on `127.0.0.1:8765` with a Bearer token. 
 
 ## 本地智能体接入
 
-两个示例直接调用本机 HTTP API，使用[虚构的中文日记](atlas.zh.md)。无需安装 SDK、构建前端、配置模型密钥或连接外部服务。
+两个示例直接调用本机 HTTP API，使用[虚构的中文日记](atlas.zh.md)。无需安装 SDK、配置模型密钥或连接外部服务。给其他智能体限定权限时请用[只读 MCP](../MCP.zh-CN.md)。
 
 按[快速开始](../i18n/README.zh-CN.md#快速开始)安装后端依赖。在仓库根目录启动临时工作区：
 

@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = ""
 
     @property
     def allowed_origins(self) -> list[str]:

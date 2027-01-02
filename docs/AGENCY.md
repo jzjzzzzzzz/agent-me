@@ -5,7 +5,7 @@ The independent owner Agent supports three real, bounded tools: `tasks.create`,
 mock tool log. No shell, browser, network, mail, filesystem-write plugin, or external
 service is registered. Public chat/collaboration cannot invoke them. This is a local
 single-owner capability, not delegated multi-user authentication.
-The [browser action workbench](AGENCY_WORKBENCH.md) exposes these native tools through
+The [owner action flow](AGENCY_WORKBENCH.md) exposes these native tools through
 independent permission/plan/approval/execution/cancellation/undo review; no external plugin is added.
 
 ## Know, recommend, act

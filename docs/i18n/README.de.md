@@ -14,7 +14,7 @@ Agent-Me ist eine Open-Source-Referenzimplementierung für prüfbare, rollenbasi
 
 ## Was Agent-Me ist
 
-Die ausführbare FastAPI- und React-Implementierung führt Planner, Researcher, Critic, Writer und optional Verifier nacheinander in einem Prozess aus. Typisierte Übergaben, abgerufene Belege, Sperrentscheidungen, sichere Ablaufspuren und deterministische Evaluation bleiben sichtbar. Der lokale Kernpfad benötigt keine kostenpflichtige Modell-API.
+Die ausführbare FastAPI-Implementierung führt Planner, Researcher, Critic, Writer und optional Verifier nacheinander in einem Prozess aus. Typisierte Übergaben, abgerufene Belege, Sperrentscheidungen, sichere Ablaufspuren und deterministische Evaluation bleiben sichtbar. Der lokale Kernpfad benötigt keine kostenpflichtige Modell-API.
 
 ## Was Agent-Me nicht ist
 
@@ -32,8 +32,7 @@ Das Curriculum erklärt und rekonstruiert dieselbe Architektur wie die Referenzi
 | Suche | Deterministische lokale Suche mit Quellenauszügen |
 | Generierung | Optionaler OpenAI-kompatibler Anbieter |
 | Backend | FastAPI, strenge Schemas und Eingabegrenzen |
-| Frontend | React, sichere Textdarstellung, responsives Design |
-| Sprachen | Automatische Erkennung und 9 UI-Sprachen |
+| Agent | [CLI](../PERSONAL.md) · [MCP](../MCP.md) |
 | Qualität | Docker Compose, CI, Tests, Linting, Typprüfung |
 
 ## Schnellstart
@@ -47,7 +46,7 @@ cp .env.example .env
 docker compose up --build
 ~~~
 
-Öffne <http://localhost:5173>. Die API-Dokumentation ist unter <http://localhost:8000/docs> verfügbar. Der lokale Modus ist voreingestellt und benötigt keinen API-Schlüssel.
+API: <http://localhost:8000/ready> · [MCP](../MCP.md)
 
 ## Anpassen
 
@@ -57,14 +56,10 @@ docker compose up --build
 4. Prüfe die Quellen vor der Veröffentlichung.
 5. Speichere Produktionsgeheimnisse im Secret Manager deiner Plattform, niemals in Git.
 
-## Internationalisierung
-
-Die Oberfläche unterstützt neun Sprachen. Beim ersten Besuch wird die Browsersprache verwendet; eine manuelle Auswahl wird nur im Browser gespeichert. Unbekannte Sprachen fallen auf Englisch zurück. Siehe [Lokalisierungsleitfaden](../LOCALIZATION.md).
-
 ## Sicherheit und Datenschutz
 
 - Behandle Prompts und Wissensdateien als nicht vertrauenswürdige Eingaben.
-- Die Oberfläche zeigt Text an und fügt kein unbearbeitetes HTML ein.
+- [MCP · stdio](../MCP.md) · [API](../API.md)
 - Der lokale Modus überträgt keine Fragen oder Dokumente an einen Anbieter.
 - Chats und Analysedaten werden standardmäßig nicht gespeichert.
 - Veröffentliche keine Geheimnisse, private Kommunikation, regulierten Daten oder sensiblen personenbezogenen Informationen.

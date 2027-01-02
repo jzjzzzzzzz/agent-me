@@ -97,7 +97,7 @@ ADR 不是宣传文案，必须写被拒方案和负面后果。
 3. 大改前写 ADR；
 4. 为期望行为添加失败测试/用例；
 5. 实现最小完整 vertical slice；
-6. 公开数据变化时同步 Python/TypeScript；
+6. 公开数据变化时同步 Python/API；
 7. 加失败和边界测试；
 8. 更新英文文档与受影响翻译；
 9. 运行完整门禁；
@@ -132,7 +132,7 @@ make build
 
 ## 导出脱敏运行 Artifact
 
-完成协作运行后，前端可下载只包含 `run_id`、`workflow`、`mode`、`answer`、`grounded`、
+完成协作运行后，调用者可保存只包含 `run_id`、`workflow`、`mode`、`answer`、`grounded`、
 `sources` 与 `trace` 的 UTF-8 JSON。它明确排除提交的问题、个人资料元数据、模型服务配置
 和浏览器隐藏状态。该文件只能作为 commit、命令、测试和限制说明的辅助证据，不能取代
 这些材料，也不能证明生产质量。
@@ -143,9 +143,9 @@ make build
 
 准确简历写法：
 
-> 构建并测试了向后兼容的单进程 multi-agent 编排 API，包含 baseline（planner → researcher → critic → writer）和 verified（+ verifier）策略、不可变类型化交接、本地 grounded 检索、fail-closed 引用不变量、运行时校验 trace、确定性评估，以及 FastAPI/React/TypeScript 界面。
+> 构建并测试了向后兼容的单进程 multi-agent 编排 API，包含 baseline（planner → researcher → critic → writer）和 verified（+ verifier）策略、不可变类型化交接、本地 grounded 检索、fail-closed 引用不变量、运行时校验 trace、确定性评估，以及 FastAPI/CLI 界面。
 
-这句话的证据包括：严格 `workflow` 枚举与不同 workflow ID、Python frozen dataclass/Pydantic/TypeScript 三层协议、拒绝候选回答的失败注入测试、Python route 与浏览器 parser 合同测试，以及经过 Nginx 同源网关的容器 CI。它不代表分布式 Worker、多 LLM、形式化真值保证或生产 SLO。
+这句话的证据包括：严格 `workflow` 枚举与不同 workflow ID、Python frozen dataclass/Pydantic/HTTP 三层协议、拒绝候选回答的失败注入测试、Python route 与浏览器 parser 合同测试，以及经过 Nginx 同源网关的容器 CI。它不代表分布式 Worker、多 LLM、形式化真值保证或生产 SLO。
 
 新增度量后才写具体数字。除非已实现和测试，不要写 distributed、autonomous、production-ready、hallucination-free 或 multiple LLMs。
 

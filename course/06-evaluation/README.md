@@ -286,7 +286,7 @@ regression test.
 ## Further reading
 
 - [pytest documentation](https://docs.pytest.org/)
-- [Vitest guide](https://vitest.dev/guide/)
+- [pytest guide](https://docs.pytest.org/)
 - [Google testing blog: test sizes](https://testing.googleblog.com/2010/12/test-sizes.html)
 
 ---

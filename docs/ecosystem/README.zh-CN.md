@@ -10,9 +10,10 @@ Agent-Me 是个人 AI 分身。你的应用可以向它查询经过审核的经�
 
 | 想做什么 | 从这里开始 | 可以核对什么 |
 | --- | --- | --- |
+| 授权智能体查询 | [MCP 服务](../MCP.zh-CN.md) · [Codex 验证](../../scripts/check_mcp_codex.py) | 通过 stdio 读取依据或历史选择次数，不传主人密钥。 |
 | 项目笔记助手 | [Python 工具](../examples/recall.py) · [运行步骤](../examples/README.md#本地智能体接入) | 只向另一个本地智能体提供匹配的经历和版本引用。 |
 | 评审安排助手 | [Node.js 客户端](../examples/decision.mjs) · [决策模型](../../backend/app/twin_patterns.py) | 回答团队所在地的追问，再对照[日记](../examples/atlas.zh.md)核对同类选择的次数。 |
-| 日记导入器 | [Markdown 格式](../TWIN_ATLAS.md#use-your-own-journal) · [解析器](../../backend/app/twin_journal.py) | 将带日期的记录导入工作台，先审核，再作为记忆使用。 |
+| 日记导入器 | [Markdown 格式](../TWIN_ATLAS.md#use-your-own-journal) · [解析器](../../backend/app/twin_journal.py) | 将带日期的记录通过 CLI 导入，先审核，再作为记忆使用。 |
 
 [API 与命令行](../TWIN_ATLAS.md#local-api-and-cli) · [隐私边界](../TRUST.md) · [评测方法](../V3_EVALUATION.md) · [设计参考](../TWIN_ATLAS.md#design-references)
 
@@ -34,7 +35,7 @@ Company OS 将[可检索的工作历史](https://github.com/PermutationResearch/
 
 [PermutationResearch/agent-me](https://github.com/PermutationResearch/agent-me) · PermutationResearch · 独立衍生仓库 · **实验工具与商业化原型**
 
-这个独立发布的同名仓库[合入了上游历史](https://github.com/PermutationResearch/agent-me/commit/ec9804b3aa32e11cb9f9ec87796e3b2bcea8b127)，其中包含[这次 Agent-Me 提交](https://github.com/jzjzzzzzzz/agent-me/commit/309ba54d36945785ad47ea90e3c2ce5d5491b22f)。它围绕私有工作区扩展了智能体轨迹审核及改进流程。下列能力属于衍生项目，**不属于本仓库**。
+这个独立发布的同名仓库[合入了上游历史](https://github.com/PermutationResearch/agent-me/commit/ec9804b3aa32e11cb9f9ec87796e3b2bcea8b127)，其中包含[这次 Agent-Me 提交](https://github.com/jzjzzzzzzz/agent-me/commit/309ba54d36945785ad47ea90e3c2ce5d5491b22f)。它围绕私有工作区扩展了智能体轨迹审核及改进流程。下列能力属于衍生项目，与本仓库的[只读记忆 MCP](../MCP.zh-CN.md) 不同。
 
 | 方向 | 证据与边界 |
 | --- | --- |

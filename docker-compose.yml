@@ -20,29 +20,3 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-
-  web:
-    build:
-      context: ./frontend
-      args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
-    ports:
-      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-5173}:80"
-    depends_on:
-      api:
-        condition: service_healthy
-    restart: unless-stopped
-    read_only: true
-    tmpfs:
-      - /var/cache/nginx:size=16m,mode=0755
-      - /var/run:size=1m,mode=0755
-      - /tmp:size=8m,mode=1777
-    cap_drop: [ALL]
-    cap_add: [CHOWN, NET_BIND_SERVICE, SETGID, SETUID]
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
-      interval: 10s
-      timeout: 3s
-      retries: 5

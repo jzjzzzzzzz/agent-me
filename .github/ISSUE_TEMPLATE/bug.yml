@@ -37,4 +37,4 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS and relevant Python, Node, browser, or Docker versions.
+      description: OS and relevant Python, MCP client, uv, or Docker versions.

@@ -11,9 +11,7 @@ from app.config import Settings
 from app.main import collaborate
 from app.schemas import CollaborationRequest, CollaborationResponse
 
-FIXTURES = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "__fixtures__" / "collaboration"
-)
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "collaboration"
 
 
 @pytest.fixture(params=["baseline", "verified"])

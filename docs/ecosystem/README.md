@@ -10,9 +10,10 @@ Agent-Me is a personal AI twin. Your application can ask it for a reviewed memor
 
 | Build | Start with | What you can verify |
 | --- | --- | --- |
+| Scoped agent tools | [MCP server](../MCP.md) · [Codex probe](../../scripts/check_mcp_codex.py) | Read evidence or choice counts over stdio without owner credentials. |
 | Project notebook | [Python tool](../examples/recall.py) · [Run it](../examples/README.md#local-agent-integration) | Pass only matching events with revision references to another local agent. |
 | Review planner | [Node.js client](../examples/decision.mjs) · [Decision model](../../backend/app/twin_patterns.py) | Answer a follow-up about the team and compare the resulting counts with the [journal](../examples/atlas.en.md). |
-| Journal importer | [Markdown format](../TWIN_ATLAS.md#use-your-own-journal) · [Parser](../../backend/app/twin_journal.py) | Import dated observations into the workbench and review them before they become memories. |
+| Journal importer | [Markdown format](../TWIN_ATLAS.md#use-your-own-journal) · [Parser](../../backend/app/twin_journal.py) | Import dated observations with the CLI and review them before they become memories. |
 
 [API and CLI](../TWIN_ATLAS.md#local-api-and-cli) · [Privacy boundaries](../TRUST.md) · [Evaluation](../V3_EVALUATION.md) · [Design references](../TWIN_ATLAS.md#design-references)
 
@@ -34,7 +35,7 @@ Company OS keeps [searchable work history](https://github.com/PermutationResearc
 
 [PermutationResearch/agent-me](https://github.com/PermutationResearch/agent-me) · PermutationResearch · Independent derivative · **Experimental tooling and commercial prototype**
 
-This separately published repository [merged upstream history](https://github.com/PermutationResearch/agent-me/commit/ec9804b3aa32e11cb9f9ec87796e3b2bcea8b127), including [this Agent-Me commit](https://github.com/jzjzzzzzzz/agent-me/commit/309ba54d36945785ad47ea90e3c2ce5d5491b22f). It extends the private workspace with a trace review and improvement workflow. These features belong to the derivative, **not** to this repository.
+This separately published repository [merged upstream history](https://github.com/PermutationResearch/agent-me/commit/ec9804b3aa32e11cb9f9ec87796e3b2bcea8b127), including [this Agent-Me commit](https://github.com/jzjzzzzzzz/agent-me/commit/309ba54d36945785ad47ea90e3c2ce5d5491b22f). It extends the private workspace with a trace review and improvement workflow. These features belong to the derivative. Its trace server is separate from our [read-only memory MCP](../MCP.md).
 
 | Area | Evidence and limits |
 | --- | --- |

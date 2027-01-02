@@ -21,14 +21,11 @@ in [docs/TRUST.md](docs/TRUST.md).
 
 Pull requests and `main` run the normal lint/test/container workflow plus CodeQL
 `security-extended` analysis for Python and JavaScript/TypeScript. CodeQL also runs weekly so new
-queries can inspect unchanged code. Dependabot monitors Python, npm, GitHub Actions, and container
+queries can inspect unchanged code. Dependabot monitors Python, GitHub Actions, and container
 dependencies; secret scanning is enabled on the public repository.
 
-The frontend CI job also runs `npm run audit:deps` against the locked dependency graph, including
-development dependencies, and fails on moderate-or-higher known advisories or an unavailable audit
-service. Run `make audit` locally after `npm ci`. Audit results depend on the registry's current
-advisory data; a clean result is not a guarantee that undisclosed vulnerabilities do not exist.
-Dependency updates must preserve lint, typecheck, regression tests and production builds.
+The [MCP adapter](docs/MCP.md) uses local read grants, not owner API tokens. Do not attach
+grants, absolute workspace paths, tool results or real journal transcripts to reports.
 
 These checks complement review, locked dependency audits, threat modeling, and deployment controls.
 A green scan does not prove that knowledge content is publishable or that an operator's ingress,

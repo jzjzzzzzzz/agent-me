@@ -1,5 +1,7 @@
 # Agent-Me v3 implementation ledger
 
+> Historical audit before the agent-only migration. Client build and visual checks below are archived results, not current installation or verification steps.
+
 Implementation branch: feat/agent-me-v3-adaptive-intelligence. Audit base: b570f78.
 Integration review: [#258](https://github.com/jzjzzzzzzz/agent-me/pull/258).
 - [x] P0: 359-file inventory, docs, API, schema, workflows, tests and repository state reviewed.

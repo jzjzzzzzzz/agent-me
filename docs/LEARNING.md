@@ -1,7 +1,7 @@
 # Controlled Agent learning
 
 The learning core is an independent Python capability, not an autonomous background collector.
-The owner workbench exposes its review flow and an optional [scoped model-assisted literal adapter](SEMANTIC_LEARNING.md). Tracking: [proposal #169](https://github.com/jzjzzzzzzz/agent-me/issues/169).
+The owner API exposes its review flow and an optional [scoped model-assisted literal adapter](SEMANTIC_LEARNING.md). Tracking: [proposal #169](https://github.com/jzjzzzzzzz/agent-me/issues/169).
 The remaining full-roadmap work is tracked in the [acceptance ledger](AGENT_IMPLEMENTATION.md).
 
 ## Trust boundary
@@ -128,7 +128,7 @@ with TemporaryDirectory() as directory:
 PY
 ```
 
-Expected: `completed Alex Example`. No server, `.env`, API token, frontend, or provider is required.
+Expected: `completed Alex Example`. No server, `.env`, API token or provider is required.
 
 ## Local owner CLI
 
@@ -180,7 +180,7 @@ All paths use `/api/v1/personal` and the existing owner token:
 
 Private export is now version `8` and includes sources, ingestion runs, origins and forgetting digests
 alongside entries/history/revisions, read in one database snapshot. Older export consumers must be
-updated. The repository release version is unchanged; the reference UI downloads JSON without parsing it.
+updated. The repository release version is unchanged; clients should handle JSON without parsing it.
 
 ## Evaluation
 

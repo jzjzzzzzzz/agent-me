@@ -8,7 +8,7 @@
 
 ## 為什麼重要
 
-Agent 專案經常在 Agent 邏輯執行前就已失敗：語料庫掛載到錯誤路徑、前端呼叫錯誤的
+Agent 專案經常在 Agent 邏輯執行前就已失敗：語料庫掛載到錯誤路徑、用戶端呼叫錯誤的
 來源、相依套件發生漂移，或展示依賴一個未記錄的環境變數。如果在證明基準可用前就
 修改協作流程，後續每次失敗都會有多種可能原因。
 
@@ -29,8 +29,8 @@ Agent 專案經常在 Agent 邏輯執行前就已失敗：語料庫掛載到錯�
 
 | 層級 | 問題 | 此儲存庫中的證據 |
 | --- | --- | --- |
-| 靜態品質 | 原始碼的結構是否有效？ | Ruff、ESLint、TypeScript |
-| 單元行為 | 獨立元件是否維持契約？ | Pytest 與 Vitest |
+| 靜態品質 | 原始碼的結構是否有效？ | Ruff、Ruff、MCP |
+| 單元行為 | 獨立元件是否維持契約？ | Pytest 與 MCP |
 | 行為評估 | 代表性問題是否得到預期結果？ | `collaboration_cases.json` |
 | 整合執行環境 | 建置後的服務能否互相通訊？ | Compose 健康檢查與煙霧測試請求 |
 
@@ -72,130 +72,39 @@ cd agent-me
 
 ### 步驟 2：選擇一種設定方式
 
-#### Docker 方式
-
-```bash
-cp .env.example .env
-docker compose config --quiet
-docker compose up --detach --build --wait
-```
-
-驗證：
-
-```bash
-curl --fail http://127.0.0.1:8000/health
-curl --fail http://127.0.0.1:8000/ready
-curl --fail http://127.0.0.1:5173/ >/dev/null
-```
-
-完整停止服務：
-
-```bash
-docker compose down --volumes
-```
-
-#### 本機工具鏈方式
-
-檢查必要工具：
-
-```bash
-python3 --version
-uv --version
-node --version
-npm --version
-git --version
-```
-
-Python 必須為 3.11 或更新版本，uv 必須為 0.11 或 0.12，Node.js 必須為 22 或更新版本。安裝並驗證：
-
+使用 Python 3.11+ 和 uv 0.11 或 0.12。在儲存庫根目錄執行：
 ```bash
 make setup
-make lint
-make test
-make docs
+make lint test docs
 make evaluate
+.venv/bin/python scripts/twin_demo.py
 ```
 
-##### Windows PowerShell
-
-Windows 預設不包含 Make。請從儲存庫根目錄使用以下原生 PowerShell 等效命令：
+Windows PowerShell:
 
 ```powershell
-python --version
-uv --version
-node --version
-npm --version
-git --version
-
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
 $env:UV_PROJECT_ENVIRONMENT = Join-Path (Get-Location) ".venv"
 uv sync --project backend --locked --extra dev
-
-Set-Location frontend
-npm ci
-Set-Location ..
+.\.venv\Scripts\python.exe -m pytest backend/tests
+.\.venv\Scripts\python.exe scripts/check_docs.py
+.\.venv\Scripts\python.exe scripts/evaluate_collaboration.py
 ```
 
-不依賴 Make，執行相同的四組品質檢查：
+暫時分身只使用虛構資料。選用的容器只執行公開 API，檢查後用 `docker compose down` 停止。
 
-```powershell
-# Lint 與型別檢查
-.\.venv\Scripts\ruff.exe check backend scripts
-.\.venv\Scripts\ruff.exe format --check backend scripts
-Set-Location frontend
-npm run lint
-npm run typecheck
-Set-Location ..
-
-# 測試
-.\.venv\Scripts\pytest.exe backend\tests
-Set-Location frontend
-npm test
-Set-Location ..
-
-# 文件
-.\.venv\Scripts\python.exe scripts\check_docs.py
-
-# 確定性評估
-.\.venv\Scripts\python.exe scripts\evaluate_collaboration.py
-```
-
-若要在本機執行應用程式，請在兩個獨立的 PowerShell 終端機中分別啟動後端與前端。
-
-後端（從儲存庫根目錄執行）：
-
-```powershell
-.\.venv\Scripts\uvicorn.exe app.main:app --app-dir backend --reload
-```
-
-前端（從儲存庫根目錄執行）：
-
-```powershell
-Set-Location frontend
-npm run dev
-```
-
-從另一個 PowerShell 終端機驗證後端：
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-RestMethod http://127.0.0.1:8000/ready
-```
-
-接著可在 <http://localhost:5173/> 開啟 Web 應用程式。
-
-預期最後一行為：
-
-```text
-COLLABORATION_EVAL 4/4 passed
+```bash
+cp -n .env.example .env
+docker compose up --build --wait
+curl --fail http://127.0.0.1:8000/ready
+docker compose down
 ```
 
 ### 步驟 3：理解每個命令
 
 | 命令 | 可以發現 | 無法證明 |
 | --- | --- | --- |
-| `make lint` | Python Lint/格式、ESLint、TypeScript 契約錯誤 | 執行時行為 |
-| `make test` | 後端與前端元件的迴歸 | 容器連線 |
+| `make lint` | Python Lint/格式、Ruff、MCP 契約錯誤 | 執行時行為 |
+| `make test` | 後端與用戶端元件的迴歸 | 容器連線 |
 | `make docs` | 缺少本機連結與課程結構錯誤 | 說明內容一定正確 |
 | `make evaluate` | 已知有依據／不支援決策的迴歸 | 廣泛的真實世界品質 |
 | `make build` | 容器建置失敗 | 部署可靠性 |
@@ -207,7 +116,7 @@ COLLABORATION_EVAL 4/4 passed
 ```markdown
 ## Lesson 00
 - Commit tested: `<git rev-parse --short HEAD>`
-- Platform: `<OS, Python, Node, Docker>`
+- Platform: `<OS, Python, uv, Docker>`
 - Commands: `make lint`, `make test`, `make docs`, `make evaluate`
 - Evaluation: `4/4 passed`
 - One surprise: ...
@@ -252,12 +161,9 @@ COLLABORATION_EVAL 4/4 passed
 安裝 uv 0.11.x 或 0.12.x，並執行 `uv lock --project backend --check`。如果 manifest 是有意
 變更，請執行 `make lock` 並審查完整 lock diff；不要繞過 `--locked`。
 
-### 前端無法連上 API
+### API 連線失敗
 
-先開啟 `http://localhost:5173/api/v1/profile`。預設 Vite 與 Compose 設定會將同源 `/api`
-請求代理到後端；只有主動設定 `VITE_API_BASE_URL` 時，才需要繼續檢查獨立 API 位址、連接埠、
-`CORS_ORIGINS` 與 `/health`。
-
+檢查 API 主機、連接埠和 `/ready`。
 ### Readiness 顯示零份文件
 
 確認 `KNOWLEDGE_DIR` 指向儲存庫的 `knowledge` 目錄，且其中包含 UTF-8 `.md` 檔案。執行
@@ -270,7 +176,7 @@ COLLABORATION_EVAL 4/4 passed
 ## 理解檢查
 
 1. 為什麼瀏覽器截圖的證據力弱於可重複執行的評估命令？
-2. 哪一項檢查會驗證 TypeScript 回應解析？
+2. 哪一項檢查會驗證 MCP 回應解析？
 3. 為什麼 `.env.example` 適合提交至 Git，而 `.env` 不適合？
 4. 如果測試在本機通過，但 Compose readiness 失敗，你會先檢查什麼？
 5. 為什麼在刻意注入失敗後，必須先還原再繼續下一課？

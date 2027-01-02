@@ -13,7 +13,7 @@ body:
       label: Scope
       options:
         - Project overview
-        - Web interface
+        - CLI or MCP documentation
         - One course lesson
         - Complete course
         - Correction / review

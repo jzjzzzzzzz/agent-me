@@ -16,7 +16,7 @@ Connect your notes, experiences and choices. See what your twin remembers, why i
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4c1"></a>
 </p>
 
-[Quick start](#quick-start) · [How it learns](#how-it-learns) · [Ecosystem](#agent-me-ecosystem) · [Private setup](docs/PERSONAL.md) · [API](docs/TWIN_ATLAS.md#local-api-and-cli) · [Roadmap](ROADMAP.md)
+[Quick start](#quick-start) · [How it learns](#how-it-learns) · [MCP](docs/MCP.md) · [Ecosystem](#agent-me-ecosystem) · [Private setup](docs/PERSONAL.md) · [API](docs/TWIN_ATLAS.md#local-api-and-cli) · [Roadmap](ROADMAP.md)
 
 [English](README.md) · [简体中文](docs/i18n/README.zh-CN.md) · [All languages](docs/LOCALIZATION.md)
 
@@ -35,50 +35,41 @@ Rowan, a fictional designer, has recorded six design reviews. Three happened in 
 
 Tell it **“Design review, if team is remote?”** and it can skip the question. Change the answer, inspect the exception, or record what you actually chose. The estimate never becomes a fact about you.
 
-![Agent-Me's local workspace showing the two possible review contexts and the six recorded choices](docs/assets/atlas-en.png)
-
-[Read Rowan’s notebook](docs/examples/atlas.en.md) · [Try the Chinese example](docs/examples/atlas.zh.md) · [Inspect the decision algorithm](backend/app/twin_patterns.py)
+[Read Rowan’s notebook](docs/examples/atlas.en.md) · [Chinese example](docs/examples/atlas.zh.md) · [Decision algorithm](backend/app/twin_patterns.py)
 
 ## Quick start
 
-### Run the twin locally
-
-Requires Git, Python 3.11+, [uv](https://docs.astral.sh/uv/) 0.11 or 0.12, and Node.js 22.12+ with npm for the web UI.
+Python 3.11+ and [uv](https://docs.astral.sh/uv/) 0.11 or 0.12. No web client or model key required.
 
 ```bash
 git clone https://github.com/jzjzzzzzzz/agent-me.git
 cd agent-me
-UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra dev
+UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra mcp
 .venv/bin/python scripts/twin_demo.py
 ```
 
-For the interactive version, run from the same directory:
+The CLI loads 12 fictional records into a temporary workspace and prints the decision breakdown. Add `--lang zh` for Chinese or `--api` for a disposable loopback API. On Windows use `.venv\Scripts\python.exe`. For tests use `make setup`.
+
+### Connect another agent with MCP
+
+Run the [official read-only stdio server](docs/MCP.md) from Codex or another MCP client. For a local integration check with Codex CLI installed:
 
 ```bash
-(cd frontend && npm ci && npm run build)
-.venv/bin/python scripts/twin_demo.py --web
+.venv/bin/python scripts/check_mcp_codex.py
 ```
 
-Open [127.0.0.1:8765](http://127.0.0.1:8765), enter the temporary token printed by the terminal, then choose **Unlock → My twin**. The demo loads 12 fictional records into a temporary workspace. Ctrl+C discards it. Add `--lang zh` for the Chinese notebook. On Windows use `.venv\Scripts\python.exe`.
+- `memory_search` returns matching reviewed records with revision references.
+- `decision_pattern` returns counts and a versioned follow-up, never approval to act.
+
+The test uses temporary Codex configuration and fictional data. Real workspaces require a separate expiring grant. Only grant what your host may see; it can forward tool results to its model. [Configure permissions](docs/MCP.md#authorize-a-real-workspace) · [中文接入指南](docs/MCP.zh-CN.md)
 
 ### Build your own AI Twin
 
-1. **Create a private workspace.** Follow [the setup guide](docs/PERSONAL.md). Keep real notes outside the repository. The default public demo reads only sample knowledge.
-2. **Bring your history.** Add individual memories, capture a passage from private chat, or import a [dated Markdown journal](docs/TWIN_ATLAS.md#use-your-own-journal) in the review workbench.
-3. **Review each candidate.** Check the source, subject and effective date. Decide what to keep, correct, replace or forget.
-4. **Open My twin.** Ask about a profile field, look up a past project, or explore a recurring decision. Confirm new observations to update the next view.
+1. [Initialize private storage](docs/PERSONAL.md) outside public `knowledge/`.
+2. Use the owner CLI to register and approve a source, then [ingest a dated journal](docs/TWIN_ATLAS.md#use-your-own-journal).
+3. Review each candidate's evidence and confirm it explicitly. The [CLI and API](docs/TWIN_ATLAS.md#local-api-and-cli) support private reads; the MCP client gets only its granted subset.
 
-<details>
-<summary>Run just the public knowledge assistant with Docker Compose</summary>
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-Open the [web app](http://localhost:5173), [API explorer](http://localhost:8000/docs) or [readiness check](http://localhost:8000/ready). Personal mode is off by default. The public assistant can retrieve passages and compare an ordinary answer with a verified workflow.
-
-</details>
+For the public knowledge API only, copy `.env.example` to `.env` and run `docker compose up --build`. Check [readiness](http://localhost:8000/ready). Personal mode is off by default.
 
 ## How it learns
 
@@ -95,7 +86,7 @@ Open the [web app](http://localhost:5173), [API explorer](http://localhost:8000/
 
 ## Use it from another local agent
 
-The private API serves both the web client and your own integrations. After [private setup](docs/PERSONAL.md), use the token of your own local instance:
+For trusted owner applications, the private HTTP API is separate from scoped MCP access. After [private setup](docs/PERSONAL.md), use the token of your own local instance:
 
 ```bash
 curl -sS http://127.0.0.1:8000/api/v1/personal/twin \
@@ -110,7 +101,7 @@ The response separates `core`, `archive`, `related` and `patterns`. `brief` is a
 
 Use the twin as a local memory layer for your app. Ask for evidence behind a choice, show the source, and leave the decision to the person.
 
-**Integrations & use cases** · [Run the cookbook](docs/examples/README.md) · [Python: recall a project](docs/examples/recall.py) · [JavaScript: follow a decision](docs/examples/decision.mjs)
+**Integrations & use cases** · [MCP server](docs/MCP.md) · [Run the cookbook](docs/examples/README.md) · [Python: recall a project](docs/examples/recall.py) · [JavaScript: follow a decision](docs/examples/decision.mjs)
 
 ### Built with Agent-Me
 
@@ -119,7 +110,7 @@ One independent team, **PermutationResearch**, maintains both projects below.
 | Project | How it uses Agent-Me | Evidence |
 | --- | --- | --- |
 | [Company OS · Memory Bridge](https://github.com/PermutationResearch/HSM-II/blob/1c1aa17099f1a5ef255af4bb08dc2f3f31f02569/docs/company-os/AGENT_ME_MEMORY_BRIDGE.md) | Turns conversation history into candidate memories for owner review. | [Reported run](https://github.com/PermutationResearch/HSM-II/pull/108) · 4,011 Claude Code sessions, 9 candidates, 8 already present. |
-| [Agent-Me trace tooling](docs/ecosystem/README.md#agent-me-trace-tooling) | Adds selective trace export, GEPA experiments and local MCP tools. | Independent derivative · commercial prototype, not upstream features. |
+| [Agent-Me trace tooling](docs/ecosystem/README.md#agent-me-trace-tooling) | Adds selective trace export, GEPA experiments and local MCP tools. | Independent derivative · commercial prototype, not the upstream read-only MCP server. |
 
 [Community projects](docs/ecosystem/README.md) · [Research & resources](docs/ecosystem/README.md#research-and-resources) · [Submit a project](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
 
@@ -140,12 +131,12 @@ flowchart LR
   Twin -->|Actual choice, not prediction| Review
 ```
 
-The server is Python and FastAPI. The interface is React and TypeScript. There is no separate graph or vector service to operate. The [public knowledge pipeline](docs/ARCHITECTURE.md) also supports role-based planning, retrieval, critique, writing and optional citation checks. Checking a citation path does not establish that a statement is true.
+One Python core serves the owner CLI, FastAPI and local MCP tools. There is no separate graph or vector service to operate. The [public knowledge pipeline](docs/ARCHITECTURE.md) also supports role-based planning, retrieval, critique, writing and optional citation checks. Checking a citation path does not establish that a statement is true.
 
 ## Privacy and control
 
 - **Public and private are separate.** Never put personal data in `knowledge/`. Your private workspace requires explicit setup and a token. Local storage is not an encrypted vault.
-- **My twin stays local.** It uses confirmed, eligible non-sensitive records. It doesn't send this view to a provider or save its questions as conversations. Private chat is a separate, persistent feature.
+- **Twin inference runs locally.** It uses confirmed, eligible non-sensitive records. It doesn't send this view to a provider or save its questions as conversations. Private chat is a separate, persistent feature.
 - **External inference is optional.** An enabled provider can receive questions and selected context on permitted paths. Read [disclosure controls](docs/DISCLOSURE.md), [trust boundaries](docs/TRUST.md) and [deployment guidance](docs/DEPLOYMENT.md) before enabling it.
 - **You can change your mind.** Review a revision, withdraw a source or delete memory. Separate exports and saved conversations have their own lifecycles. [Owner controls](docs/OWNER_CONTROL.md)
 
@@ -162,7 +153,7 @@ The [tests](backend/tests/test_twin_atlas.py) check bilingual ingestion, interru
 
 ## Explore the project
 
-- [Architecture](docs/ARCHITECTURE.md) · [Interactive diagram](https://jzjzzzzzzz.github.io/agent-me/) · [HTTP API](docs/API.md) · [Private intelligence](docs/V3_ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md) · [HTTP API](docs/API.md) · [Private intelligence](docs/V3_ARCHITECTURE.md)
 - [Learn by rebuilding Agent-Me](LEARN.md) · [中文课程](LEARN.zh-CN.md) · [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License: MIT](LICENSE)
 - [Design references](docs/TWIN_ATLAS.md#design-references): Second Me, Letta, Mem0 and Graphiti informed this implementation. None is a runtime dependency.

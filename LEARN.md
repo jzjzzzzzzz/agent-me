@@ -29,7 +29,7 @@ By the end, you will be able to:
 ## Before you begin
 
 You need Git, Python 3.11+, [uv](https://docs.astral.sh/uv/getting-started/installation/)
-0.11 or 0.12, Node.js 22+, and npm. Docker with Compose is optional but recommended.
+0.11 or 0.12, and Git. Docker with Compose is optional but recommended.
 You do **not** need an API key for the extractive or collaboration labs.
 
 Fork the repository if you want your work to remain visible on your GitHub profile, then clone your
@@ -135,7 +135,6 @@ docker compose up --build
 
 Then open:
 
-- application: <http://localhost:5173>
 - API documentation: <http://localhost:8000/docs>
 - health: <http://localhost:8000/health>
 - readiness: <http://localhost:8000/ready>
@@ -157,7 +156,7 @@ engineer can verify:
 A precise portfolio statement is stronger than an inflated one:
 
 > Built and evaluated a typed, role-based Q&A workflow with deterministic retrieval, critic-gated
-> abstention, safe operational traces, React/FastAPI contract tests, and Docker-based reproduction.
+> abstention, safe operational traces, FastAPI contract tests, and Docker-based reproduction.
 
 ## Get help or contribute
 
