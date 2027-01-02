@@ -11,8 +11,6 @@ Connect your notes, experiences and choices. See what your twin remembers, why i
 <p>
   <a href="https://github.com/jzjzzzzzzz/agent-me/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/jzjzzzzzzz/agent-me/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/jzjzzzzzzz/agent-me/releases"><img alt="Release" src="https://img.shields.io/github/v/release/jzjzzzzzzz/agent-me"></a>
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white">
-  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&amp;logoColor=white">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4c1"></a>
 </p>
 
@@ -22,20 +20,17 @@ Connect your notes, experiences and choices. See what your twin remembers, why i
 
 </div>
 
-## What would I choose this time?
+## Personal memory and inference
 
-Rowan, a fictional designer, has recorded six design reviews. Three happened in the studio and three by video. Counting votes won't tell you where the next review should happen.
+Each request starts with the records the caller can access. Two clocks select the revisions: when the information was valid (`as_of`) and when the twin knew it (`known_at`).
 
-**Agent-Me asks one question: Is the team local or remote?**
+![Agent-Me architecture: a scoped SQLite snapshot supplies temporal constraint solving, hybrid retrieval and conditional decision modeling. Follow-ups revalidate the referenced revisions.](docs/assets/agent-me-workflow.svg)
 
-| What Rowan remembers | What the twin found | Evidence worth keeping |
-| --- | --- | --- |
-| Local team | Studio, 3 out of 4 times | Once, snow closed the roads. Rowan used video. |
-| Remote team | Video, 2 out of 2 times | Screen sharing was enough to check the dimensions. |
+**Figure 1. Agent-Me inference paths.** The private twin API rechecks the previous position against the current timeline. The learned time manifold is opt-in. Read-only MCP grants cover memory search and decision summaries, not timeline navigation.
 
-Tell it **“Design review, if team is remote?”** and it can skip the question. Change the answer, inspect the exception, or record what you actually chose. The estimate never becomes a fact about you.
+In **(c)**, *r* is the rank of a positive match in one list. In **(d)**, *H* counts leave-one-out hits across *k* groups and *B* counts hits for the best constant choice on the same records. A split must improve on that baseline after the *k* − 1 penalty, cover at least two thirds of trials and produce stable winners that differ across groups.
 
-[Read Rowan’s notebook](docs/examples/atlas.en.md) · [Chinese example](docs/examples/atlas.zh.md) · [Decision algorithm](backend/app/twin_patterns.py)
+[Memory selection](backend/app/twin_atlas.py) · [Temporal resolver](backend/app/episode_turns.py) · [Time manifold](backend/app/temporal_metric.py) · [Rank fusion](backend/app/hybrid.py) · [Decision splits](backend/app/twin_patterns.py)
 
 ## Quick start
 
@@ -92,7 +87,7 @@ For trusted owner applications, the private HTTP API is separate from scoped MCP
 curl -sS http://127.0.0.1:8000/api/v1/personal/twin \
   -H "Authorization: Bearer $PERSONAL_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"question":"Design review","budget":1400}'
+  -d '{"question":"What is my role?","budget":1400}'
 ```
 
 The response separates `core`, `archive`, `related` and `patterns`. `brief` is a character-bounded JSONL context packet with revision references. A follow-up revalidates its evidence before narrowing the answer. [API, CLI and alignment examples →](docs/TWIN_ATLAS.md#local-api-and-cli)
@@ -112,26 +107,13 @@ One independent team, **PermutationResearch**, maintains both projects below.
 | [Company OS · Memory Bridge](https://github.com/PermutationResearch/HSM-II/blob/1c1aa17099f1a5ef255af4bb08dc2f3f31f02569/docs/company-os/AGENT_ME_MEMORY_BRIDGE.md) | Turns conversation history into candidate memories for owner review. | [Reported run](https://github.com/PermutationResearch/HSM-II/pull/108) · 4,011 Claude Code sessions, 9 candidates, 8 already present. |
 | [Agent-Me trace tooling](docs/ecosystem/README.md#agent-me-trace-tooling) | Adds selective trace export, GEPA experiments and local MCP tools. | Independent derivative · commercial prototype, not the upstream read-only MCP server. |
 
-[Community projects](docs/ecosystem/README.md) · [Research & resources](docs/ecosystem/README.md#research-and-resources) · [Submit a project](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
-
-[![Built with Agent-Me](docs/assets/built-with-agent-me.svg)](docs/ecosystem/submit.md#built-with-agent-me-badge) [Join the ecosystem →](docs/ecosystem/submit.md)
+[Community projects](docs/ecosystem/README.md) · [Research & resources](docs/ecosystem/README.md#research-and-resources) · [Submission guide](docs/ecosystem/submit.md) · [Submit a project](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  Journal[Notes and decisions] --> Review[Owner review]
-  Review --> Store[(Versioned SQLite memory)]
-  Store --> Profile[Core profile]
-  Store --> Episodes[Experience archive]
-  Store --> Choices[Conditional choices]
-  Profile --> Twin[My twin]
-  Episodes --> Twin
-  Choices --> Twin
-  Twin -->|Actual choice, not prediction| Review
-```
+The [personal workflow](#personal-memory-and-inference) runs on one Python core with versioned SQLite storage. The owner CLI and FastAPI support review and correction. [MCP](docs/MCP.md) exposes only scoped reads. No separate graph or vector service is required.
 
-One Python core serves the owner CLI, FastAPI and local MCP tools. There is no separate graph or vector service to operate. The [public knowledge pipeline](docs/ARCHITECTURE.md) also supports role-based planning, retrieval, critique, writing and optional citation checks. Checking a citation path does not establish that a statement is true.
+The [public knowledge pipeline](docs/ARCHITECTURE.md) also supports role-based planning, retrieval, critique, writing and optional citation checks. Checking a citation path does not establish that a statement is true.
 
 ## Privacy and control
 

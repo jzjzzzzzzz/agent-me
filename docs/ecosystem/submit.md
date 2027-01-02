@@ -52,6 +52,6 @@ If your project uses Agent-Me, save the [SVG](../assets/built-with-agent-me.svg)
 
 ```html
 <a href="https://github.com/jzjzzzzzzz/agent-me">
-  <img src="./built-with-agent-me.svg" alt="Built with Agent-Me" width="174" height="28">
+  <img src="./built-with-agent-me.svg" alt="Built with Agent-Me" width="136" height="20">
 </a>
 ```

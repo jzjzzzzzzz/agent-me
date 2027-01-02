@@ -14,18 +14,17 @@
 
 </div>
 
-## 换成这一次，我会怎么选？
+## 个人记忆与推理架构
 
-独立设计师林遥做过六次设计评审，三次见面，三次视频。单看次数，两种方式打成平手。翻开她的[设计日记](../examples/atlas.zh.md)，有个差别值得追问。
+每次查询只读取调用者有权访问的记忆。系统按两个时间点选择记录版本：这条信息何时有效（`as_of`），以及分身何时得知它（`known_at`）。
 
-> **你**：设计评审怎么选？<br>
-> **Agent-Me**：这次团队在同一座城市，还是分散在异地？<br>
-> **你**：同城。<br>
-> **Agent-Me**：同城的四次评审里，你有三次选了当面。
+![Agent-Me 架构：经权限和时间过滤的 SQLite 快照为时间约束求解、混合检索和条件决策建模提供证据。每轮追问重新校验引用的记录版本。](../assets/agent-me-workflow.zh-CN.svg)
 
-打开「依据与例外」，还能看到剩下那一次：**大雪封路，改用摄像头看成品。** 如果一开始就问「设计评审，那如果团队是异地呢？」，系统能直接找到两次视频评审，不必再问团队在哪儿。
+**图 1　Agent-Me 的推理路径。** 处理时间追问时，私有 API 先在当前时间线上校验上轮位置，再根据日期、序位和偏移定位记录。学习式时间流形默认关闭。只读 MCP 按授权提供记忆检索和决策统计，不提供时间线导航。
 
-林遥是虚构人物。这是对历史选择的条件统计，不是真人决策准确率。
+图 **(c)** 中，*r* 是记录在单路检索结果中的名次，只有正分匹配参与融合。图 **(d)** 中，*H* 是分成 *k* 组后的留一验证命中数，*B* 是同一批记录中始终选多数项的命中数。扣除 *k* − 1 的分组成本后，增益仍须为正。分组还须覆盖至少三分之二的记录，且各组首选稳定、不完全相同。
+
+[记忆筛选](../../backend/app/twin_atlas.py) · [时间推理](../../backend/app/episode_turns.py) · [时间流形](../../backend/app/temporal_metric.py) · [排序融合](../../backend/app/hybrid.py) · [决策分组](../../backend/app/twin_patterns.py)
 
 ## 快速开始
 
@@ -89,9 +88,7 @@ UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --project backend --locked --extra m
 | [Company OS · Memory Bridge](https://github.com/PermutationResearch/HSM-II/blob/1c1aa17099f1a5ef255af4bb08dc2f3f31f02569/docs/company-os/AGENT_ME_MEMORY_BRIDGE.md) | 从会话中提取候选记忆，交由本人审核。 | [本地测试](https://github.com/PermutationResearch/HSM-II/pull/108) · 4,011 个 Claude Code 会话，9 条候选，8 条已存在。 |
 | [Agent-Me 轨迹工具](../ecosystem/README.zh-CN.md#agent-me-轨迹工具) | 支持按需导出轨迹、GEPA 实验与本地 MCP 工具。 | 独立衍生项目 · 商业化原型，与上游只读 MCP 不同。 |
 
-[社区项目目录](../ecosystem/README.zh-CN.md) · [研究与资源](../ecosystem/README.zh-CN.md#研究与资源) · [提交项目](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
-
-[![Built with Agent-Me](../assets/built-with-agent-me.svg)](../ecosystem/submit.md#built-with-agent-me-badge) [加入生态 →](../ecosystem/submit.md#中文投稿指南)
+[社区项目目录](../ecosystem/README.zh-CN.md) · [研究与资源](../ecosystem/README.zh-CN.md#研究与资源) · [投稿指南](../ecosystem/submit.md#中文投稿指南) · [提交项目](https://github.com/jzjzzzzzzz/agent-me/issues/new?template=ecosystem.yml)
 
 ## 架构与边界
 

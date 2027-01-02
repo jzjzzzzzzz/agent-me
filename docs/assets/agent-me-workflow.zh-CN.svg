@@ -1,0 +1,325 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="876" viewBox="0 0 1720 876" xml:lang="zh-CN" role="img" aria-labelledby="title desc" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">Agent-Me：个人记忆与推理架构</title>
+  <desc id="desc">本人审核后，SQLite 中的记忆版本才可参与推理。权限、有效时间和知悉时间决定可用记录。时间追问复核话题位置并求解约束交集；混合检索融合排序并校验词项；决策模型比较稳定分组和固定选择。只读 MCP 仅按授权提供记忆检索与决策统计。</desc>
+  <rect width="1720" height="876" fill="#fff"/>
+  <g id="construction">
+    <text x="31" y="47" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="400" fill="#172025" font-style="italic">(a)</text>
+    <text x="83" y="47" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="700" fill="#172025">个人记忆</text>
+    <path d="M30 66H394" fill="none" stroke="#bac5c9" stroke-width="1.7"/>
+    <text x="209" y="107" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="26" font-weight="600" fill="#172025" text-anchor="middle">本地 CLI 或私有 API</text>
+    <path d="M209 121V145" fill="none" stroke="#172025" stroke-width="2.6"/>
+    <g transform="translate(209 151) rotate(90)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+    </g>
+    <text x="209" y="183" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="27.900000000000002" font-weight="400" fill="#172025" text-anchor="middle">已授权来源</text>
+    <path d="M209 197V219" fill="none" stroke="#172025" stroke-width="2.6"/>
+    <g transform="translate(209 225) rotate(90)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+    </g>
+    <g id="candidates">
+      <rect x="89" y="238" width="31" height="36" fill="#fff" stroke="#82929b" stroke-width="1.9"/>
+      <path d="M96 248h17m-17 8h17m-17 8h10" fill="none" stroke="#82929b" stroke-width="1.9"/>
+      <rect x="131" y="238" width="31" height="36" fill="#fff" stroke="#82929b" stroke-width="1.9"/>
+      <path d="M138 248h17m-17 8h17m-17 8h10" fill="none" stroke="#82929b" stroke-width="1.9"/>
+      <rect x="173" y="238" width="31" height="36" fill="#fff" stroke="#82929b" stroke-width="1.9"/>
+      <path d="M180 248h17m-17 8h17m-17 8h10" fill="none" stroke="#82929b" stroke-width="1.9"/>
+      <rect x="215" y="238" width="31" height="36" fill="#fff" stroke="#82929b" stroke-width="1.9"/>
+      <path d="M222 248h17m-17 8h17m-17 8h10" fill="none" stroke="#82929b" stroke-width="1.9"/>
+      <rect x="257" y="238" width="31" height="36" fill="#fff" stroke="#82929b" stroke-width="1.9"/>
+      <path d="M264 248h17m-17 8h17m-17 8h10" fill="none" stroke="#82929b" stroke-width="1.9"/>
+      <rect x="299" y="238" width="31" height="36" fill="#fff" stroke="#82929b" stroke-width="1.9"/>
+      <path d="M306 248h17m-17 8h17m-17 8h10" fill="none" stroke="#82929b" stroke-width="1.9"/>
+      <text x="209" y="309" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="26.040000000000003" font-weight="400" fill="#172025" text-anchor="middle">候选记录</text>
+    </g>
+    <path d="M209 323V343" fill="none" stroke="#172025" stroke-width="2.6"/>
+    <g transform="translate(209 349) rotate(90)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+    </g>
+    <rect x="70" y="354" width="278" height="55" rx="2" fill="#f1f3f4" stroke="#43535d" stroke-width="2"/>
+    <text x="209" y="391" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="26.970000000000002" font-weight="700" fill="#172025" text-anchor="middle">本人审核</text>
+    <path d="M209 415V436" fill="none" stroke="#172025" stroke-width="2.6"/>
+    <g transform="translate(209 442) rotate(90)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+    </g>
+    <g id="bitemporal-store">
+      <text x="209" y="474" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="26.970000000000002" font-weight="700" fill="#172025" text-anchor="middle">SQLite 版本库</text>
+      <g id="clocks" transform="translate(95 638)">
+        <rect x="14" y="-48" width="138" height="38" fill="#e7ebee" stroke="#82929b" stroke-width="1.5"/>
+        <rect x="52" y="-92" width="156" height="38" fill="#e1edfa" stroke="#265b94" stroke-width="1.8"/>
+        <rect x="103" y="-136" width="150" height="38" fill="#e7ebee" stroke="#82929b" stroke-width="1.5"/>
+        <text x="36" y="-22" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="24" font-weight="400" fill="#43535d" text-anchor="middle" font-style="italic">v₁</text>
+        <text x="74" y="-66" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="24" font-weight="400" fill="#265b94" text-anchor="middle" font-style="italic">v₂</text>
+        <text x="126" y="-110" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="24" font-weight="400" fill="#43535d" text-anchor="middle" font-style="italic">v₃</text>
+        <path d="M0 -73H54M95 -73H242M162 -144V0" fill="none" stroke="#265b94" stroke-width="2" stroke-dasharray="5 6"/>
+        <ellipse cx="162" cy="-73" rx="7.2" ry="7.2" fill="#265b94" stroke="#fff" stroke-width="2.4"/>
+        <path d="M0 0V-143" fill="none" stroke="#43535d" stroke-width="2.6"/>
+        <g transform="translate(0 -149) rotate(-90)">
+          <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#43535d"/>
+        </g>
+        <path d="M0 0H268" fill="none" stroke="#43535d" stroke-width="2.6"/>
+        <g transform="translate(274 0) rotate(0)">
+          <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#43535d"/>
+        </g>
+        <g id="knowledge-axis" transform="translate(-20 -75) rotate(-90)">
+          <text x="0" y="0" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="22" font-weight="400" fill="#43535d" text-anchor="middle">known_at</text>
+        </g>
+        <text x="201" y="28" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="22" font-weight="400" fill="#43535d" text-anchor="middle">as_of</text>
+      </g>
+    </g>
+    <path d="M209 651V685" fill="none" stroke="#172025" stroke-width="2.6"/>
+    <g transform="translate(209 691) rotate(90)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+    </g>
+    <g id="eligibility">
+      <rect x="47" y="696" width="324" height="94" rx="3" fill="#eef3f5" stroke="#43535d" stroke-width="2.1"/>
+      <text x="209" y="734" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="27.900000000000002" font-weight="700" fill="#172025" text-anchor="middle">可用记忆快照</text>
+      <text x="209" y="771" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="24" font-weight="400" fill="#43535d" text-anchor="middle">权限与时间过滤</text>
+    </g>
+    <path d="M209 822V801" fill="none" stroke="#172025" stroke-width="2.6"/>
+    <g transform="translate(209 795) rotate(-90)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+    </g>
+    <text x="209" y="854" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="26.040000000000003" font-weight="400" fill="#172025" text-anchor="middle">查询与授权范围</text>
+  </g>
+  <g id="inference-paths">
+    <path d="M378 743H444V203Q444 182 465 182H476" fill="none" stroke="#43535d" stroke-width="2.6"/>
+    <ellipse cx="444" cy="467" rx="4.8" ry="4.8" fill="#43535d"/>
+    <path d="M444 467H476" fill="none" stroke="#43535d" stroke-width="2.6"/>
+    <g transform="translate(482 467) rotate(0)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#43535d"/>
+    </g>
+    <path d="M458 182H476" fill="none" stroke="#43535d" stroke-width="2.6"/>
+    <g transform="translate(482 182) rotate(0)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#43535d"/>
+    </g>
+    <path d="M444 743H466" fill="none" stroke="#43535d" stroke-width="2.6"/>
+    <ellipse cx="444" cy="743" rx="4.8" ry="4.8" fill="#43535d"/>
+    <path d="M463 743H476" fill="none" stroke="#43535d" stroke-width="2.6"/>
+    <g transform="translate(482 743) rotate(0)">
+      <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#43535d"/>
+    </g>
+    <path d="M484 329H1690M484 589H1690" fill="none" stroke="#bac5c9" stroke-width="1.6"/>
+  </g>
+  <g id="temporal-resolution">
+    <text x="489" y="47" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="400" fill="#172025" font-style="italic">(b)</text>
+    <text x="541" y="47" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="700" fill="#172025">多轮时间推理</text>
+    <text x="1687" y="46" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="end">分身私有 API</text>
+    <g id="trail">
+      <path d="M1552 120V102Q1552 83 1533 83H620Q600 83 600 102V106" fill="none" stroke="#43535d" stroke-width="2.6" stroke-dasharray="8 7"/>
+      <g transform="translate(600 115) rotate(90)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#43535d"/>
+      </g>
+      <rect x="918" y="65" width="314" height="40" fill="#fff"/>
+      <text x="1075" y="90" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="24" font-weight="400" fill="#43535d" text-anchor="middle">下轮校验话题位置</text>
+      <text x="601" y="148" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25.110000000000003" font-weight="400" fill="#172025" text-anchor="middle">话题时间线</text>
+      <path d="M505 182H695" fill="none" stroke="#265b94" stroke-width="2.7"/>
+      <ellipse cx="507" cy="182" rx="7.5" ry="7.5" fill="#e1edfa" stroke="#265b94" stroke-width="2.3"/>
+      <ellipse cx="538" cy="182" rx="7.5" ry="7.5" fill="#e1edfa" stroke="#265b94" stroke-width="2.3"/>
+      <ellipse cx="569" cy="182" rx="11" ry="11" fill="#265b94" stroke="#265b94" stroke-width="2.3"/>
+      <ellipse cx="569" cy="182" rx="4" ry="4" fill="#fff"/>
+      <ellipse cx="600" cy="182" rx="7.5" ry="7.5" fill="#e1edfa" stroke="#265b94" stroke-width="2.3"/>
+      <ellipse cx="631" cy="182" rx="7.5" ry="7.5" fill="#e1edfa" stroke="#265b94" stroke-width="2.3"/>
+      <ellipse cx="662" cy="182" rx="7.5" ry="7.5" fill="#e1edfa" stroke="#265b94" stroke-width="2.3"/>
+      <ellipse cx="693" cy="182" rx="7.5" ry="7.5" fill="#e1edfa" stroke="#265b94" stroke-width="2.3"/>
+      <text x="569" y="217" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="27" font-weight="400" fill="#265b94" text-anchor="middle" font-style="italic">i</text>
+      <text x="600" y="263" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="24" font-weight="400" fill="#43535d" text-anchor="middle">核对记忆版本</text>
+    </g>
+    <g id="relative-position">
+      <path d="M710 145H1092" fill="none" stroke="#172025" stroke-width="2.6"/>
+      <g transform="translate(1098 145) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+      </g>
+      <text x="891" y="133" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="24" font-weight="400" fill="#172025" text-anchor="middle">日期、序位、偏移</text>
+      <rect x="723" y="179" width="337" height="132" rx="4" fill="#fff" stroke="#82929b" stroke-width="1.7"/>
+      <path d="M726 179H1055" fill="none" stroke="#fff" stroke-width="4"/>
+      <path d="M726 179H1055" fill="none" stroke="#82929b" stroke-width="1.7" stroke-dasharray="6 6"/>
+      <rect x="768" y="161" width="250" height="35" fill="#fff"/>
+      <text x="893" y="186" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="22" font-weight="400" fill="#43535d" text-anchor="middle">时间流形（可选）</text>
+      <g id="operator-sphere" transform="translate(799 237)">
+        <ellipse cx="0" cy="0" rx="34" ry="34" fill="#e1edfa" stroke="#265b94" stroke-width="1.9"/>
+        <ellipse cx="0" cy="0" rx="34" ry="11" fill="none" stroke="#265b94" stroke-width="1.45"/>
+        <g id="meridian" transform="rotate(29)">
+          <ellipse cx="0" cy="0" rx="12" ry="34" fill="none" stroke="#265b94" stroke-width="1.45"/>
+        </g>
+        <path d="M-22 17L18 -17M0 0L-5 -33" fill="none" stroke="#265b94" stroke-width="2"/>
+        <ellipse cx="18" cy="-17" rx="5" ry="5" fill="#265b94"/>
+      </g>
+      <text x="890" y="249" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="37" font-weight="400" fill="#43535d" text-anchor="middle" font-style="italic">×</text>
+      <g id="stride-circle" transform="translate(977 237)">
+        <ellipse cx="0" cy="0" rx="34" ry="34" fill="#fff" stroke="#265b94" stroke-width="1.9"/>
+        <path d="M-34 0H34M0 -34V34" fill="none" stroke="#82929b" stroke-width="1.4"/>
+        <ellipse cx="-29.44" cy="-17" rx="4.8" ry="4.8" fill="#265b94"/>
+        <text x="-46" y="-11" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="17" font-weight="400" fill="#265b94" text-anchor="middle">−1</text>
+        <ellipse cx="-29.44" cy="17" rx="4.8" ry="4.8" fill="#265b94"/>
+        <text x="-46" y="23" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="17" font-weight="400" fill="#265b94" text-anchor="middle">−2</text>
+        <ellipse cx="29.44" cy="-17" rx="4.8" ry="4.8" fill="#265b94"/>
+        <text x="46" y="-11" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="17" font-weight="400" fill="#265b94" text-anchor="middle">+1</text>
+        <ellipse cx="29.44" cy="17" rx="4.8" ry="4.8" fill="#265b94"/>
+        <text x="46" y="23" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="17" font-weight="400" fill="#265b94" text-anchor="middle">+2</text>
+      </g>
+      <text x="799" y="298" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="22.32" font-weight="400" fill="#265b94" text-anchor="middle">算子</text>
+      <text x="976" y="298" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="22.32" font-weight="400" fill="#265b94" text-anchor="middle">有向步长</text>
+      <path d="M1067 236H1070Q1081 236 1081 222V199Q1081 186 1094 186H1096" fill="none" stroke="#265b94" stroke-width="2.6" stroke-dasharray="6 5"/>
+      <g transform="translate(1102 186) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#265b94"/>
+      </g>
+    </g>
+    <g id="constraint-intersection">
+      <rect x="1129.5" y="123.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1155.5" y="123.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1181.5" y="123.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1207.5" y="123.5" width="21" height="21" fill="#265b94"/>
+      <rect x="1233.5" y="123.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1259.5" y="123.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1285.5" y="123.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1129.5" y="150.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1155.5" y="150.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1181.5" y="150.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1207.5" y="150.5" width="21" height="21" fill="#265b94"/>
+      <rect x="1233.5" y="150.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1259.5" y="150.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1285.5" y="150.5" width="21" height="21" fill="#9cbee4"/>
+      <rect x="1129.5" y="177.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1155.5" y="177.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1181.5" y="177.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1207.5" y="177.5" width="21" height="21" fill="#265b94"/>
+      <rect x="1233.5" y="177.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1259.5" y="177.5" width="21" height="21" fill="#e9edf1"/>
+      <rect x="1285.5" y="177.5" width="21" height="21" fill="#e9edf1"/>
+      <path d="M1120 119h-14v84h14M1316 119h14v84h-14" fill="none" stroke="#43535d" stroke-width="2.3"/>
+      <text x="1218" y="248" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25.110000000000003" font-weight="400" fill="#172025" text-anchor="middle">约束求交</text>
+      <text x="1218" y="288" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="22" font-weight="400" fill="#43535d" text-anchor="middle">仅接受唯一匹配</text>
+      <path d="M1344 160H1394" fill="none" stroke="#172025" stroke-width="2.6"/>
+      <g transform="translate(1400 160) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+      </g>
+    </g>
+    <g id="temporal-output">
+      <text x="1542" y="154" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="27.900000000000002" font-weight="700" fill="#172025" text-anchor="middle">时间解析结果</text>
+      <text x="1542" y="193" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="middle">日期、星期、相隔天数</text>
+      <text x="1542" y="245" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#265b94" text-anchor="middle">有歧义时不猜测</text>
+    </g>
+  </g>
+  <g id="hybrid-retrieval">
+    <text x="489" y="379" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="400" fill="#172025" font-style="italic">(c)</text>
+    <text x="541" y="379" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="700" fill="#172025">混合检索</text>
+    <text x="1687" y="377" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="end">CLI、API 与只读 MCP</text>
+    <g id="rank-lists">
+      <text x="500" y="432" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25" font-weight="400" fill="#172025">词项重合</text>
+      <rect x="639" y="411" width="24" height="24" fill="#176c63"/>
+      <rect x="669" y="411" width="24" height="24" fill="#4e9984"/>
+      <rect x="699" y="411" width="24" height="24" fill="#91c9b9"/>
+      <rect x="729" y="411" width="24" height="24" fill="#fff" stroke="#d4dddc" stroke-width="1.5"/>
+      <rect x="759" y="411" width="24" height="24" fill="#fff" stroke="#d4dddc" stroke-width="1.5"/>
+      <path d="M794 423C824 423 823 467 854 467" fill="none" stroke="#176c63" stroke-width="2"/>
+      <text x="500" y="476" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25" font-weight="400" fill="#172025">BM25</text>
+      <rect x="639" y="455" width="24" height="24" fill="#4e9984"/>
+      <rect x="669" y="455" width="24" height="24" fill="#176c63"/>
+      <rect x="699" y="455" width="24" height="24" fill="#91c9b9"/>
+      <rect x="729" y="455" width="24" height="24" fill="#fff" stroke="#d4dddc" stroke-width="1.5"/>
+      <rect x="759" y="455" width="24" height="24" fill="#fff" stroke="#d4dddc" stroke-width="1.5"/>
+      <path d="M794 467C824 467 823 467 854 467" fill="none" stroke="#176c63" stroke-width="2"/>
+      <text x="500" y="520" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25" font-weight="400" fill="#172025">子词相似度</text>
+      <rect x="639" y="499" width="24" height="24" fill="#91c9b9"/>
+      <rect x="669" y="499" width="24" height="24" fill="#176c63"/>
+      <rect x="699" y="499" width="24" height="24" fill="#bedfd3"/>
+      <rect x="729" y="499" width="24" height="24" fill="#e4f2ec"/>
+      <rect x="759" y="499" width="24" height="24" fill="#4e9984"/>
+      <path d="M794 511C824 511 823 467 854 467" fill="none" stroke="#176c63" stroke-width="2"/>
+      <path d="M843 467H869" fill="none" stroke="#176c63" stroke-width="2.6"/>
+      <g transform="translate(875 467) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#176c63"/>
+      </g>
+      <text x="710" y="557" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="24.18" font-weight="400" fill="#43535d" text-anchor="middle">排序列表</text>
+    </g>
+    <g id="reciprocal-rank-fusion">
+      <ellipse cx="918" cy="467" rx="37" ry="37" fill="#e5f4ee" stroke="#176c63" stroke-width="2.2"/>
+      <text x="918" y="479" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="34.410000000000004" font-weight="400" fill="#176c63" text-anchor="middle">Σ</text>
+      <text x="918" y="418" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25.110000000000003" font-weight="700" fill="#172025" text-anchor="middle">倒数排名融合</text>
+      <text x="918" y="557" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="27" font-weight="400" fill="#176c63" text-anchor="middle" font-style="italic">1 / (60 + r)</text>
+      <path d="M964 467H1051" fill="none" stroke="#172025" stroke-width="2.6"/>
+      <g transform="translate(1057 467) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+      </g>
+      <rect x="1069.5" y="454.5" width="25" height="25" fill="#176c63"/>
+      <rect x="1099.5" y="454.5" width="25" height="25" fill="#91c9b9"/>
+      <rect x="1129.5" y="454.5" width="25" height="25" fill="#4e9984"/>
+      <rect x="1159.5" y="454.5" width="25" height="25" fill="#bedfd3"/>
+      <rect x="1189.5" y="454.5" width="25" height="25" fill="#e4f2ec"/>
+      <text x="1141" y="418" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25.110000000000003" font-weight="700" fill="#172025" text-anchor="middle">词项校验</text>
+      <path d="M1069 490v9H1154v-9" fill="none" stroke="#176c63" stroke-width="2.3"/>
+      <path d="M1160 480l27 -27m3 27 27 -27" fill="none" stroke="#82929b" stroke-width="2"/>
+      <text x="1141" y="555" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="middle">保留直接匹配</text>
+      <path d="M1238 467H1394" fill="none" stroke="#172025" stroke-width="2.6"/>
+      <g transform="translate(1400 467) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+      </g>
+    </g>
+    <g id="retrieval-output">
+      <text x="1540" y="457" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="27.900000000000002" font-weight="700" fill="#172025" text-anchor="middle">检索证据</text>
+      <text x="1540" y="493" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="middle">附修订版本引用</text>
+      <text x="1540" y="555" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="22" font-weight="400" fill="#176c63" text-anchor="middle">memory_search</text>
+    </g>
+  </g>
+  <g id="decision-inference">
+    <text x="489" y="641" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="400" fill="#172025" font-style="italic">(d)</text>
+    <text x="541" y="641" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="700" fill="#172025">条件决策建模</text>
+    <text x="1687" y="639" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="end">CLI、API 与只读 MCP</text>
+    <g id="partition">
+      <text x="602" y="694" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="25.110000000000003" font-weight="400" fill="#172025" text-anchor="middle">历史决策</text>
+      <ellipse cx="551" cy="725" rx="10" ry="10" fill="#a84b24"/>
+      <rect x="575.5" y="715.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <ellipse cx="619" cy="725" rx="10" ry="10" fill="#a84b24"/>
+      <rect x="643.5" y="715.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <rect x="541.5" y="750.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <ellipse cx="585" cy="760" rx="10" ry="10" fill="#a84b24"/>
+      <ellipse cx="619" cy="760" rx="10" ry="10" fill="#a84b24"/>
+      <rect x="643.5" y="750.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <text x="602" y="809" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="middle">同主题、同选项</text>
+      <path d="M687 743H705Q718 743 728 727T751 705H775" fill="none" stroke="#a84b24" stroke-width="2.6"/>
+      <g transform="translate(783 705) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#a84b24"/>
+      </g>
+      <path d="M687 743H705Q718 743 728 759T751 781H775" fill="none" stroke="#a84b24" stroke-width="2.6"/>
+      <g transform="translate(783 781) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#a84b24"/>
+      </g>
+      <ellipse cx="814" cy="705" rx="10" ry="10" fill="#a84b24"/>
+      <ellipse cx="849" cy="705" rx="10" ry="10" fill="#a84b24"/>
+      <ellipse cx="884" cy="705" rx="10" ry="10" fill="#a84b24"/>
+      <ellipse cx="919" cy="705" rx="10" ry="10" fill="#a84b24"/>
+      <rect x="804.5" y="771.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <rect x="839.5" y="771.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <rect x="874.5" y="771.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <rect x="909.5" y="771.5" width="19" height="19" fill="#eba979" stroke="#a84b24" stroke-width="1.5"/>
+      <text x="867" y="751" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="24.18" font-weight="400" fill="#172025" text-anchor="middle">按条件划分</text>
+      <path d="M947 706H959Q971 706 971 718V768Q971 780 959 780H947" fill="none" stroke="#43535d" stroke-width="2.1"/>
+      <path d="M972 743H1009" fill="none" stroke="#172025" stroke-width="2.6"/>
+      <g transform="translate(1015 743) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+      </g>
+    </g>
+    <g id="split-test">
+      <text x="1176" y="695" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="26.040000000000003" font-weight="700" fill="#172025" text-anchor="middle">留一验证</text>
+      <text x="1176" y="752" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="32" font-weight="400" fill="#a84b24" text-anchor="middle" font-style="italic">Δ = H − B − (k − 1)</text>
+      <text x="1176" y="801" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="24" font-weight="400" fill="#43535d" text-anchor="middle">分组稳定且 Δ > 0</text>
+      <path d="M1339 743H1394" fill="none" stroke="#172025" stroke-width="2.6"/>
+      <g transform="translate(1400 743) rotate(0)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#172025"/>
+      </g>
+    </g>
+    <g id="decision-output">
+      <text x="1540" y="733" font-family="'Times New Roman', Times, 'Songti SC', 'Noto Serif CJK SC', STSong, serif" font-size="27.900000000000002" font-weight="700" fill="#172025" text-anchor="middle">追问或给出结论</text>
+      <text x="1540" y="770" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="23" font-weight="400" fill="#43535d" text-anchor="middle">返回条件计数</text>
+      <text x="1540" y="810" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="22" font-weight="400" fill="#a84b24" text-anchor="middle">decision_pattern</text>
+    </g>
+    <g id="return-focus">
+      <path d="M1540 823V830Q1540 846 1524 846H618Q602 846 602 830V829" fill="none" stroke="#43535d" stroke-width="2.6" stroke-dasharray="8 7"/>
+      <g transform="translate(602 821) rotate(-90)">
+        <path d="M0 0 -13 -6.7 -13 6.7Z" fill="#43535d"/>
+      </g>
+      <rect x="871" y="821" width="402" height="50" fill="#fff"/>
+      <text x="1072" y="853" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="24" font-weight="400" fill="#43535d" text-anchor="middle">下轮校验决策版本与回答</text>
+    </g>
+  </g>
+</svg>
